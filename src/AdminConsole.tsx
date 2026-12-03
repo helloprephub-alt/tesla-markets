@@ -216,6 +216,12 @@ export function AdminConsole() {
         const { data, error } = await supabase.from('admin_push_subscriptions').select('endpoint').eq('user_id', currentUser.id).eq('endpoint', subscription.endpoint).maybeSingle();
         if (error) throw error;
         if (!data && Notification.permission === 'granted') {
+          // A subscription missing from the server registry may have been revoked by
+          // the push provider (HTTP 404/410). Replace it instead of re-saving a dead endpoint.
+          const oldEndpoint = subscription.endpoint;
+          const removed = await subscription.unsubscribe();
+          if (!removed) throw new Error('The expired notification subscription could not be replaced. Use Enable app notifications to retry.');
+          subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
           const json = subscription.toJSON();
           const { error: saveError } = await supabase.from('admin_push_subscriptions').upsert({
             user_id: currentUser.id, endpoint: subscription.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth,
@@ -223,8 +229,9 @@ export function AdminConsole() {
             updated_at: new Date().toISOString()
           }, { onConflict: 'endpoint' });
           if (saveError) throw saveError;
+          await supabase.from('admin_push_subscriptions').delete().eq('user_id', currentUser.id).eq('endpoint', oldEndpoint);
         }
-        if (!cancelled) setPushSubscribed(true);
+        if (!cancelled) setPushSubscribed(Boolean(data) || Notification.permission === 'granted');
       } catch (error) {
         if (!cancelled) setNotificationStatus(error instanceof Error ? error.message : 'Could not check this app notification subscription. Tap Enable app notifications to retry.');
       }
