@@ -261,16 +261,17 @@ export function AdminConsole() {
       // A user-triggered refresh deliberately rotates the browser endpoint.
       // The previous endpoint has already returned HTTP 410 from the push provider,
       // so merely upserting it would preserve a dead subscription.
+      const {data:{user:currentUser},error:userError}=await supabase.auth.getUser();
+      if(userError||!currentUser) throw new Error('Your administrator session has expired. Sign in again.');
       let subscription=await registration.pushManager.getSubscription();
       const previousEndpoint=subscription?.endpoint||null;
       if(subscription){
-        const removed=await subscription.unsubscribe();
-        if(!removed) throw new Error('The old notification connection could not be replaced. Please retry.');
+        await subscription.unsubscribe();
+        const remainingSubscription=await registration.pushManager.getSubscription();
+        if(remainingSubscription) throw new Error('The old notification connection could not be replaced. Please retry.');
       }
       subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
       const json=subscription.toJSON();
-      const {data:{user:currentUser},error:userError}=await supabase.auth.getUser();
-      if(userError||!currentUser) throw new Error('Your administrator session has expired. Sign in again.');
       const {error:saveError}=await supabase.from('admin_push_subscriptions').upsert({user_id:currentUser.id,endpoint:subscription.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null,updated_at:new Date().toISOString()},{onConflict:'endpoint'});
       if(saveError) throw saveError;
       if(previousEndpoint&&previousEndpoint!==subscription.endpoint){
