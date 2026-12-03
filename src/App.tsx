@@ -621,10 +621,10 @@ function App() {
     </button>
   );
   const Header = () => (
-    <header className="topbar">
+    <header className={menuOpen ? "topbar menu-open" : "topbar"}>
       <div className="nav-wrap">
         <Brand />
-        <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
+        <nav id="primary-site-navigation" aria-label="Primary navigation" className={menuOpen ? 'nav-links open' : 'nav-links'}>
           <button className="mobile-nav-language" type="button" onClick={()=>{setLanguageOpen(true);setMenuOpen(false);}}><svg className="language-globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.4 2.5 3.5 5.6 3.5 9.2s-1.1 6.7-3.5 9.2c-2.4-2.5-3.5-5.6-3.5-9.2S9.6 5.3 12 2.8Z"/><path d="M5 6.5h14M5 17.5h14"/></svg> Language · {currentLanguageName}</button>
           {navItems.map(item => (
             <button
@@ -645,7 +645,9 @@ function App() {
         <button
           className="mobile-menu"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="primary-site-navigation"
         >
           {menuOpen ? <X /> : <Menu />}
         </button>
