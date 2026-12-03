@@ -229,8 +229,15 @@ export function AdminConsole() {
         if (!cancelled) setNotificationStatus(error instanceof Error ? error.message : 'Could not check this app notification subscription. Tap Enable app notifications to retry.');
       }
     };
+    const handleSubscriptionChange = (event: MessageEvent) => {
+      if (event.data?.type === 'TESLA_PUSH_SUBSCRIPTION_CHANGED') void restorePushState();
+    };
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', handleSubscriptionChange);
     void restorePushState();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('message', handleSubscriptionChange);
+    };
   }, []);
 
   const enablePhoneNotifications = async () => {
