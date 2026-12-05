@@ -43,7 +43,7 @@ export default function handler(req: Request, res: Response): void {
   const descriptionText = vehicle.description + ' Listed starting price: ' + vehicle.price + '; final pricing, vehicle configuration and availability require confirmation.';
   const structuredData = JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'Product',
+    '@type': 'Vehicle',
     name: vehicle.name,
     description: descriptionText,
     image,
