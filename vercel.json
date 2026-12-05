@@ -13,7 +13,7 @@
       "destination": "/api/vehicle-share?modelId=:modelId"
     },
     {
-      "source": "/((?!api/|resources/|assets/|icons/|favicon).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
