@@ -17,7 +17,7 @@ assert.ok(index.includes('<title>Tesla Markets | Shop Tesla Vehicles, Accessorie
 assert.ok(index.includes('Explore Tesla vehicles, accessories, clothing and lifestyle products at Tesla Markets.'));
 assert.ok(index.includes('"@type": "WebSite"'));
 assert.ok(index.includes('"name": "Tesla Markets"'));
-assert.ok(index.includes('<link rel="canonical" href="https://teslamarketsofficial.com/"/>'));
+assert.ok(index.includes('<link rel="canonical" href="https://teslamarketsofficial.com/" />'));
 assert.ok(!/vehicle enquiries|send an enquiry/i.test(index), 'Homepage metadata must not use enquiry-led wording.');
 
 for (const route of ['/shop', '/vehicles', '/market-information', '/how-it-works', '/about', '/contact', '/faqs']) {
@@ -25,6 +25,9 @@ for (const route of ['/shop', '/vehicles', '/market-information', '/how-it-works
 }
 assert.ok(app.includes('noindex,nofollow'));
 assert.ok(app.includes('index,follow,max-image-preview:large'));
+assert.ok(app.includes('window.history.pushState({}, \'\', nextPath)'), 'Public navigation must preserve crawlable paths.');
+assert.ok(app.includes("path.startsWith('vehicle/')"), 'Direct vehicle URLs must resolve in the app.');
+assert.ok(app.includes("path.startsWith('product/')"), 'Product URLs must resolve in the shop.');
 assert.ok(marketplace.includes("'/product/'"));
 assert.ok(marketplace.includes("'/shop'"));
 assert.ok(marketplace.includes("canonical.href = canonicalUrl"));
