@@ -68,6 +68,103 @@ type Page =
   | 'cybertruck'
   | 'roadster'
   | 'semi';
+
+const PAGE_PATHS: Partial<Record<Page, string>> = {
+  home: '/',
+  how: '/how-it-works',
+  markets: '/market-information',
+  shop: '/shop',
+  vehicles: '/vehicles',
+  about: '/about',
+  contact: '/contact',
+  faq: '/faqs',
+  'model-3': '/vehicle/model-3',
+  'model-y': '/vehicle/model-y',
+  cybertruck: '/vehicle/cybertruck',
+  roadster: '/vehicle/roadster',
+  semi: '/vehicle/semi',
+};
+
+const PAGE_SEO: Partial<Record<Page, { title: string; description: string }>> = {
+  home: {
+    title: 'Tesla Markets | Shop Tesla Vehicles, Accessories & Apparel',
+    description: 'Explore Tesla vehicles, accessories, clothing and lifestyle products at Tesla Markets. Discover available products, browse collections and shop online.',
+  },
+  how: {
+    title: 'How Tesla Markets Works | Browse Vehicles & Products',
+    description: 'Learn how to browse Tesla vehicle information, shop product collections and explore independent public-market information at Tesla Markets.',
+  },
+  markets: {
+    title: 'Tesla (TSLA) Market Information | Tesla Markets',
+    description: 'Explore independent public-market information about Tesla, Inc. (NASDAQ: TSLA), share trading basics and market risks at Tesla Markets.',
+  },
+  shop: {
+    title: 'Shop Tesla Apparel, Accessories & Lifestyle Products | Tesla Markets',
+    description: 'Browse Tesla-inspired apparel, vehicle accessories, EV charging products and lifestyle collections at Tesla Markets.',
+  },
+  vehicles: {
+    title: 'Tesla Vehicles | Model 3, Model Y, Cybertruck & More | Tesla Markets',
+    description: 'Explore Tesla Model 3, Model Y, Cybertruck, Roadster and Semi information, configurations, features and listed prices at Tesla Markets.',
+  },
+  about: {
+    title: 'About Tesla Markets | Independent Tesla Marketplace',
+    description: 'Learn about Tesla Markets, an independent marketplace for Tesla-inspired vehicles, accessories, apparel and lifestyle products.',
+  },
+  contact: {
+    title: 'Contact Tesla Markets | Product & Order Support',
+    description: 'Contact Tesla Markets for help with product listings, vehicle information, orders and account support.',
+  },
+  faq: {
+    title: 'Tesla Markets FAQs | Products, Vehicles & Orders',
+    description: 'Find answers about Tesla Markets products, vehicle information, shopping, orders and account support.',
+  },
+  'model-3': {
+    title: 'Tesla Model 3 | Features & Configurations | Tesla Markets',
+    description: 'Explore Tesla Model 3 versions, features, vehicle images and configuration information at Tesla Markets. Listed prices and availability require confirmation.',
+  },
+  'model-y': {
+    title: 'Tesla Model Y | Features & Configurations | Tesla Markets',
+    description: 'Explore Tesla Model Y versions, features, vehicle images and configuration information at Tesla Markets. Listed prices and availability require confirmation.',
+  },
+  cybertruck: {
+    title: 'Tesla Cybertruck | Features & Configurations | Tesla Markets',
+    description: 'Explore Tesla Cybertruck versions, features, vehicle images and configuration information at Tesla Markets. Listed prices and availability require confirmation.',
+  },
+  roadster: {
+    title: 'Tesla Roadster | Vehicle Information | Tesla Markets',
+    description: 'Explore Tesla Roadster information, vehicle images and listed configurations at Tesla Markets. Specifications, pricing and availability require confirmation.',
+  },
+  semi: {
+    title: 'Tesla Semi | Commercial Vehicle Information | Tesla Markets',
+    description: 'Explore Tesla Semi commercial vehicle information, images and listed pricing at Tesla Markets. Specifications and availability require confirmation.',
+  },
+};
+
+const PRIVATE_SEO_PAGES: Page[] = ['ai', 'login', 'signup', 'dashboard', 'portfolio', 'history', 'profile', 'orders', 'admin', 'chat'];
+const ALLOWED_PAGES: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+const PAGE_FROM_PATH: Record<string, Page> = {
+  'how-it-works': 'how',
+  'market-information': 'markets',
+  shop: 'shop',
+  vehicles: 'vehicles',
+  about: 'about',
+  contact: 'contact',
+  faqs: 'faq',
+};
+
+const pageFromPath = (pathname: string): Page | null => {
+  const path = pathname.split('/').filter(Boolean).join('/');
+  if (!path) return 'home';
+  if (path === 'admin') return 'admin';
+  if (PAGE_FROM_PATH[path]) return PAGE_FROM_PATH[path];
+  const vehiclePrefix = 'vehicle/';
+  if (path.startsWith(vehiclePrefix)) {
+    const model = path.slice(vehiclePrefix.length);
+    if (['model-3', 'model-y', 'cybertruck', 'roadster', 'semi'].includes(model)) return model as Page;
+  }
+  if (path.startsWith('product/') && path.split('/').length === 2) return 'shop';
+  return null;
+};
 const navItems: { label: string; page: Page }[] = [
   { label: 'Home', page: 'home' },
   { label: 'Vehicles', page: 'vehicles' },
@@ -152,10 +249,10 @@ const plans = [
 const money = (n: string) => n;
 const supportedLanguages=supportedPublicLanguages;
 const translations:Record<string,Record<string,string>>={
-en:{home:'Home',vehicles:'Vehicles / Shop',investments:'Investments',about:'About',faqs:'FAQs',contact:'Contact',support:'Support / Chat',language:'Choose your language',languageHint:'Select your preferred website language.',heroEyebrow:'ELECTRIC MOBILITY & INVESTMENT ENQUIRIES',heroTitle:'Invest in the',heroItalic:'future in motion.',heroDescription:'Explore public market information about Tesla (NASDAQ: TSLA) and send an enquiry to Tesla Markets Management.',explore:'Explore Tesla market information',chat:'Chat with us',independent:'Official Tesla Market Site',broker:'Explore Tesla vehicles, market insights and customer support.',intro:'TESLA MARKETS / INTRODUCTION',investNow:'Invest now',shop:'Explore the shop',collection:'VEHICLE COLLECTION',choose:'Choose your',next:'next Tesla.',viewAll:'View all models',search:'Search languages…'},
-fr:{home:'Accueil',vehicles:'Véhicules / Boutique',investments:'Investissements',about:'À propos',faqs:'FAQ',contact:'Contact',support:'Assistance / Chat',language:'Choisir votre langue',languageHint:'Choisissez la langue du site que vous préférez.',heroEyebrow:'MOBILITÉ ÉLECTRIQUE ET DEMANDES D’INVESTISSEMENT',heroTitle:'Investissez dans le',heroItalic:'mouvement de demain.',heroDescription:'Consultez les informations publiques sur le marché de Tesla (NASDAQ : TSLA) et adressez une demande à l’équipe de Tesla Markets.',explore:'Consulter le marché Tesla',chat:'Discuter avec nous',independent:'Informations indépendantes',broker:'Nous n’exécutons pas de transactions ; utilisez le courtier réglementé de votre choix.',intro:'TESLA MARKETS / PRÉSENTATION',investNow:'Investir',shop:'Explorer la boutique',collection:'COLLECTION DE VÉHICULES',choose:'Choisissez votre',next:'prochaine Tesla.',viewAll:'Voir tous les modèles',search:'Rechercher une langue…'},
-de:{home:'Startseite',vehicles:'Fahrzeuge / Shop',investments:'Investitionen',about:'Über uns',faqs:'Häufige Fragen',contact:'Kontakt',support:'Support / Chat',language:'Sprache auswählen',languageHint:'Wählen Sie Ihre bevorzugte Website-Sprache.',heroEyebrow:'ELEKTROMOBILITÄT & INVESTITIONSANFRAGEN',heroTitle:'Investieren Sie in die',heroItalic:'Zukunft in Bewegung.',heroDescription:'Informieren Sie sich über den öffentlichen Markt für Tesla (NASDAQ: TSLA) und senden Sie eine Anfrage an das Tesla-Markets-Team.',explore:'Tesla-Marktinforma­tionen ansehen',chat:'Mit uns chatten',independent:'Unabhängige Informationen',broker:'Wir führen keine Trades aus; nutzen Sie einen regulierten Broker Ihrer Wahl.',intro:'TESLA MARKETS / EINFÜHRUNG',investNow:'Jetzt investieren',shop:'Shop entdecken',collection:'FAHRZEUGSAMMLUNG',choose:'Wählen Sie Ihren',next:'nächsten Tesla.',viewAll:'Alle Modelle ansehen',search:'Sprachen suchen…'},
-es:{home:'Inicio',vehicles:'Vehículos / Tienda',investments:'Inversiones',about:'Acerca de',faqs:'Preguntas frecuentes',contact:'Contacto',support:'Soporte / Chat',language:'Elige tu idioma',languageHint:'Selecciona el idioma que prefieres para el sitio.',heroEyebrow:'MOVILIDAD ELÉCTRICA Y CONSULTAS DE INVERSIÓN',heroTitle:'Invierte en el',heroItalic:'futuro en movimiento.',heroDescription:'Consulta información pública del mercado sobre Tesla (NASDAQ: TSLA) y envía una consulta al equipo de Tesla Markets.',explore:'Consultar información del mercado de Tesla',chat:'Chatea con nosotros',independent:'Información independiente',broker:'No ejecutamos operaciones; utiliza una entidad de corretaje regulada de tu elección.',intro:'TESLA MARKETS / INTRODUCCIÓN',investNow:'Invertir ahora',shop:'Explorar la tienda',collection:'COLECCIÓN DE VEHÍCULOS',choose:'Elige tu',next:'próximo Tesla.',viewAll:'Ver todos los modelos',search:'Buscar idiomas…'}
+en:{home:'Home',vehicles:'Vehicles / Shop',investments:'Investments',about:'About',faqs:'FAQs',contact:'Contact',support:'Support / Chat',language:'Choose your language',languageHint:'Select your preferred website language.',heroEyebrow:'ELECTRIC MOBILITY & MARKET INFORMATION',heroTitle:'Invest in the',heroItalic:'future in motion.',heroDescription:'Explore Tesla vehicle options, browse accessories and lifestyle products, and learn about Tesla (NASDAQ: TSLA) as a public company.',explore:'Explore Tesla market information',chat:'Chat with us',independent:'Independent marketplace',broker:'Browse vehicle collections, product categories and independent market information.',intro:'TESLA MARKETS / INTRODUCTION',investNow:'Invest now',shop:'Explore the shop',collection:'VEHICLE COLLECTION',choose:'Choose your',next:'next Tesla.',viewAll:'View all models',search:'Search languages…'},
+fr:{home:'Accueil',vehicles:'Véhicules / Boutique',investments:'Investissements',about:'À propos',faqs:'FAQ',contact:'Contact',support:'Assistance / Chat',language:'Choisir votre langue',languageHint:'Choisissez la langue du site que vous préférez.',heroEyebrow:'MOBILITÉ ÉLECTRIQUE ET INFORMATIONS DE MARCHÉ',heroTitle:'Investissez dans le',heroItalic:'mouvement de demain.',heroDescription:'Découvrez les véhicules Tesla, les accessoires et les produits lifestyle, ainsi que les informations publiques sur Tesla (NASDAQ : TSLA).',explore:'Consulter le marché Tesla',chat:'Discuter avec nous',independent:'Informations indépendantes',broker:'Nous n’exécutons pas de transactions ; utilisez le courtier réglementé de votre choix.',intro:'TESLA MARKETS / PRÉSENTATION',investNow:'Investir',shop:'Explorer la boutique',collection:'COLLECTION DE VÉHICULES',choose:'Choisissez votre',next:'prochaine Tesla.',viewAll:'Voir tous les modèles',search:'Rechercher une langue…'},
+de:{home:'Startseite',vehicles:'Fahrzeuge / Shop',investments:'Investitionen',about:'Über uns',faqs:'Häufige Fragen',contact:'Kontakt',support:'Support / Chat',language:'Sprache auswählen',languageHint:'Wählen Sie Ihre bevorzugte Website-Sprache.',heroEyebrow:'ELEKTROMOBILITÄT & MARKTINFORMATIONEN',heroTitle:'Investieren Sie in die',heroItalic:'Zukunft in Bewegung.',heroDescription:'Entdecken Sie Tesla-Fahrzeuge, Zubehör und Lifestyle-Produkte sowie öffentliche Marktinformationen zu Tesla (NASDAQ: TSLA).',explore:'Tesla-Marktinforma­tionen ansehen',chat:'Mit uns chatten',independent:'Unabhängige Informationen',broker:'Wir führen keine Trades aus; nutzen Sie einen regulierten Broker Ihrer Wahl.',intro:'TESLA MARKETS / EINFÜHRUNG',investNow:'Jetzt investieren',shop:'Shop entdecken',collection:'FAHRZEUGSAMMLUNG',choose:'Wählen Sie Ihren',next:'nächsten Tesla.',viewAll:'Alle Modelle ansehen',search:'Sprachen suchen…'},
+es:{home:'Inicio',vehicles:'Vehículos / Tienda',investments:'Inversiones',about:'Acerca de',faqs:'Preguntas frecuentes',contact:'Contacto',support:'Soporte / Chat',language:'Elige tu idioma',languageHint:'Selecciona el idioma que prefieres para el sitio.',heroEyebrow:'MOVILIDAD ELÉCTRICA E INFORMACIÓN DE MERCADO',heroTitle:'Invierte en el',heroItalic:'futuro en movimiento.',heroDescription:'Explora vehículos Tesla, accesorios y productos de estilo de vida, además de información pública sobre Tesla (NASDAQ: TSLA).',explore:'Consultar información del mercado de Tesla',chat:'Chatea con nosotros',independent:'Información independiente',broker:'No ejecutamos operaciones; utiliza una entidad de corretaje regulada de tu elección.',intro:'TESLA MARKETS / INTRODUCCIÓN',investNow:'Invertir ahora',shop:'Explorar la tienda',collection:'COLECCIÓN DE VEHÍCULOS',choose:'Elige tu',next:'próximo Tesla.',viewAll:'Ver todos los modelos',search:'Buscar idiomas…'}
 };
 
 
@@ -337,16 +434,13 @@ function CustomerProfile({onOrders,onShop,onSignOut}:{onOrders:()=>void;onShop:(
 }
 
 function App() {
-  const [page, setPage] = useState<Page>(
-    () => {
-      const route = new URLSearchParams(location.search).get('page');
-      const hash = location.hash.replace(/^#\/?/, '');
-      const savedPage = (() => { try { return localStorage.getItem('tesla-markets-last-page') || ''; } catch { return ''; } })();
-      const requested = route || hash || (location.pathname.replace(/^\/+|\/+$/g, '') === 'admin' ? 'admin' : savedPage);
-      const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
-      return allowed.includes(requested as Page) ? requested as Page : 'home';
-    }
-  );
+  const [page, setPage] = useState<Page>(() => {
+    const route = new URLSearchParams(location.search).get('page');
+    const hash = location.hash.replace(/^#\/?/, '');
+    const savedPage = (() => { try { return localStorage.getItem('tesla-markets-last-page') || ''; } catch { return ''; } })();
+    const requested = route || hash || pageFromPath(location.pathname) || savedPage;
+    return ALLOWED_PAGES.includes(requested as Page) ? requested as Page : 'home';
+  });
 
   // Keep direct admin links working when Opera or another browser reuses an
   // already-open public-site tab and changes only the URL fragment.
@@ -366,19 +460,55 @@ function App() {
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (manifest) manifest.href = page === 'admin' ? '/admin-manifest.webmanifest' : '/manifest.webmanifest';
-    document.title = page === 'admin' ? 'Tesla Markets Admin | Private Management' : page === 'shop' ? 'Tesla Markets | Shop' : 'Tesla Markets';
     const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (theme) theme.content = page === 'admin' ? '#101820' : '#e82127';
+
+    // The Shop component owns metadata when an individual product is selected.
+    if (page === 'shop') return;
+
+    const seo = PAGE_SEO[page] || PAGE_SEO.home!;
+    const privatePage = PRIVATE_SEO_PAGES.includes(page);
+    document.title = privatePage ? 'Tesla Markets' : seo.title;
+
+    const setMeta = (kind: 'name' | 'property', key: string, value: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(`meta[${kind}="${key}"]`);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(kind, key);
+        document.head.appendChild(element);
+      }
+      element.content = value;
+    };
+
+    const canonicalPath = privatePage ? '/' : (PAGE_PATHS[page] || '/');
+    const canonicalUrl = 'https://teslamarketsofficial.com' + canonicalPath;
+    setMeta('name', 'description', seo.description);
+    setMeta('name', 'robots', privatePage ? 'noindex,nofollow' : 'index,follow,max-image-preview:large');
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:site_name', 'Tesla Markets');
+    setMeta('property', 'og:title', seo.title);
+    setMeta('property', 'og:description', seo.description);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('property', 'og:image', 'https://teslamarketsofficial.com/icons/tesla-app-icon-512.png');
+    setMeta('name', 'twitter:card', 'summary');
+    setMeta('name', 'twitter:title', seo.title);
+    setMeta('name', 'twitter:description', seo.description);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
   }, [page]);
 
   useEffect(() => {
     const syncRoute = () => {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
-      const path = location.pathname.replace(/^\/+|\/+$/g, '');
-      const requested = route || hash || (path === 'admin' ? 'admin' : 'home');
-      const allowed: Page[] = ['home','how','markets','ai','shop','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
-      if (allowed.includes(requested as Page)) setPage(requested as Page);
+      const requested = route || hash || pageFromPath(location.pathname) || 'home';
+      if (ALLOWED_PAGES.includes(requested as Page)) setPage(requested as Page);
     };
     window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
@@ -502,7 +632,7 @@ function App() {
   const [faq, setFaq] = useState<number | null>(0);
   const [tab, setTab] = useState('Overview');
   const [chatUnread,setChatUnread] = useState(0);
-  const [publicContent,setPublicContent] = useState({homeHeadline:'One destination. Two ways to explore.',homeDescription:'Explore the vehicle collection and contact Tesla Markets management through one connected experience.',investmentHeading:'Explore Tesla investment opportunities.',investmentDescription:'Speak directly with Tesla Markets Management for information about Tesla-related investment enquiries, available routes, eligibility and the next steps.',footerBlurb:'Independent information and enquiry access for Tesla and SpaceX market watchers.'});
+  const [publicContent,setPublicContent] = useState({homeHeadline:'One destination. Two ways to explore.',homeDescription:'Explore Tesla vehicle options, browse product collections and discover independent public-market information in one connected experience.',investmentHeading:'Explore Tesla investment information.',investmentDescription:'Learn about Tesla (NASDAQ: TSLA) as a public company, review market information and understand how shares are purchased through an authorized broker.',footerBlurb:'Independent marketplace for Tesla-inspired vehicles, accessories, apparel and lifestyle products, with public-market information.'});
   const [publicInvestmentImages,setPublicInvestmentImages] = useState(['/resources/investment-slide-1','/resources/investment-slide-2']);
   useEffect(()=>{let active=true;(async()=>{const {data,error}=await supabase.from('site_settings').select('key,value').in('key',['public_site_content','investment_gallery']);if(error||!active)return;const content=data?.find(row=>row.key==='public_site_content')?.value;const gallery=data?.find(row=>row.key==='investment_gallery')?.value;if(content&&typeof content==='object')setPublicContent(current=>({...current,...content}));if(Array.isArray(gallery?.images)&&gallery.images.length)setPublicInvestmentImages(gallery.images.filter((url:unknown)=>typeof url==='string'));})();return()=>{active=false;};},[]);
   useEffect(() => {
@@ -532,7 +662,9 @@ function App() {
   const go = (next: Page) => {
     if (next !== page) setPageHistory(history => [...history, page]);
     setPage(next);
-    location.hash = next;
+    const nextPath = PAGE_PATHS[next];
+    if (nextPath) window.history.pushState({}, '', nextPath);
+    else location.hash = next;
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -550,7 +682,9 @@ function App() {
     // retain stale checkout or gallery entries in the in-app back stack.
     setPageHistory([]);
     setPage(next);
-    location.hash = next;
+    const nextPath = PAGE_PATHS[next];
+    if (nextPath) window.history.pushState({}, '', nextPath);
+    else location.hash = next;
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -666,7 +800,7 @@ function App() {
           <b>Investments</b>
           <button onClick={() => go('markets')}>Tesla (TSLA)</button>
           <button onClick={() => go('markets')}>SpaceX information</button>
-          <button onClick={() => { void requireVerifiedAction({source:'Footer investment enquiry',type:'investment',context:'Tesla investment enquiry'}); }}>Investment enquiries</button>
+          <button onClick={() => { void requireVerifiedAction({source:'Footer investment enquiry',type:'investment',context:'Tesla investment enquiry'}); }}>Investment information</button>
         </div>
         <div>
           <b>Company</b>
@@ -698,7 +832,7 @@ function App() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© 2026 Independent Market Enquiries</span>
+        <span>© 2026 Tesla Markets. Independent marketplace.</span>
       </div>
     </footer>
   );

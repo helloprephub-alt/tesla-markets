@@ -300,11 +300,46 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
 
 
   useEffect(() => {
-    document.title = selected ? selected.name + ' | Tesla Markets Shop' : 'Tesla Markets | Shop';
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (description) description.content = selected
-      ? selected.name + ' product details, current listed price and availability at Tesla Markets.'
-      : 'Browse Tesla Markets apparel, lifestyle products, accessories and energy products.';
+    const site = 'https://teslamarketsofficial.com';
+    const title = selected ? selected.name + ' | Tesla Markets' : 'Shop Tesla Apparel, Accessories & Lifestyle Products | Tesla Markets';
+    const descriptionText = selected
+      ? (selected.name + ': ' + selected.description + ' Browse product details and listed pricing at Tesla Markets.')
+      : 'Browse Tesla-inspired apparel, vehicle accessories, EV charging products and lifestyle collections at Tesla Markets.';
+    const description = descriptionText.replace(/\\s+/g, ' ').slice(0, 160);
+    const canonicalUrl = site + (selected ? '/product/' + encodeURIComponent(selected.id) : '/shop');
+    const imageUrl = selected?.image || site + '/icons/tesla-app-icon-512.png';
+    document.title = title;
+
+    const setMeta = (kind: 'name' | 'property', key: string, value: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(`meta[${kind}="${key}"]`);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(kind, key);
+        document.head.appendChild(element);
+      }
+      element.content = value;
+    };
+    setMeta('name', 'description', description);
+    setMeta('name', 'robots', 'index,follow,max-image-preview:large');
+    setMeta('property', 'og:type', selected ? 'product' : 'website');
+    setMeta('property', 'og:site_name', 'Tesla Markets');
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:url', canonicalUrl);
+    setMeta('property', 'og:image', imageUrl);
+    setMeta('property', 'og:image:alt', selected ? selected.name + ' product image' : 'Tesla Markets');
+    setMeta('name', 'twitter:card', selected ? 'summary_large_image' : 'summary');
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+    setMeta('name', 'twitter:image', imageUrl);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
   }, [selected]);
 
   useEffect(() => {

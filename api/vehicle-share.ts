@@ -11,12 +11,13 @@ const getSite = (req: Request) => {
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
-const vehicles: Record<string, { name: string; subtitle: string; price: string; image: string; description: string }> = {
-  'model-3': { name: 'Tesla Model 3', subtitle: 'Electric sedan', price: '$36,990', image: '/resources/model-3-1.jpg', description: 'Explore Model 3 versions, features and vehicle enquiry details at Tesla Markets.' },
-  'model-y': { name: 'Tesla Model Y', subtitle: 'Electric SUV', price: '$39,990', image: '/resources/model-y-1.jpg', description: 'Explore Model Y versions, features and vehicle enquiry details at Tesla Markets.' },
-  cybertruck: { name: 'Tesla Cybertruck', subtitle: 'All-electric utility vehicle', price: '$74,990', image: '/resources/cybertruck-1.jpg', description: 'Explore Cybertruck versions, features and vehicle enquiry details at Tesla Markets.' },
-  roadster: { name: 'Tesla Roadster', subtitle: 'Next-generation electric sports car', price: '$45,000', image: '/resources/roadster-2.jpg', description: 'Explore Roadster information and vehicle enquiry details at Tesla Markets.' },
-  semi: { name: 'Tesla Semi', subtitle: 'All-electric heavy-duty truck', price: '$260,000', image: '/resources/semi-1.jpg', description: 'Explore Tesla Semi information and commercial vehicle enquiry details at Tesla Markets.' },
+export const vehicleSlugs = ['model-3', 'model-y', 'cybertruck', 'roadster', 'semi'] as const;
+const vehicles: Record<(typeof vehicleSlugs)[number], { name: string; subtitle: string; price: string; image: string; description: string }> = {
+  'model-3': { name: 'Tesla Model 3', subtitle: 'Electric sedan', price: '$36,990', image: '/resources/model-3-1.jpg', description: 'Explore Tesla Model 3 electric sedan versions, features, images and configuration information at Tesla Markets.' },
+  'model-y': { name: 'Tesla Model Y', subtitle: 'Electric SUV', price: '$39,990', image: '/resources/model-y-1.jpg', description: 'Explore Tesla Model Y electric SUV versions, features, images and configuration information at Tesla Markets.' },
+  cybertruck: { name: 'Tesla Cybertruck', subtitle: 'All-electric utility vehicle', price: '$74,990', image: '/resources/cybertruck-1.jpg', description: 'Explore Tesla Cybertruck utility vehicle versions, features, images and configuration information at Tesla Markets.' },
+  roadster: { name: 'Tesla Roadster', subtitle: 'Next-generation electric sports car', price: '$45,000', image: '/resources/roadster-2.jpg', description: 'Explore Tesla Roadster information, images and listed configurations at Tesla Markets.' },
+  semi: { name: 'Tesla Semi', subtitle: 'All-electric heavy-duty truck', price: '$260,000', image: '/resources/semi-1.jpg', description: 'Explore Tesla Semi commercial vehicle information, images and listed pricing at Tesla Markets.' },
 };
 
 export default function handler(req: Request, res: Response): void {
@@ -37,12 +38,23 @@ export default function handler(req: Request, res: Response): void {
   const canonical = SITE + '/vehicle/' + encodeURIComponent(id);
   const target = SITE + '/?page=' + encodeURIComponent(id);
   const image = SITE + vehicle.image;
-  const descriptionText = vehicle.description + ' Listed starting price: ' + vehicle.price + '.';
+  const descriptionText = vehicle.description + ' Listed starting price: ' + vehicle.price + '; final pricing, vehicle configuration and availability require confirmation.';
+  const structuredData = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: vehicle.name,
+    description: descriptionText,
+    image,
+    url: canonical,
+    category: vehicle.subtitle,
+    brand: { '@type': 'Brand', name: 'Tesla' },
+  }).replace(/</g, '\\u003c');
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + escapeHtml(vehicle.name) + ' | Tesla Markets</title>' +
-    '<meta name="description" content="' + escapeHtml(descriptionText) + '">' +
+    '<meta name="description" content="' + escapeHtml(descriptionText.slice(0, 160)) + '">' +
+    '<meta name="robots" content="index,follow,max-image-preview:large">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
-    '<meta property="og:type" content="website"><meta property="og:site_name" content="Tesla Markets">' +
+    '<meta property="og:type" content="product"><meta property="og:site_name" content="Tesla Markets">' +
     '<meta property="og:title" content="' + escapeHtml(vehicle.name) + '">' +
     '<meta property="og:description" content="' + escapeHtml(descriptionText) + '">' +
     '<meta property="og:url" content="' + escapeHtml(canonical) + '">' +
@@ -50,9 +62,10 @@ export default function handler(req: Request, res: Response): void {
     '<meta property="og:image:alt" content="' + escapeHtml(vehicle.name + ' vehicle photo') + '">' +
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + escapeHtml(vehicle.name) + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(descriptionText) + '"><meta name="twitter:image" content="' + escapeHtml(image) + '">' +
+    '<script type="application/ld+json">' + structuredData + '</script>' +
     '<meta http-equiv="refresh" content="1;url=' + escapeHtml(target) + '">' +
     '<script>window.setTimeout(function(){window.location.replace(' + JSON.stringify(target) + ')},150);</script>' +
-    '</head><body><main><h1>' + escapeHtml(vehicle.name) + '</h1><p>' + escapeHtml(descriptionText) + '</p><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(vehicle.name) + '" style="max-width:100%;height:auto"><p><a href="' + escapeHtml(target) + '">Open vehicle details</a></p></main></body></html>';
+    '</head><body><main><h1>' + escapeHtml(vehicle.name) + '</h1><p>' + escapeHtml(descriptionText) + '</p><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(vehicle.name) + '" style="max-width:100%;height:auto"><p><a href="' + escapeHtml(target) + '">View vehicle details at Tesla Markets</a></p></main></body></html>';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');

@@ -1,7 +1,7 @@
 {
   "name": "Tesla Markets",
   "short_name": "Tesla Markets",
-  "description": "Independent vehicle and market information, vehicle enquiries, and customer support.",
+  "description": "Explore Tesla vehicle options, accessories, clothing, lifestyle products and independent market information at Tesla Markets.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
