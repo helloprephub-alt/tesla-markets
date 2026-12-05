@@ -1,5 +1,5 @@
 import { storeProducts } from '../src/marketplace-catalog.js';
-import { vehicleSlugs } from './vehicle-share.js';
+import { publicVehicleSlugs as vehicleSlugs } from '../src/public-vehicle-slugs.js';
 
 type Request = { method?: string };
 type Response = {

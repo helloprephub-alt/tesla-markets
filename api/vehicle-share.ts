@@ -1,3 +1,5 @@
+import { publicVehicleSlugs } from '../src/public-vehicle-slugs.js';
+
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
 
@@ -11,7 +13,7 @@ const getSite = (req: Request) => {
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
-export const vehicleSlugs = ['model-3', 'model-y', 'cybertruck', 'roadster', 'semi'] as const;
+export const vehicleSlugs = publicVehicleSlugs;
 const vehicles: Record<(typeof vehicleSlugs)[number], { name: string; subtitle: string; price: string; image: string; description: string }> = {
   'model-3': { name: 'Tesla Model 3', subtitle: 'Electric sedan', price: '$36,990', image: '/resources/model-3-1.jpg', description: 'Explore Tesla Model 3 electric sedan versions, features, images and configuration information at Tesla Markets.' },
   'model-y': { name: 'Tesla Model Y', subtitle: 'Electric SUV', price: '$39,990', image: '/resources/model-y-1.jpg', description: 'Explore Tesla Model Y electric SUV versions, features, images and configuration information at Tesla Markets.' },
