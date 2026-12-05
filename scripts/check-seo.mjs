@@ -26,7 +26,7 @@ for (const route of ['/shop', '/vehicles', '/market-information', '/how-it-works
 assert.ok(app.includes('noindex,nofollow'));
 assert.ok(app.includes('index,follow,max-image-preview:large'));
 assert.ok(app.includes('window.history.pushState({}, \'\', nextPath)'), 'Public navigation must preserve crawlable paths.');
-assert.ok(app.includes("path.startsWith('vehicle/')"), 'Direct vehicle URLs must resolve in the app.');
+assert.ok(app.includes("const vehiclePrefix = 'vehicle/'") && app.includes('path.startsWith(vehiclePrefix)'), 'Direct vehicle URLs must resolve in the app.');
 assert.ok(app.includes("path.startsWith('product/')"), 'Product URLs must resolve in the shop.');
 assert.ok(marketplace.includes("'/product/'"));
 assert.ok(marketplace.includes("'/shop'"));
