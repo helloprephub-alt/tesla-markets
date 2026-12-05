@@ -19,6 +19,40 @@ export default function App(){
  const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [name,setName]=useState(''); const [phone,setPhone]=useState(''); const [country,setCountry]=useState(''); const [city,setCity]=useState(''); const [postal,setPostal]=useState(''); const [message,setMessage]=useState('');
  const go=(v:View)=>{setView(v);location.hash=v;window.scrollTo({top:0,behavior:'smooth'});setMobile(false)};
  useEffect(()=>{document.documentElement.lang=language;},[language]);
+ useEffect(()=>{
+  const publicMetadata:Record<View,{title:string;description:string}> = {
+   home:{title:'Tesla Markets | Shop Tesla Vehicles & Explore Market Information',description:'Explore Tesla-inspired vehicle options, compare configurations, and connect with Tesla Markets. Find independent information about Tesla shares and the public market.'},
+   invest:{title:'Tesla (TSLA) Market Information | Tesla Markets',description:'Learn about Tesla, Inc. shares, NASDAQ ticker TSLA, public-market risks, and how shares are purchased through authorized brokerage services.'},
+   shop:{title:'Tesla Vehicle Collection | Model 3, Model Y, Cybertruck & Roadster | Tesla Markets',description:'Browse Tesla-inspired vehicle options, review indicative configurations and prices, and request vehicle purchase information from Tesla Markets.'},
+   detail:{title:'Tesla '+car.name+' | Vehicle Details & Configuration | Tesla Markets',description:'Explore '+car.name+' vehicle imagery, configuration options and indicative pricing at Tesla Markets. Confirm final specifications, availability and prices before purchase.'},
+   chat:{title:'Contact Tesla Markets | Customer Support',description:'Contact Tesla Markets for help with vehicle enquiries, account access and general website support.'},
+   login:{title:'Sign In | Tesla Markets',description:'Sign in to your private Tesla Markets account.'},
+   signup:{title:'Create an Account | Tesla Markets',description:'Create a private Tesla Markets account to continue with vehicle enquiries.'}
+  };
+  const metadata=publicMetadata[view];
+  const privateView=view==='chat'||view==='login'||view==='signup';
+  document.title=metadata.title;
+  const setMeta=(kind:'name'|'property',key:string,value:string)=>{
+   let element=document.head.querySelector<HTMLMetaElement>(`meta[${kind}="${key}"]`);
+   if(!element){element=document.createElement('meta');element.setAttribute(kind,key);document.head.appendChild(element);}
+   element.content=value;
+  };
+  setMeta('name','description',metadata.description);
+  setMeta('name','robots',privateView?'noindex,nofollow':'index,follow,max-image-preview:large');
+  setMeta('property','og:type','website');
+  setMeta('property','og:site_name','Tesla Markets');
+  setMeta('property','og:title',metadata.title);
+  setMeta('property','og:description',metadata.description);
+  setMeta('property','og:url','https://teslamarketsofficial.com/');
+  setMeta('property','og:image','https://teslamarketsofficial.com/roadster-hover-hero.png');
+  setMeta('name','twitter:card','summary_large_image');
+  setMeta('name','twitter:title',metadata.title);
+  setMeta('name','twitter:description',metadata.description);
+  setMeta('name','twitter:image','https://teslamarketsofficial.com/roadster-hover-hero.png');
+  let canonical=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical);}
+  canonical.href='https://teslamarketsofficial.com/';
+ },[view,car]);
  const openCar=(c:Car)=>{setCar(c);setPaint(colors[0]);setWheel('Aero');go('detail')};
  const auth=async(e:React.FormEvent)=>{e.preventDefault();if(!supabase){setMessage('Account service is currently unavailable.');return;}setMessage('');try{if(view==='signup'){const {error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name,phone,country,city,postal_code:postal}}});if(error)throw error;setMessage('Account request created. Check your email for a verification link or code.');}else{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;go('chat');}}catch(err){setMessage(err instanceof Error?err.message:'Unable to complete account action.');}};
  const Header=()=> <header className="mk-header"><button className="mk-brand" onClick={()=>go('home')}><span className="mk-mark">T</span><span><b>TESLA <i>MARKETS</i></b><small>INDEPENDENT MARKETPLACE</small></span></button><nav className={mobile?'mk-nav open':'mk-nav'}><button onClick={()=>go('invest')}>Investment information</button><button onClick={()=>go('shop')}>Vehicles</button><button onClick={()=>go('chat')}>Contact</button></nav><div className="mk-head-actions"><label className="mk-language"><Globe2 size={15}/><select value={language} onChange={e=>setLanguage(e.target.value)} aria-label="Choose language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="de">DE</option><option value="pt">PT</option><option value="ar">AR</option><option value="ha">HA</option></select></label><button className="mk-signin" onClick={()=>go('login')}>Sign in</button><button className="mk-menu" onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div></header>;

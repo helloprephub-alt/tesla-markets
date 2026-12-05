@@ -7,12 +7,17 @@
     <meta name="application-name" content="Tesla Markets" />
     <meta name="theme-color" content="#e82127" />
     <meta name="description" content="Explore Tesla vehicles, accessories, clothing and lifestyle products at Tesla Markets. Discover available products, browse collections and shop online." />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="canonical" href="https://teslamarketsofficial.com/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tesla Markets" />
     <meta property="og:url" content="https://teslamarketsofficial.com/" />
     <meta property="og:title" content="Tesla Markets | Shop Tesla Vehicles, Accessories &amp; Apparel" />
     <meta property="og:description" content="Explore Tesla vehicles, accessories, clothing and lifestyle products at Tesla Markets. Discover available products, browse collections and shop online." />
+    <meta property="og:image" content="https://teslamarketsofficial.com/roadster-hover-hero.png" />
+    <meta property="og:image:alt" content="Tesla Markets vehicle collection preview" />
+    <meta name="twitter:image" content="https://teslamarketsofficial.com/roadster-hover-hero.png" />
 
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Tesla Markets | Shop Tesla Vehicles, Accessories &amp; Apparel" />
@@ -21,10 +26,25 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Tesla Markets",
-        "alternateName": "Tesla Markets Shop",
-        "url": "https://teslamarketsofficial.com/"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://teslamarketsofficial.com/#organization",
+            "name": "Tesla Markets",
+            "url": "https://teslamarketsofficial.com/",
+            "description": "An independent marketplace for Tesla-inspired vehicle information and purchase enquiries, with independent public-market information. Not affiliated with or endorsed by Tesla, Inc."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://teslamarketsofficial.com/#website",
+            "name": "Tesla Markets",
+            "alternateName": "Tesla Markets Shop",
+            "url": "https://teslamarketsofficial.com/",
+            "publisher": {
+              "@id": "https://teslamarketsofficial.com/#organization"
+            }
+          }
+        ]
       }
     </script>
   </head>
