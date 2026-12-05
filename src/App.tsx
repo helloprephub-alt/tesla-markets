@@ -468,7 +468,7 @@ function App() {
 
     const seo = PAGE_SEO[page] || PAGE_SEO.home!;
     const privatePage = PRIVATE_SEO_PAGES.includes(page);
-    document.title = privatePage ? 'Tesla Markets' : seo.title;
+    document.title = page === 'admin' ? 'Tesla Markets Admin | Private Management' : privatePage ? 'Tesla Markets' : seo.title;
 
     const setMeta = (kind: 'name' | 'property', key: string, value: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(`meta[${kind}="${key}"]`);
