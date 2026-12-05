@@ -703,7 +703,9 @@ function App() {
     if (previous) {
       setPageHistory(history => history.slice(0, -1));
       setPage(previous);
-      location.hash = previous;
+      const previousPath = PAGE_PATHS[previous];
+      if (previousPath) window.history.pushState({}, '', previousPath);
+      else location.hash = previous;
       setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
