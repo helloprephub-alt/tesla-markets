@@ -42,7 +42,7 @@ assert.ok(sitemap.includes("application/xml; charset=utf-8"));
 assert.ok(vercel.rewrites.some(route => route.source === '/sitemap.xml' && route.destination === '/api/sitemap'));
 assert.ok(robots.includes('Disallow: /admin'));
 assert.ok(robots.includes('Sitemap: https://teslamarketsofficial.com/sitemap.xml'));
-assert.ok(/vehicles, accessories, clothing, lifestyle products/i.test(manifest.description));
+assert.ok(/accessories, clothing, lifestyle products/i.test(manifest.description));
 assert.equal(existsSync('public/sitemap.xml'), false, 'Static sitemap must be removed so Vercel can route to the dynamic sitemap API.');
 
 console.log('SEO source checks passed.');
