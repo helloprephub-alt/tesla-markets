@@ -26,6 +26,8 @@ for (const route of ['/shop', '/vehicles', '/market-information', '/how-it-works
 assert.ok(app.includes('noindex,nofollow'));
 assert.ok(app.includes('index,follow,max-image-preview:large'));
 assert.ok(app.includes('window.history.pushState({}, \'\', nextPath)'), 'Public navigation must preserve crawlable paths.');
+assert.ok(app.includes('const previousPath = PAGE_PATHS[previous]'), 'In-app back navigation must preserve crawlable paths.');
+assert.ok(app.includes("page === 'admin' ? 'Tesla Markets Admin | Private Management'"), 'Preserve the admin browser title.');
 assert.ok(app.includes("const vehiclePrefix = 'vehicle/'") && app.includes('path.startsWith(vehiclePrefix)'), 'Direct vehicle URLs must resolve in the app.');
 assert.ok(app.includes("path.startsWith('product/')"), 'Product URLs must resolve in the shop.');
 assert.ok(marketplace.includes("'/product/'"));
