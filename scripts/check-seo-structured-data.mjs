@@ -36,13 +36,12 @@ for (const product of catalog.storeProducts) {
 for (const vehicle of vehicles.models) {
   const offers = vehicle.variants.map(v => ({ name: v.name, price: vehicles.discountedVehiclePrice(v.price, v.discountPercent) }))
     .filter(v => v.price !== null);
+  const vehicleType = ['model-3','model-y','roadster'].includes(vehicle.id) ? 'Car' : 'Vehicle';
   const schema = seo.buildVehicleStructuredData({
     name: 'Tesla ' + vehicle.name, category: vehicle.subtitle, description: vehicle.priceNote,
-    image: site + vehicle.gallery[0],
-    schemaType: ['model-3','model-y','roadster'].includes(vehicle.id) ? 'Car' : 'Vehicle',
-    offers
+    image: site + vehicle.gallery[0], schemaType: vehicleType, offers
   }, site + '/vehicle/' + encodeURIComponent(vehicle.id));
-  assert.ok(schema['@type'] === 'Car' || schema['@type'] === 'Vehicle');
+  assert.deepEqual(schema['@type'], ['Product', vehicleType]);
   assert.ok(Array.isArray(schema.offers) || schema.offers?.['@type'] === 'Offer');
   assert.ok(!(Array.isArray(schema.offers) ? schema.offers : [schema.offers]).some(o => o && 'availability' in o));
   JSON.parse(seo.serializeJsonLd(schema));
@@ -50,14 +49,14 @@ for (const vehicle of vehicles.models) {
 
 const sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
 const xml = seo.buildSitemapXml(sitemapPaths, site);
-const locations = [...xml.matchAll(/<loc>([^<]+)<\\/loc>/g)].map(m => m[1]);
+const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 assert.equal(locations.length, 1 + vehicles.models.length + catalog.storeProducts.length);
 assert.equal(new Set(locations).size, locations.length);
 assert.ok(locations.includes(site + '/'));
 assert.ok(locations.every(url => url.startsWith(site + '/')));
-assert.ok(!locations.some(url => /\\/(?:admin|api)(?:\\/|$)|vercel\\.app|preview/i.test(url)));
+assert.ok(!locations.some(url => /\/(?:admin|api)(?:\/|$)|vercel\.app|preview/i.test(url)));
 assert.throws(() => seo.buildSitemapXml(['https://untrusted.example'], site));
-const dangerous = '</script><img src=x>&';
+const dangerous = '</script><img src=x>&' + String.fromCharCode(0x2028, 0x2029);
 const encoded = seo.serializeJsonLd({ description: dangerous });
 assert.ok(!encoded.includes('</script>'));
 assert.equal(JSON.parse(encoded).description, dangerous);
@@ -67,19 +66,13 @@ const vehicleApi = fs.readFileSync(new URL('../api/vehicle-share.ts', import.met
 const sitemapApi = fs.readFileSync(new URL('../api/sitemap.ts', import.meta.url), 'utf8');
 assert.match(productApi, /buildProductStructuredData/);
 assert.match(vehicleApi, /buildVehicleStructuredData/);
-assert.doesNotMatch(productApi, /http-equiv=["']refresh|window\\.location\\.replace/);
-assert.doesNotMatch(vehicleApi, /http-equiv=["']refresh|window\\.location\\.replace/);
-assert.match(sitemapApi, /models\\.map/);
-assert.match(sitemapApi, /storeProducts\\.map/);
+assert.doesNotMatch(productApi, /http-equiv=["']refresh|window\.location\.replace/);
+assert.doesNotMatch(vehicleApi, /http-equiv=["']refresh|window\.location\.replace/);
+assert.match(sitemapApi, /models\.map/);
+assert.match(sitemapApi, /storeProducts\.map/);
 
 console.log(JSON.stringify({
-  status: 'passed',
-  products: catalog.storeProducts.length,
-  vehicles: vehicles.models.length,
-  sitemapUrls: locations.length,
-  duplicateUrls: 0,
-  productStructuredData: 'passed',
-  vehicleStructuredData: 'passed',
-  dangerousJsonLdEscaping: 'passed',
-  automaticRedirects: 'removed; explicit CTA retained'
+  status: 'passed', publishedProducts: catalog.storeProducts.length, vehicleModels: vehicles.models.length,
+  sitemapUrls: locations.length, duplicateSitemapUrls: 0, productAndVehicleStructuredData: 'passed',
+  JSONLDScriptEscaping: 'passed', automaticRefreshRedirects: 'removed; CTA retained'
 }, null, 2));
