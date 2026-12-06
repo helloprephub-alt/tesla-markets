@@ -17,6 +17,8 @@ const getSite = (req: Request) => {
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
+const uniqueImages = (product: { image?: string; gallery?: string[] }) =>
+  [...new Set([product.image, ...(product.gallery || [])].filter((value): value is string => Boolean(value)))];
 
 export default function handler(req: Request, res: Response): void {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -41,12 +43,46 @@ export default function handler(req: Request, res: Response): void {
   const canonical = PRODUCTION_SITE + '/product/' + encodeURIComponent(product.id);
   const target = site + '/?page=shop&product=' + encodeURIComponent(product.id);
   const price = getDiscountedPrice(product);
-  const priceText = price !== null ? 'Listed price: $' + price.toLocaleString('en-US') + ' USD.' : 'Price on request.';
-  const description = [product.description, product.category + '.', priceText].join(' ').replace(/\s+/g, ' ').slice(0, 240);
+  const originalPrice = product.originalPrice;
+  const discountPercent = price !== null && originalPrice > price
+    ? Math.round((originalPrice - price) / originalPrice * 100)
+    : 0;
+  const sizeText = product.sizes?.length ? 'Available sizes: ' + product.sizes.join(', ') + '.' : '';
+  const priceText = price !== null ? 'Current catalogue price: $' + price.toLocaleString('en-US') + ' USD.' : 'Price on request.';
+  const description = [
+    product.description,
+    product.department + ' collection.',
+    product.category + '.',
+    priceText,
+    discountPercent ? 'Catalogue discount: ' + discountPercent + ' percent.' : '',
+    sizeText,
+    product.availability
+  ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
   const image = product.image || site + '/icons/tesla-app-icon-512.png';
+  const images = uniqueImages(product);
   const jsonLd = price !== null ? serializeJsonLd(buildProductStructuredData({
-    id: product.id, name: product.name, category: product.category, description, image, gallery: product.gallery
+    id: product.id, name: product.name, category: product.category,
+    description: [product.description, product.category].filter(Boolean).join(' '),
+    image, gallery: product.gallery
   }, canonical, price)) : '';
+
+  const galleryHtml = images.map((src, index) =>
+    '<figure><img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + (index ? ' product view ' + (index + 1) : '')) + '" style="max-width:100%;height:auto"></figure>'
+  ).join('');
+  const details = [
+    '<dt>Collection</dt><dd>' + escapeHtml(product.department) + '</dd>',
+    '<dt>Category</dt><dd>' + escapeHtml(product.category) + '</dd>',
+    '<dt>Original catalogue price</dt><dd>$' + originalPrice.toLocaleString('en-US') + ' USD</dd>',
+    price !== null ? '<dt>Current catalogue price</dt><dd>$' + price.toLocaleString('en-US') + ' USD</dd>' : '',
+    discountPercent ? '<dt>Catalogue discount</dt><dd>' + discountPercent + '%</dd>' : '',
+    sizeText ? '<dt>Listed sizes</dt><dd>' + escapeHtml(product.sizes!.join(', ')) + '</dd>' : '',
+    '<dt>Availability</dt><dd>' + escapeHtml(product.availability) + '</dd>',
+    '<dt>Listing reference</dt><dd>' + escapeHtml(product.sourceLabel) + '</dd>'
+  ].filter(Boolean).join('');
+
+  const sourceLink = product.sourceUrl
+    ? '<p><a href="' + escapeHtml(product.sourceUrl) + '" rel="nofollow noopener noreferrer">View original product reference</a></p>'
+    : '';
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
@@ -66,8 +102,10 @@ export default function handler(req: Request, res: Response): void {
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + escapeHtml(product.name) + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(description) + '"><meta name="twitter:image" content="' + escapeHtml(image) + '">' +
     (jsonLd ? '<script type="application/ld+json">' + jsonLd + '</script>' : '') +
-    '</head><body><main><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.category) + '</p><p>' + escapeHtml(description) + '</p>' +
-    '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name) + '" style="max-width:100%;height:auto">' +
+    '</head><body><main><header><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.description) + '</p></header>' +
+    '<section><h2>Product photographs</h2>' + galleryHtml + '</section>' +
+    '<section><h2>Product information</h2><dl>' + details + '</dl></section>' +
+    sourceLink +
     '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main></body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
