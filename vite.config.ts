@@ -25,6 +25,17 @@ export default defineConfig({
         main: resolve(process.cwd(), 'index.html'),
         admin: resolve(process.cwd(), 'admin.html'),
       },
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('/node_modules/@supabase/')) return 'supabase-vendor';
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/')
+          ) return 'react-vendor';
+          if (id.includes('/node_modules/lucide-react/')) return 'icons-vendor';
+        },
+      },
       maxParallelFileOps: 128,
     },
   },
