@@ -12,7 +12,7 @@ const getHost = (req: Request) => {
 const getSite = (req: Request) => {
   const host = getHost(req);
   if (CANONICAL_HOSTS.has(host)) return PRODUCTION_SITE;
-  if (/^[a-z0-9.-]+\\.vercel\\.app$/.test(host)) return 'https://' + host;
+  if (host.endsWith('.vercel.app') && /^[a-z0-9.-]+$/.test(host)) return 'https://' + host;
   return PRODUCTION_SITE;
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
@@ -42,7 +42,7 @@ export default function handler(req: Request, res: Response): void {
   const target = site + '/?page=shop&product=' + encodeURIComponent(product.id);
   const price = getDiscountedPrice(product);
   const priceText = price !== null ? 'Listed price: $' + price.toLocaleString('en-US') + ' USD.' : 'Price on request.';
-  const description = [product.description, product.category + '.', priceText].join(' ').replace(/\\s+/g, ' ').slice(0, 240);
+  const description = [product.description, product.category + '.', priceText].join(' ').replace(/\s+/g, ' ').slice(0, 240);
   const image = product.image || site + '/icons/tesla-app-icon-512.png';
   const jsonLd = price !== null ? serializeJsonLd(buildProductStructuredData({
     id: product.id, name: product.name, category: product.category, description, image, gallery: product.gallery
@@ -69,5 +69,5 @@ export default function handler(req: Request, res: Response): void {
     '</head><body><main><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.category) + '</p><p>' + escapeHtml(description) + '</p>' +
     '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name) + '" style="max-width:100%;height:auto">' +
     '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main></body></html>';
-  res.status(200).send(html);
+  res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
