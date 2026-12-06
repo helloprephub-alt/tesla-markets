@@ -24,11 +24,12 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
 export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUrl: string): Record<string, unknown> {
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': vehicle.schemaType,
+    '@type': ['Product', vehicle.schemaType],
     name: vehicle.name,
     image: [vehicle.image],
     description: vehicle.description,
     category: vehicle.category,
+    brand: { '@type': 'Brand', name: 'Tesla' },
     url: canonicalUrl
   };
   const offers = (vehicle.offers || [])
@@ -42,25 +43,27 @@ export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUr
 export function serializeJsonLd(value: unknown): string {
   const json = JSON.stringify(value);
   if (typeof json !== 'string') throw new Error('Could not serialize structured data.');
-  return json.replace(/[<>&\\u2028\\u2029]/g, character => ({
-    '<': '\\u003c', '>': '\\u003e', '&': '\\u0026',
-    '\\u2028': '\\u2028', '\\u2029': '\\u2029'
-  }[character] || character));
+  return json
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .split(String.fromCharCode(0x2028)).join('\\u2028')
+    .split(String.fromCharCode(0x2029)).join('\\u2029');
 }
 
 export function buildSitemapXml(paths: string[], site: string): string {
-  const base = site.replace(/\\/+$/, '');
+  const base = site.endsWith('/') ? site.slice(0, -1) : site;
   const uniquePaths = [...new Set(paths.map(path => path.startsWith('/') ? path : '/' + path))];
   const urls = uniquePaths.map(path => {
-    if (path.startsWith('//') || /^https?:/i.test(path) || path.includes('\\\\')) {
-      throw new Error('Sitemap entries must be local production paths.');
+    if (path.startsWith('//') || path.includes('://') || path.includes('\\') || path.includes('?') || path.includes('#')) {
+      throw new Error('Sitemap entries must be local canonical paths without query strings or fragments.');
     }
     const loc = (base + path)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
     return '  <url><loc>' + loc + '</loc></url>';
-  }).join('\\n');
-  return '<?xml version="1.0" encoding="UTF-8"?>\\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n' +
-    urls + '\\n</urlset>\\n';
+  }).join('\n');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls + '\n</urlset>\n';
 }
