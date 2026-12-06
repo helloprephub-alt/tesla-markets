@@ -2,8 +2,19 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
+const previewNoindex = {
+  name: 'tesla-markets-preview-noindex',
+  transformIndexHtml(html: string) {
+    if (process.env.VERCEL_ENV !== 'preview') return html;
+    return html.replace(
+      /<meta name="robots"[^>]*>/i,
+      '<meta name="robots" content="noindex, nofollow, noarchive" />'
+    );
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), previewNoindex],
   base: '/',
   build: {
     outDir: process.env.APPDEPLOY_VITE_OUT_DIR || 'dist',
