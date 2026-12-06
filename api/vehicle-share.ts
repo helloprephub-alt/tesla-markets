@@ -75,6 +75,7 @@ export default function handler(req: Request, res: Response): void {
     '<title>' + escapeHtml(displayName + ' | Tesla Markets') + '</title>' +
     '<meta name="description" content="' + escapeHtml(description) + '">' +
     '<meta name="robots" content="' + robots + '">' +
+    '<link rel="preload" as="image" href="' + escapeHtml(image) + '">' +
     '<link rel="canonical" href="' + escapeHtml(canonical) + '">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="Tesla Markets">' +
     '<meta property="og:title" content="' + escapeHtml(displayName) + '">' +
@@ -93,7 +94,7 @@ export default function handler(req: Request, res: Response): void {
     '<dt>Drivetrain</dt><dd>' + escapeHtml(vehicle.drivetrain) + '</dd>' +
     '</dl></section>' +
     '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' +
-    '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" style="max-width:100%;height:auto"></figure>' +
+    '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" fetchpriority="high" loading="eager" decoding="async" style="display:block;width:100%;max-width:100%;height:auto"></figure>' +
     '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main></body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
