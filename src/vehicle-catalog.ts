@@ -37,7 +37,7 @@ export const models: Model[] = [
     colors: ['Pearl White preference', 'Solid Black preference', 'Ultra Red preference', 'Deep Blue preference'], wheels: ['Performance wheel preference', 'Aero wheel preference'] },
   { id: 'semi', name: 'Tesla Semi', subtitle: 'All-electric heavy-duty truck', variants: [{ name: 'Tesla Semi', price: '$260,000', discountPercent: 35 }],
     priceNote: 'Catalogue price supplied by Tesla Markets management; final quotation and availability must be confirmed.',
-    gallery: Array.from({ length: 10 }, (_, i) => '/resources/semi-' + (i + 1) + '.jpg'), range: 'Up to 500 miles (Tesla estimate)', performance: 'Tesla lists 1.7 kWh per mile energy consumption and up to 1.2 MW charging capability', drivetrain: 'Electric powertrain',
+    gallery: Array.from({ length: 10 }, (_, i) => '/resources/semi-' + (i + 1) + '.webp'), range: 'Up to 500 miles (Tesla estimate)', performance: 'Tesla lists 1.7 kWh per mile energy consumption and up to 1.2 MW charging capability', drivetrain: 'Electric powertrain',
     features: ['Commercial heavy-duty vehicle', 'Designed for freight and fleet operations', 'Fleet suitability and delivery require confirmation', 'Contact management for a formal quotation'],
     colors: ['Factory finish preference', 'Custom fleet finish enquiry'], wheels: ['Standard configuration enquiry'] },
 ];
