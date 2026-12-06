@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
-import { ChatWorkspace, GeneratedGallery, ThemeToggle } from './ChatWorkspace';
-import { AdminConsole } from './AdminConsole';
-import { VehicleExperience } from './VehicleExperience';
-import { Marketplace } from './Marketplace';
+const ChatWorkspace = lazy(() => import('./ChatWorkspace').then(module => ({ default: module.ChatWorkspace })));
+const ThemeToggle = lazy(() => import('./ChatWorkspace').then(module => ({ default: module.ThemeToggle })));
+const AdminConsole = lazy(() => import('./AdminConsole').then(module => ({ default: module.AdminConsole })));
+const VehicleExperience = lazy(() => import('./VehicleExperience').then(module => ({ default: module.VehicleExperience })));
+const Marketplace = lazy(() => import('./Marketplace').then(module => ({ default: module.Marketplace })));
 import { getDiscountedPrice, storeProducts } from './marketplace-catalog';
 import { productAssetUrl } from './product-assets.generated';
 import {
@@ -635,10 +636,10 @@ function App() {
               {t(({home:'home',markets:'investments',about:'about',faq:'faqs',contact:'contact',chat:'support'} as Record<string,string>)[item.page]||item.label)}
             </button>
           ))}
-          <ThemeToggle className="mobile-theme-toggle" />
+          <Suspense fallback={null}><ThemeToggle className="mobile-theme-toggle" /></Suspense>
         </nav>
         <div className="nav-actions">
-          <ThemeToggle className="desktop-theme-toggle" />
+          <Suspense fallback={null}><ThemeToggle className="desktop-theme-toggle" /></Suspense>
           <button className="language-trigger" type="button" onClick={()=>{setLanguageOpen(true);setMenuOpen(false);}} aria-label="Change language"><svg className="language-globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.4 2.5 3.5 5.6 3.5 9.2s-1.1 6.7-3.5 9.2c-2.4-2.5-3.5-5.6-3.5-9.2S9.6 5.3 12 2.8Z"/><path d="M5 6.5h14M5 17.5h14"/></svg><span className="language-trigger-name">{currentLanguageName}</span><ChevronDown size={13}/></button>
           <button className="btn btn-outline btn-small" onClick={() => goParent('vehicles')}>Browse vehicles <ArrowUpRight size={15} /></button>
         </div>
@@ -1527,7 +1528,9 @@ function App() {
       <LanguageDialog/>
             {!hideSiteChrome && <Header />}
       {page !== 'home' && page !== 'shop' && !hasOwnBack && <button type="button" className={'global-page-back '+(hideSiteChrome?'standalone':'')} onClick={goBack} aria-label="Go back to previous page"><ChevronLeft size={16}/><span>Back</span></button>}
-      {content}
+      <Suspense fallback={<div className="app-loading" role="status" aria-live="polite">Loading Tesla Markets…</div>}>
+        {content}
+      </Suspense>
       {!['chat','admin','signup','login'].includes(page) && <button type="button" className="site-chat-launcher" onClick={()=>go('chat')} aria-label="Open your Tesla Markets conversation" title="Chat with Tesla Markets Management"><MessageCircle size={19}/>{chatUnread>0&&<span className="site-chat-unread">{chatUnread>9?'9+':chatUnread}</span>}</button>}
       {!hideSiteChrome && <Footer />
       }{notice && (
