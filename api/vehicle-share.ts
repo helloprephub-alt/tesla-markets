@@ -12,7 +12,7 @@ const getHost = (req: Request) => {
 const getSite = (req: Request) => {
   const host = getHost(req);
   if (CANONICAL_HOSTS.has(host)) return PRODUCTION_SITE;
-  if (/^[a-z0-9.-]+\\.vercel\\.app$/.test(host)) return 'https://' + host;
+  if (host.endsWith('.vercel.app') && /^[a-z0-9.-]+$/.test(host)) return 'https://' + host;
   return PRODUCTION_SITE;
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
@@ -41,23 +41,19 @@ export default function handler(req: Request, res: Response): void {
   const canonical = PRODUCTION_SITE + '/vehicle/' + encodeURIComponent(vehicle.id);
   const target = site + '/?page=' + encodeURIComponent(vehicle.id);
   const displayName = vehicle.name.startsWith('Tesla ') ? vehicle.name : 'Tesla ' + vehicle.name;
-  const startingVariant = vehicle.variants[0];
   const pricedVariants = vehicle.variants.map(variant => ({
-    name: variant.name,
-    price: discountedVehiclePrice(variant.price, variant.discountPercent)
+    name: variant.name, price: discountedVehiclePrice(variant.price, variant.discountPercent)
   })).filter((variant): variant is { name: string; price: number } => variant.price !== null);
   const firstPrice = pricedVariants[0]?.price;
-  const priceText = firstPrice !== undefined ? 'Displayed starting offer: $' + firstPrice.toLocaleString('en-US') + ' USD. ' : 'Pricing is available on request. ';
-  const description = [vehicle.subtitle + '.', priceText, vehicle.priceNote].join(' ').replace(/\\s+/g, ' ').slice(0, 240);
+  const priceText = firstPrice !== undefined ? 'Displayed starting offer: $' + firstPrice.toLocaleString('en-US') + ' USD.' : 'Pricing is available on request.';
+  const description = [vehicle.subtitle + '.', priceText, vehicle.priceNote].join(' ').replace(/\s+/g, ' ').slice(0, 240);
   const imagePath = vehicle.gallery[0] || '/icons/tesla-app-icon-512.png';
-  const image = /^https?:\\/\\//i.test(imagePath) ? imagePath : site + (imagePath.startsWith('/') ? imagePath : '/' + imagePath);
+  const image = imagePath.startsWith('http://') || imagePath.startsWith('https://')
+    ? imagePath
+    : site + (imagePath.startsWith('/') ? imagePath : '/' + imagePath);
+  const schemaType = ['model-3', 'model-y', 'roadster'].includes(vehicle.id) ? 'Car' as const : 'Vehicle' as const;
   const jsonLd = serializeJsonLd(buildVehicleStructuredData({
-    name: displayName,
-    category: vehicle.subtitle,
-    description,
-    image,
-    schemaType: vehicle.id === 'model-3' || vehicle.id === 'model-y' || vehicle.id === 'roadster' ? 'Car' : 'Vehicle',
-    offers: pricedVariants
+    name: displayName, category: vehicle.subtitle, description, image, schemaType, offers: pricedVariants
   }, canonical));
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -81,5 +77,5 @@ export default function handler(req: Request, res: Response): void {
     '</head><body><main><h1>' + escapeHtml(displayName) + '</h1><p>' + escapeHtml(vehicle.subtitle) + '</p><p>' + escapeHtml(priceText) + '</p>' +
     '<p>' + escapeHtml(vehicle.priceNote) + '</p><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName) + '" style="max-width:100%;height:auto">' +
     '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main></body></html>';
-  res.status(200).send(html);
+  res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
