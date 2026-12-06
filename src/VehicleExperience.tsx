@@ -3,18 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { discountedVehiclePrice, models, vehicleMoney } from './vehicle-catalog';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Maximize2, Palette, SlidersHorizontal, X } from 'lucide-react';
 
-type Variant = { name: string; price: string; discountPercent?: number; inviteOnly?: boolean };
-const discountedVehiclePrice = (price: string, discountPercent = 0) => {
-  const amount = Number(price.replace(/[^0-9.]/g,''));
-  return Number.isFinite(amount) && amount > 0 ? Math.round(amount * (1 - discountPercent / 100)) : null;
-};
-const vehicleMoney = (amount: number) => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(amount);
-type Model = {
-  id: string; name: string; subtitle: string; variants: Variant[]; lease?: string;
-  priceNote: string; gallery: string[]; range: string; performance: string;
-  drivetrain: string; features: string[]; colors: string[]; wheels: string[];
-};
-
 export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, language = 'en' }: { modelId?: string; onBack: () => void; onEnquire: (context: string) => void; onSelectModel: (id: string) => void; language?: PublicLanguage; }) {
   const tr = (value: string) => publicText(value, language);
   const [color, setColor] = useState('Pearl White');
