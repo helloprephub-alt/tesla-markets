@@ -46,7 +46,10 @@ export default function handler(req: Request, res: Response): void {
   })).filter((variant): variant is { name: string; price: number } => variant.price !== null);
   const firstPrice = pricedVariants[0]?.price;
   const priceText = firstPrice !== undefined ? 'Displayed starting offer: $' + firstPrice.toLocaleString('en-US') + ' USD.' : 'Pricing is available on request.';
-  const description = [vehicle.subtitle + '.', priceText, vehicle.priceNote].join(' ').replace(/\s+/g, ' ').slice(0, 240);
+  const description = [
+    vehicle.subtitle + '.', priceText, vehicle.priceNote,
+    vehicle.range, vehicle.performance, vehicle.drivetrain, ...vehicle.features
+  ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
   const imagePath = vehicle.gallery[0] || '/icons/tesla-app-icon-512.png';
   const image = imagePath.startsWith('http://') || imagePath.startsWith('https://')
     ? imagePath
@@ -55,6 +58,14 @@ export default function handler(req: Request, res: Response): void {
   const jsonLd = serializeJsonLd(buildVehicleStructuredData({
     name: displayName, category: vehicle.subtitle, description, image, schemaType, offers: pricedVariants
   }, canonical));
+
+  const variantRows = vehicle.variants.map(variant => {
+    const price = discountedVehiclePrice(variant.price, variant.discountPercent);
+    return '<li><strong>' + escapeHtml(variant.name) + '</strong>: ' +
+      (price !== null ? '$' + price.toLocaleString('en-US') + ' USD' : escapeHtml(variant.price)) +
+      (variant.discountPercent ? ' (' + variant.discountPercent + '% catalogue discount)' : '') + '</li>';
+  }).join('');
+  const featureRows = vehicle.features.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
@@ -74,8 +85,15 @@ export default function handler(req: Request, res: Response): void {
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + escapeHtml(displayName) + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(description) + '"><meta name="twitter:image" content="' + escapeHtml(image) + '">' +
     '<script type="application/ld+json">' + jsonLd + '</script>' +
-    '</head><body><main><h1>' + escapeHtml(displayName) + '</h1><p>' + escapeHtml(vehicle.subtitle) + '</p><p>' + escapeHtml(priceText) + '</p>' +
-    '<p>' + escapeHtml(vehicle.priceNote) + '</p><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName) + '" style="max-width:100%;height:auto">' +
+    '</head><body><main><header><h1>' + escapeHtml(displayName) + '</h1><p>' + escapeHtml(vehicle.subtitle) + '</p><p>' + escapeHtml(vehicle.priceNote) + '</p></header>' +
+    '<section><h2>Available configurations</h2><ul>' + variantRows + '</ul></section>' +
+    '<section><h2>Vehicle information</h2><dl>' +
+    '<dt>Estimated range</dt><dd>' + escapeHtml(vehicle.range) + '</dd>' +
+    '<dt>Performance</dt><dd>' + escapeHtml(vehicle.performance) + '</dd>' +
+    '<dt>Drivetrain</dt><dd>' + escapeHtml(vehicle.drivetrain) + '</dd>' +
+    '</dl></section>' +
+    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' +
+    '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" style="max-width:100%;height:auto"></figure>' +
     '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main></body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
