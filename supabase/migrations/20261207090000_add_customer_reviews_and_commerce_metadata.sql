@@ -129,3 +129,13 @@ drop trigger if exists customer_reviews_updated_at on public.customer_reviews;
 create trigger customer_reviews_updated_at
 before update on public.customer_reviews
 for each row execute function public.set_customer_review_updated_at();
+
+-- A database aggregate avoids truncating averages when a product has thousands of reviews.
+create or replace view public.product_review_summaries
+with (security_invoker = true) as
+select product_id, count(*)::bigint as review_count, round(avg(rating)::numeric, 2) as rating_value
+from public.customer_reviews
+where status = 'published'
+group by product_id;
+revoke all on public.product_review_summaries from public;
+grant select on public.product_review_summaries to anon, authenticated;
