@@ -875,15 +875,6 @@ export function AdminConsole() {
     finally{setSavingInvestment(false);}
   };
 
-  if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
-  if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
-    {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
-    {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
-    {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
-
-  const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
-  const maxActivity = Math.max(1,...activityBuckets.map(day=>day.count));
-
   useEffect(()=>{
     if(section!=='reviews') return;
     let active=true;
@@ -901,6 +892,17 @@ export function AdminConsole() {
       .subscribe();
     return()=>{active=false;void supabase.removeChannel(channel);};
   },[section]);
+
+  if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
+  if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
+    {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
+    {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
+    {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
+
+  const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
+  const maxActivity = Math.max(1,...activityBuckets.map(day=>day.count));
+
+
 
   const updateCustomerReview=async(id:string,patch:Record<string,unknown>)=>{
     setCustomerReviewAction(id);
