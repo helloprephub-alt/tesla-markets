@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { supabase } from './lib/supabase';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
-const lazyWithChunkRecovery = (loader: () => Promise<{ default: ComponentType<any> }>) => lazy(async () => {
+const lazyWithChunkRecovery = <T extends ComponentType<any>,>(loader: () => Promise<{ default: T }>) => lazy<T>(async () => {
   try {
     const module = await loader();
     try { sessionStorage.removeItem('tm-chunk-recovery-attempt'); } catch {}
