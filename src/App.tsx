@@ -45,6 +45,7 @@ const VehicleExperience = lazyWithChunkRecovery('vehicle-experience', () => impo
 const Marketplace = lazyWithChunkRecovery('marketplace', () => import('./Marketplace').then(module => ({ default: module.Marketplace })));
 import { getDiscountedPrice, storeProducts } from './marketplace-catalog';
 import { productAssetUrl } from './product-assets.generated';
+import { HomeReviewsPreview, ReviewsPage } from './ReviewsExperience';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -98,6 +99,7 @@ type Page =
   | 'history'
   | 'profile'
   | 'orders'
+  | 'reviews'
   | 'admin'
   | 'chat'
   | 'model-y'
@@ -380,7 +382,7 @@ function App() {
       const hash = location.hash.replace(/^#\/?/, '');
       const savedPage = (() => { try { return localStorage.getItem('tesla-markets-last-page') || ''; } catch { return ''; } })();
       const requested = route || hash || (location.pathname.replace(/^\/+|\/+$/g, '') === 'admin' ? 'admin' : savedPage);
-      const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','reviews','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
       return allowed.includes(requested as Page) ? requested as Page : 'home';
     }
   );
@@ -403,7 +405,7 @@ function App() {
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (manifest) manifest.href = page === 'admin' ? '/admin-manifest.webmanifest' : '/manifest.webmanifest';
-    document.title = page === 'admin' ? 'Tesla Markets Admin | Private Management' : page === 'shop' ? 'Tesla Markets | Shop' : 'Tesla Markets';
+    document.title = page === 'admin' ? 'Tesla Markets Admin | Private Management' : page === 'shop' ? 'Tesla Markets | Shop' : page === 'reviews' ? 'Customer Reviews | Tesla Markets' : 'Tesla Markets';
     const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (theme) theme.content = page === 'admin' ? '#101820' : '#e82127';
   }, [page]);
@@ -413,8 +415,8 @@ function App() {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
       const path = location.pathname.replace(/^\/+|\/+$/g, '');
-      const requested = route || hash || (path === 'admin' ? 'admin' : 'home');
-      const allowed: Page[] = ['home','how','markets','ai','shop','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const requested = route || hash || (path === 'admin' ? 'admin' : path === 'reviews' ? 'reviews' : 'home');
+      const allowed: Page[] = ['home','how','markets','ai','shop','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','reviews','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
       if (allowed.includes(requested as Page)) setPage(requested as Page);
     };
     window.addEventListener('hashchange', syncRoute);
@@ -710,6 +712,7 @@ function App() {
           <button onClick={() => go('about')}>About us</button>
           <button onClick={() => go('contact')}>Contact</button>
           <button onClick={() => go('faq')}>FAQs</button>
+          <button onClick={() => go('reviews')}>Customer reviews</button>
         </div>
         <div>
           <b>Legal</b>
@@ -889,6 +892,7 @@ function App() {
           <button onClick={()=>go('semi')}><img src="/resources/semi-1.jpg" alt="Tesla Semi vehicle preview" loading="lazy"/><span>Tesla Semi <small>35% OFF</small><ArrowUpRight size={14}/></span></button>
         </div>
       </section>
+      <HomeReviewsPreview onViewAll={() => go('reviews')} />
               <section className="home-investment-strip"><div><div className="eyebrow">{t('investmentEnquiries')}</div><h2>{t('Explore Tesla')}<br/><em>{t('investment information.')}</em></h2><p>{t('Contact Tesla Markets Management directly with your investment questions.')}</p></div><button className="btn btn-light" onClick={() => { void requireVerifiedAction({source:'Invest Now',type:'investment',context:'Tesla investment enquiry — I would like to speak directly with Tesla Markets Management.'}); }}>{t("investNow")} <ArrowUpRight size={16}/></button></section>
     </>
   );
@@ -1539,6 +1543,7 @@ function App() {
   else if (page === 'admin') content = <AdminConsole />;
   else if (page === 'chat') content = <Chat />;
   else if (page === 'home') content = <Home />;
+  else if (page === 'reviews') content = <ReviewsPage onLogin={() => go('login')} />;
   else if (page === 'how') content = <How />;
   else if (page === 'markets') content = <Markets />;
   else if (page === 'ai') content = <AI />;
