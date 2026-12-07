@@ -1,6 +1,7 @@
 import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { discountedVehiclePrice, models, vehicleMoney } from './vehicle-catalog';
+import { CustomerReviews } from './CustomerReviews';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Maximize2, Palette, SlidersHorizontal, X } from 'lucide-react';
 
 export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, language = 'en' }: { modelId?: string; onBack: () => void; onEnquire: (context: string) => void; onSelectModel: (id: string) => void; language?: PublicLanguage; }) {
@@ -93,6 +94,7 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
         <button className="btn btn-dark config-submit" onClick={enquire}>{tr('Order now / Enquire')} <ArrowUpRight size={17} /></button>
       </div>
     </section>
+    <CustomerReviews productId={selected.id} productName={selected.name} />
     {viewerOpen && <div className="image-lightbox" role="dialog" aria-modal="true" aria-label={selected.name + ' full-screen image viewer'} onClick={() => setViewerOpen(false)} onTouchStart={event => setTouchStart(event.touches[0].clientX)} onTouchEnd={event => { if (touchStart === null) return; const delta = event.changedTouches[0].clientX - touchStart; if (Math.abs(delta) > 45) changeSlide(delta < 0 ? 1 : -1); setTouchStart(null); }}>
       <div className="lightbox-top"><span>{selected.name} <small>{String(activeSlide + 1).padStart(2, '0')} / {String(gallery.length).padStart(2, '0')}</small></span><button onClick={() => setViewerOpen(false)} aria-label="Close full-screen viewer"><X /></button></div>
       <button className="lightbox-arrow lightbox-left" onClick={event => { event.stopPropagation(); changeSlide(-1); }} aria-label="Previous image"><ChevronLeft /></button><img key={gallery[activeSlide]} className="lightbox-image" src={gallery[activeSlide]} alt={selected.name + ' full-size photo ' + (activeSlide + 1)} onClick={event => event.stopPropagation()} /><button className="lightbox-arrow lightbox-right" onClick={event => { event.stopPropagation(); changeSlide(1); }} aria-label="Next image"><ChevronRight /></button>

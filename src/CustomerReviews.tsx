@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase';
 import './CustomerReviews.css';
 
 type ReviewRow = {
-  id: string; product_id: string; customer_name: string; rating: number;
+  id: string; product_id: string; customer_name: string; customer_avatar_url?: string | null; rating: number;
   review_text: string; review_date: string; verified_purchase: boolean;
 };
 export function CustomerReviews({ productId, productName }: { productId: string; productName: string }) {
@@ -25,7 +25,7 @@ export function CustomerReviews({ productId, productName }: { productId: string;
     (async () => {
       setLoading(true);
       const [listResult, summaryResult] = await Promise.all([
-        supabase.from('customer_reviews').select('id,product_id,customer_name,rating,review_text,review_date,verified_purchase')
+        supabase.from('customer_reviews').select('id,product_id,customer_name,customer_avatar_url,rating,review_text,review_date,verified_purchase')
           .eq('product_id', productId).eq('status', 'published')
           .order('review_date', { ascending: false }).limit(6),
         supabase.from('product_review_summaries').select('review_count,rating_value')
@@ -75,7 +75,7 @@ export function CustomerReviews({ productId, productName }: { productId: string;
     {message && <p className="tm-reviews-message" role="status">{message}</p>}
     {loading ? <p className="tm-reviews-empty">Loading customer feedback…</p>
       : rows.length ? <div className="tm-reviews-grid">{rows.map(item => <article className="tm-review-card" key={item.id}>
-        <div className="tm-review-card-top"><b>{item.customer_name}</b><time dateTime={item.review_date}>{new Date(item.review_date + 'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</time></div>
+        <div className="tm-review-card-top">{item.customer_avatar_url?<img className="tm-product-review-avatar" src={item.customer_avatar_url} alt="" loading="lazy"/>:<span className="tm-product-review-avatar tm-product-review-initials">{item.customer_name.trim().split(/\\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join('')}</span>}<b>{item.customer_name}</b><time dateTime={item.review_date}>{new Date(item.review_date + 'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</time></div>
         <div className="tm-review-stars" aria-label={item.rating + ' out of 5 stars'}>{stars(item.rating)}</div>
         <p>{item.review_text}</p>
         {item.verified_purchase && <span className="tm-review-verified"><ShieldCheck size={13}/> Verified purchase</span>}

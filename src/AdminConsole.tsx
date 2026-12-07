@@ -58,6 +58,39 @@ type CustomerProfileRecord = {id:string;display_name:string;email:string;phone:s
 type VehicleEnquiryRecord = {id:string;customer_id:string;vehicle_model:string;configuration:any;customer_note:string;status:string;created_at:string;customerName:string;customerEmail:string;customerPhone:string};
 type InvestmentEnquiryRecord = {id:string;customer_id:string;opportunity:string;category:string;customer_question:string;status:string;created_at:string;customerName:string;customerEmail:string};
 type VehicleCatalogRecord = {id:string;name:string;model:string;slug:string;price_usd:string;availability:string;is_published:boolean;verification_status:string;source_type:string|null;source_url:string|null;last_verified_at:string|null;images:string[]};
+function parseReviewCsv(text:string):string[][] {
+  const rows:string[][]=[];
+  let row:string[]=[];
+  let cell='';
+  let quoted=false;
+  for(let i=0;i<text.length;i++){
+    const char=text[i];
+    if(char==='"'){
+      if(quoted&&text[i+1]==='"'){cell+='"';i++;}
+      else quoted=!quoted;
+    }else if(char===','&&!quoted){row.push(cell);cell='';}
+    else if((char==='\\n'||char==='\\r')&&!quoted){
+      if(char==='\\r'&&text[i+1]==='\\n')i++;
+      row.push(cell);cell='';
+      if(row.some(value=>value.trim()))rows.push(row);
+      row=[];
+    }else cell+=char;
+  }
+  row.push(cell);
+  if(row.some(value=>value.trim()))rows.push(row);
+  return rows;
+}
+function reviewCsvDate(value:string) {
+  const raw=value.trim();
+  if(!raw)return null;
+  const iso=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  if(iso)return raw;
+  const parsed=new Date(raw);
+  return Number.isNaN(parsed.getTime())?null:parsed.toISOString().slice(0,10);
+}
+function reviewProductKey(value:string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
 function AdminShopImage({src,name}:{src:string;name:string}) {
   const [status,setStatus]=useState<'loading'|'loaded'|'failed'>('loading');
   return <div className="admin-shop-image-check">
@@ -117,8 +150,14 @@ export function AdminConsole() {
   const [shopOrders,setShopOrders]=useState<ShopOrderReview[]>([]);
   const [shopTrackingDrafts,setShopTrackingDrafts]=useState<Record<string,{carrier:string;number:string;url:string}>>({});
   const [shopProofs,setShopProofs]=useState<ShopProofReview[]>([]);
-  const [customerReviews,setCustomerReviews]=useState<Array<{id:string;product_id:string;product_name:string;customer_id:string|null;customer_name:string;order_reference:string|null;rating:number;review_text:string;review_date:string;verified_purchase:boolean;status:string;source:string;import_status:string}>>([]);
+  const [customerReviews,setCustomerReviews]=useState<Array<{id:string;product_id:string;product_name:string;customer_id:string|null;customer_name:string;customer_avatar_url?:string|null;order_reference:string|null;rating:number;review_text:string;review_date:string;verified_purchase:boolean;status:string;source:string;import_status:string}>>([]);
   const [customerReviewsLoading,setCustomerReviewsLoading]=useState(false);
+  const [customerReviewsTotal,setCustomerReviewsTotal]=useState(0);
+  const [customerReviewError,setCustomerReviewError]=useState('');
+  const [customerReviewRefreshKey,setCustomerReviewRefreshKey]=useState(0);
+  const [customerReviewImporting,setCustomerReviewImporting]=useState(false);
+  const [customerReviewImportMessage,setCustomerReviewImportMessage]=useState('');
+  const [uploadingReviewAvatarId,setUploadingReviewAvatarId]=useState<string|null>(null);
   const [customerReviewAction,setCustomerReviewAction]=useState<string|null>(null);
   const [reviewingShopProof,setReviewingShopProof]=useState<string|null>(null);
   const [shopProofRejectionReasons,setShopProofRejectionReasons]=useState<Record<string,string>>({});
@@ -880,10 +919,18 @@ export function AdminConsole() {
     let active=true;
     const loadReviews=async()=>{
       setCustomerReviewsLoading(true);
-      const {data,error}=await supabase.from('customer_reviews').select('id,product_id,product_name,customer_id,customer_name,order_reference,rating,review_text,review_date,verified_purchase,status,source,import_status').order('created_at',{ascending:false}).limit(500);
+      setCustomerReviewError('');
+      const {data,error,count}=await supabase.from('customer_reviews').select('id,product_id,product_name,customer_id,customer_name,customer_avatar_url,order_reference,rating,review_text,review_date,verified_purchase,status,source,import_status',{count:'exact'}).order('created_at',{ascending:false}).limit(500);
       if(!active)return;
-      if(error) console.error('[Admin] Could not load customer reviews:',error.message);
-      setCustomerReviews((data||[]) as typeof customerReviews);
+      if(error){
+        console.error('[Admin] Could not load customer reviews:',error.message);
+        setCustomerReviewError(error.message);
+        setCustomerReviews([]);
+        setCustomerReviewsTotal(0);
+      }else{
+        setCustomerReviews((data||[]) as typeof customerReviews);
+        setCustomerReviewsTotal(count||0);
+      }
       setCustomerReviewsLoading(false);
     };
     void loadReviews();
@@ -891,7 +938,7 @@ export function AdminConsole() {
       .on('postgres_changes',{event:'*',schema:'public',table:'customer_reviews'},()=>{void loadReviews();})
       .subscribe();
     return()=>{active=false;void supabase.removeChannel(channel);};
-  },[section]);
+  },[section,customerReviewRefreshKey]);
 
   if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
   if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
@@ -912,6 +959,24 @@ export function AdminConsole() {
     setCustomerReviewAction(null);
   };
 
+  const uploadCustomerReviewAvatar=async(reviewId:string,file:File)=>{
+    if(uploadingReviewAvatarId)return;
+    setUploadingReviewAvatarId(reviewId);
+    try{
+      const {user,isAdmin}=await isCurrentUserAdmin();
+      if(!user||!isAdmin)throw new Error('Administrator access is required to attach a customer photo.');
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use a JPG, PNG or WEBP customer photo.');
+      if(file.size>2*1024*1024)throw new Error('Customer photos must be 2 MB or smaller.');
+      const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'webp';
+      const path='customer-reviews/'+reviewId+'/'+Date.now()+'.'+ext;
+      const {error:uploadError}=await supabase.storage.from('site-media').upload(path,file,{contentType:file.type,cacheControl:'31536000',upsert:false});
+      if(uploadError)throw uploadError;
+      const publicUrl=supabase.storage.from('site-media').getPublicUrl(path).data.publicUrl;
+      await updateCustomerReview(reviewId,{customer_avatar_url:publicUrl});
+    }catch(uploadError){window.alert(uploadError instanceof Error?uploadError.message:'Customer photo upload failed.');}
+    finally{setUploadingReviewAvatarId(null);}
+  };
+
   const verifyCustomerReviewPurchase=async(item:typeof customerReviews[number])=>{
     const reference=(item.order_reference||'').trim().toLowerCase();
     const matched=shopOrders.find(order=>
@@ -921,6 +986,69 @@ export function AdminConsole() {
     );
     if(!matched){window.alert('Purchase not verified. The order reference, customer account and product must all match an existing order.');return;}
     await updateCustomerReview(item.id,{verified_purchase:true,purchase_date:new Date(matched.createdAt).toISOString().slice(0,10)});
+  };
+
+  const importCustomerReviewsCsv=async(file:File)=>{
+    if(customerReviewImporting)return;
+    setCustomerReviewImporting(true);setCustomerReviewImportMessage('');
+    let inserted=0,duplicates=0,invalid=0;
+    try{
+      if(file.size>5*1024*1024)throw new Error('The CSV must be 5 MB or smaller.');
+      const rows=parseReviewCsv(await file.text());
+      if(rows.length<2)throw new Error('The CSV does not contain any review rows.');
+      const headers=rows[0].map(value=>value.replace(/^\\uFEFF/,'').trim().toLowerCase());
+      const index=(...names:string[])=>headers.findIndex(header=>names.includes(header));
+      const columns={
+        order:index('order number','order reference','order_reference'),
+        customer:index('customer name','customer_name','reviewer name'),
+        product:index('product','product name','product_name'),
+        rating:index('rating'),
+        reviewDate:index('review date','review_date','date'),
+        purchaseDate:index('purchase date','purchase_date'),
+        text:index('review','review text','review_text','comment')
+      };
+      if(Object.values(columns).some(value=>value<0))throw new Error('Required columns: Order Number, Customer Name, Product, Rating, Review Date, Purchase Date and Review.');
+      const {data:catalogRows,error:catalogError}=await supabase.from('store_products').select('product_id,name');
+      if(catalogError)throw catalogError;
+      const {data:vehicleRows}=await supabase.from('vehicle_catalog').select('slug,name,model');
+      const productLookup=new Map<string,string>();
+      for(const item of storeProducts)productLookup.set(reviewProductKey(item.name),item.id);
+      for(const item of catalogRows||[])productLookup.set(reviewProductKey(item.name),item.product_id);
+      for(const item of vehicleRows||[]){productLookup.set(reviewProductKey(item.name),item.slug);if(item.model)productLookup.set(reviewProductKey(item.model),item.slug);}
+      const {data:existing,error:existingError}=await supabase.from('customer_reviews').select('order_reference,product_id,customer_name').limit(5000);
+      if(existingError)throw existingError;
+      const seen=new Set((existing||[]).map(item=>[(item.order_reference||'').trim().toLowerCase(),item.product_id,reviewProductKey(item.customer_name)].join('|')));
+      const payload:any[]=[];
+      for(const row of rows.slice(1)){
+        const value=(column:number)=>column>=0?(row[column]||'').trim():'';
+        const customer=value(columns.customer),productName=value(columns.product),orderReference=value(columns.order);
+        const score=Number(value(columns.rating));
+        const reviewText=value(columns.text);
+        const reviewDate=reviewCsvDate(value(columns.reviewDate));
+        const purchaseDate=reviewCsvDate(value(columns.purchaseDate));
+        const productId=productLookup.get(reviewProductKey(productName))||reviewProductKey(productName).replace(/\\s+/g,'-');
+        if(!customer||!productName||!orderReference||!Number.isInteger(score)||score<1||score>5||!reviewDate||!purchaseDate||reviewText.length<10||reviewText.length>3000){invalid++;continue;}
+        const key=[orderReference.toLowerCase(),productId,reviewProductKey(customer)].join('|');
+        if(seen.has(key)){duplicates++;continue;}
+        seen.add(key);
+        payload.push({
+          product_id:productId,product_name:productName,customer_name:customer,
+          order_reference:orderReference,rating:score,review_date:reviewDate,
+          purchase_date:purchaseDate,review_text:reviewText,verified_purchase:false,
+          status:'pending',source:'admin_import',import_status:'Success'
+        });
+      }
+      for(let offset=0;offset<payload.length;offset+=100){
+        const batch=payload.slice(offset,offset+100);
+        const {error:insertError}=await supabase.from('customer_reviews').insert(batch);
+        if(insertError)throw new Error('Import stopped after '+inserted+' records: '+insertError.message);
+        inserted+=batch.length;
+      }
+      setCustomerReviewImportMessage('Import complete: '+inserted+' added as pending, '+duplicates+' duplicates skipped, '+invalid+' invalid rows skipped. No imported review was published or marked as verified.');
+      setCustomerReviewRefreshKey(value=>value+1);
+    }catch(importError){
+      setCustomerReviewImportMessage((importError instanceof Error?importError.message:'The CSV import failed.')+' Imported before the error: '+inserted+'.');
+    }finally{setCustomerReviewImporting(false);}
   };
 
   const nav = [
@@ -1009,7 +1137,7 @@ export function AdminConsole() {
           {section === 'visitors' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>{visits.length} recent page views</h2><p>Page-level activity; this is not a count of unique people.</p></div></div>{visits.slice(0,8).map(v=><div className="tm-activity-row" key={v.id}><span><Activity size={15}/></span><div><b>Page visit recorded</b><small>{v.page}</small></div><time>{new Date(v.createdAt).toLocaleTimeString()}</time></div>)}{visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{new Date(visit.createdAt).toLocaleString()}</td><td>{visit.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}</section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
           {section === 'commerce' && <Suspense fallback={<p className="admin-empty-note">Loading commerce metadata…</p>}><AdminCommerceMetadata/></Suspense>}
-          {section === 'reviews' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER FEEDBACK MODERATION</div><h2>{customerReviews.length} review records loaded</h2><p>Approve appropriate customer feedback for public display. Mark a purchase verified only after matching the order reference to the actual order record.</p></div><button className="btn btn-outline" onClick={()=>setSection('reviews')}>Refresh</button></div>{customerReviewsLoading?<p className="admin-empty-note">Loading customer reviews…</p>:customerReviews.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer / product</th><th>Rating & review</th><th>Order reference</th><th>Status</th><th>Actions</th></tr></thead><tbody>{customerReviews.map(item=><tr key={item.id}><td><b>{item.customer_name}</b><small>{item.product_name}</small><small>{item.source.replaceAll('_',' ')}</small></td><td><b>{'★'.repeat(item.rating)}{'☆'.repeat(5-item.rating)}</b><p>{item.review_text}</p><small>{new Date(item.review_date+'T00:00:00').toLocaleDateString()}</small></td><td>{item.order_reference||'Not supplied'}</td><td>{item.import_status==='Success'?'Import: Success · ':''}{item.status}{item.verified_purchase?' · verified purchase':''}</td><td><div className="admin-review-actions">{item.status!=='published'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'published'})}>Publish</button>}{item.status!=='rejected'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'rejected'})}>Reject</button>}<button disabled={customerReviewAction===item.id||!item.order_reference} onClick={()=>item.verified_purchase?void updateCustomerReview(item.id,{verified_purchase:false,purchase_date:null}):void verifyCustomerReviewPurchase(item)}>{item.verified_purchase?'Unverify':'Verify order'}</button></div></td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No customer review records have been submitted or imported.</p>}</section>}
+          {section === 'reviews' && <section className="admin-console-panel"><div className="admin-review-import"><div><b>Import customer reviews</b><small>Upload a CSV exported from the review workbook. Imported rows remain pending; purchase verification and publication are separate administrator actions.</small></div><label className="btn btn-outline"><Upload size={15}/> {customerReviewImporting?'Importing…':'Choose CSV'}<input type="file" accept=".csv,text/csv" disabled={customerReviewImporting} onChange={event=>{const file=event.target.files?.[0];if(file)void importCustomerReviewsCsv(file);event.currentTarget.value='';}} hidden/></label></div>{customerReviewImportMessage&&<p className="admin-import-message" role="status">{customerReviewImportMessage}</p>}<div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER FEEDBACK MODERATION</div><h2>{customerReviewsTotal.toLocaleString()} review records</h2><p>{customerReviews.length.toLocaleString()} records loaded for moderation. Imported records remain pending until their source and purchase evidence are checked. A verified-buyer label is only applied after an actual order match.</p></div><button className="btn btn-outline" disabled={customerReviewsLoading} onClick={()=>setCustomerReviewRefreshKey(value=>value+1)}><RefreshCw size={15}/> {customerReviewsLoading?'Refreshing…':'Refresh'}</button></div>{customerReviewError&&<div className="admin-inline-error" role="alert">Reviews could not be loaded: {customerReviewError}</div>}{customerReviewsLoading?<p className="admin-empty-note">Loading customer reviews…</p>:customerReviews.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer / product</th><th>Rating & review</th><th>Order reference</th><th>Status</th><th>Actions</th></tr></thead><tbody>{customerReviews.map(item=><tr key={item.id}><td><div className="admin-review-customer">{item.customer_avatar_url?<img src={item.customer_avatar_url} alt="" loading="lazy"/>:<span>{item.customer_name.trim().split(/\\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join('')}</span>}<div><b>{item.customer_name}</b><small>{item.product_name}</small><small>{item.source.replaceAll('_',' ')}</small><label className="admin-review-avatar-upload">{uploadingReviewAvatarId===item.id?'Uploading photo…':item.customer_avatar_url?'Replace photo':'Add customer photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(uploadingReviewAvatarId)} onChange={event=>{const file=event.target.files?.[0];if(file)void uploadCustomerReviewAvatar(item.id,file);event.currentTarget.value='';}} hidden/></label></div></div></td><td><b>{'★'.repeat(item.rating)}{'☆'.repeat(5-item.rating)}</b><p>{item.review_text}</p><small>{new Date(item.review_date+'T00:00:00').toLocaleDateString()}</small></td><td>{item.order_reference||'Not supplied'}</td><td>{item.import_status==='Success'?'Import: Success · ':''}{item.status}{item.verified_purchase?' · verified purchase':''}</td><td><div className="admin-review-actions">{item.status!=='published'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'published'})}>Publish</button>}{item.status!=='rejected'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'rejected'})}>Reject</button>}<button disabled={customerReviewAction===item.id||!item.order_reference} onClick={()=>item.verified_purchase?void updateCustomerReview(item.id,{verified_purchase:false,purchase_date:null}):void verifyCustomerReviewPurchase(item)}>{item.verified_purchase?'Unverify':'Verify order'}</button></div></td></tr>)}</tbody></table></div>:!customerReviewError?<p className="admin-empty-note">No customer review records have been submitted or imported.</p>:null}</section>}
           {section === 'shop' && <section className="admin-console-panel">
             <div className="admin-console-panel-head"><div><div className="eyebrow dark">PUBLIC SHOP INVENTORY</div><h2>Shop catalogue overview</h2><p>Live catalogue audit sourced from the same approved product list used by the storefront. Product editing and publishing controls require a connected catalogue-management schema; this page does not pretend code-managed listings are editable.</p></div></div>
             <div className="tm-kpi-grid">
