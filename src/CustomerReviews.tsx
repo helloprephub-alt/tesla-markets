@@ -16,6 +16,7 @@ export function CustomerReviews({ productId, productName }: { productId: string;
   const [name, setName] = useState('');
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState('');
+  const [orderReference, setOrderReference] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -55,11 +56,11 @@ export function CustomerReviews({ productId, productName }: { productId: string;
       const displayName = name.trim() || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Customer';
       const { error } = await supabase.from('customer_reviews').insert({
         product_id: productId, product_name: productName, customer_id: user.id,
-        customer_name: displayName, rating, review_text: review.trim(),
+        customer_name: displayName, order_reference: orderReference.trim() || null, rating, review_text: review.trim(),
         status: 'pending', verified_purchase: false, source: 'website'
       });
       if (error) throw error;
-      setReview(''); setExpanded(false);
+      setReview(''); setOrderReference(''); setExpanded(false);
       setMessage('Thank you. Your review has been submitted for moderation and will appear after approval.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'We could not submit your review. Please try again.');
@@ -84,6 +85,7 @@ export function CustomerReviews({ productId, productName }: { productId: string;
     <button type="button" className="tm-reviews-write" onClick={() => setExpanded(value => !value)}><Send size={15}/>{expanded ? 'Close review form' : 'Write a review'}</button>
     {expanded && <form className="tm-reviews-form" onSubmit={submit}>
       <label>Your display name<input value={name} onChange={event => setName(event.target.value)} maxLength={120} placeholder="Name shown with your review"/></label>
+      <label>Order reference (optional)<input value={orderReference} onChange={event => setOrderReference(event.target.value)} maxLength={100} placeholder="Enter the order reference if available"/></label>
       <label>Rating<select value={rating} onChange={event => setRating(Number(event.target.value))}><option value={5}>5 stars</option><option value={4}>4 stars</option><option value={3}>3 stars</option><option value={2}>2 stars</option><option value={1}>1 star</option></select></label>
       <label>Your review<textarea value={review} onChange={event => setReview(event.target.value)} minLength={10} maxLength={3000} required placeholder={'Share your experience with ' + productName}/></label>
       <small>Reviews are moderated before publication. Purchase verification is only shown after an order is matched.</small>
