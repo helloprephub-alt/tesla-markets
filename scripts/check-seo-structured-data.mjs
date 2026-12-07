@@ -83,7 +83,17 @@ assert.ok(!('hasMerchantReturnPolicy' in partialCommerce.offers), 'Incomplete re
 assert.ok(!('brand' in partialCommerce), 'Unconfirmed brand must not be invented.');
 assert.ok(!('aggregateRating' in partialCommerce), 'Ratings must not be invented.');
 
-const sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
+const completeVehicle = seo.buildVehicleStructuredData(
+  {name:'Tesla Test',category:'Vehicle',description:'Test',image:site+'/vehicle.jpg',schemaType:'Car',offers:[{name:'Test trim',price:50000}]},
+  site+'/vehicle/test', completeCommerce,
+  {ratingValue:4.8,reviewCount:8,latestReview:{author:'Buyer',datePublished:'2026-12-02',reviewBody:'Vehicle review',ratingValue:5}}
+);
+assert.equal(completeVehicle.offers.availability, completeCommerce.availability);
+assert.equal(completeVehicle.offers.shippingDetails.shippingDestination.addressCountry, 'US');
+assert.equal(completeVehicle.offers.hasMerchantReturnPolicy.merchantReturnDays, 30);
+assert.equal(completeVehicle.aggregateRating.reviewCount, 8);
+JSON.parse(seo.serializeJsonLd(completeVehicle));
+\nconst sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
 const xml = seo.buildSitemapXml(sitemapPaths, site);
 const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 assert.equal(locations.length, 1 + vehicles.models.length + catalog.storeProducts.length);
