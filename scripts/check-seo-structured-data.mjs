@@ -47,6 +47,42 @@ for (const vehicle of vehicles.models) {
   JSON.parse(seo.serializeJsonLd(schema));
 }
 
+const completeCommerce = {
+  availability: 'https://schema.org/InStock',
+  shippingRate: 0, shippingCurrency: 'USD', shippingCountry: 'US',
+  handlingMinDays: 1, handlingMaxDays: 2, transitMinDays: 3, transitMaxDays: 7,
+  returnPolicyCategory: 'https://schema.org/FiniteReturnWindow',
+  merchantReturnDays: 30, returnMethod: 'https://schema.org/ReturnByMail',
+  returnFees: 'https://schema.org/FreeReturn', returnCountry: 'US',
+  brandName: 'Example Verified Brand', sku: 'SKU-TEST-001', gtin: '0123456789012', mpn: 'MPN-TEST-001'
+};
+const completeProduct = seo.buildProductStructuredData(
+  { id:'test-product',name:'Test Product',category:'Test',description:'Test product',image:site+'/test.jpg' },
+  site+'/product/test-product', 199, completeCommerce,
+  { ratingValue:4.5, reviewCount:12, latestReview:{author:'Verified Customer',datePublished:'2026-12-01',reviewBody:'Test review body',ratingValue:5} }
+);
+assert.equal(completeProduct.offers.availability, completeCommerce.availability);
+assert.equal(completeProduct.offers.shippingDetails.shippingRate.value, 0);
+assert.equal(completeProduct.offers.shippingDetails.shippingDestination.addressCountry, 'US');
+assert.equal(completeProduct.offers.shippingDetails.deliveryTime.handlingTime.minValue, 1);
+assert.equal(completeProduct.offers.shippingDetails.deliveryTime.transitTime.maxValue, 7);
+assert.equal(completeProduct.offers.hasMerchantReturnPolicy.merchantReturnDays, 30);
+assert.equal(completeProduct.offers.hasMerchantReturnPolicy.applicableCountry, 'US');
+assert.equal(completeProduct.aggregateRating.reviewCount, 12);
+assert.equal(completeProduct.review[0].reviewRating.ratingValue, 5);
+assert.equal(completeProduct.gtin, '0123456789012');
+assert.equal(completeProduct.brand.name, 'Example Verified Brand');
+assert.equal(completeProduct.mpn, 'MPN-TEST-001');
+JSON.parse(seo.serializeJsonLd(completeProduct));
+const partialCommerce = seo.buildProductStructuredData(
+  { id:'partial-product',name:'Partial',category:'Test',description:'Test',image:site+'/partial.jpg' },
+  site+'/product/partial-product', 49, { shippingRate:0, shippingCurrency:'USD', transitMinDays:1, transitMaxDays:2 }
+);
+assert.ok(!('shippingDetails' in partialCommerce.offers), 'Incomplete shipping data must not be emitted.');
+assert.ok(!('hasMerchantReturnPolicy' in partialCommerce.offers), 'Incomplete return terms must not be emitted.');
+assert.ok(!('brand' in partialCommerce), 'Unconfirmed brand must not be invented.');
+assert.ok(!('aggregateRating' in partialCommerce), 'Ratings must not be invented.');
+
 const sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
 const xml = seo.buildSitemapXml(sitemapPaths, site);
 const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
