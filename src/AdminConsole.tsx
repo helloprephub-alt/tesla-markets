@@ -876,7 +876,7 @@ export function AdminConsole() {
     const reference=(item.order_reference||'').trim().toLowerCase();
     const matched=shopOrders.find(order=>
       reference && order.reference.trim().toLowerCase()===reference &&
-      Boolean(item.customer_id) && order.customerId===item.customer_id &&
+      (item.customer_id ? order.customerId===item.customer_id : order.customerName.trim().toLowerCase()===item.customer_name.trim().toLowerCase()) &&
       order.items.some(line=>line.product_id===item.product_id)
     );
     if(!matched){window.alert('Purchase not verified. The order reference, customer account and product must all match an existing order.');return;}
