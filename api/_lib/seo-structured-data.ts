@@ -58,7 +58,7 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org', '@type': 'Product', name: product.name,
     image: images, description: product.description, productID: product.id,
-    sku: commerce.sku || product.id, category: product.category,
+    ...(commerce.sku ? { sku: commerce.sku } : {}), category: product.category,
     ...(commerce.brandName ? { brand: { '@type': 'Brand', name: commerce.brandName } } : {}), offers: offer
   };
   if (commerce.gtin) schema.gtin = commerce.gtin;
