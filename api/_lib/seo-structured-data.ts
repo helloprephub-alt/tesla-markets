@@ -51,7 +51,8 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
       returnPolicyCategory: commerce.returnPolicyCategory,
       ...(commerce.merchantReturnDays !== null && commerce.merchantReturnDays !== undefined ? { merchantReturnDays: commerce.merchantReturnDays } : {}),
       returnMethod: commerce.returnMethod,
-      returnFees: commerce.returnFees
+      returnFees: commerce.returnFees,
+      ...(commerce.returnCountry ? { applicableCountry: commerce.returnCountry } : {})
     };
   }
   const schema: Record<string, unknown> = {
