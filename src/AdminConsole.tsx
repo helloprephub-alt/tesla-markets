@@ -13,7 +13,7 @@ type Visit = { id: string; page: string; createdAt: number };
 type OperationalOrder = {id:string;reference:string;item:string;status:string;amount:number;currency:string;customerId:string;conversationId:string|null;paymentUrl:string|null;createdAt:number};
 type OperationalPayment = {id:string;reference:string;orderId:string;amount:number;currency:string;method:string;providerReference:string|null;status:string;createdAt:number};
 type ShopOrderReview = {
-  id:string; reference:string; customerName:string; email:string; phone:string;
+  id:string; reference:string; customerId:string; customerName:string; email:string; phone:string;
   address:string; city:string; region:string|null; postalCode:string|null; country:string;
   deliveryCarrier:string|null; trackingNumber:string|null; trackingUrl:string|null;
   items:Array<{product_id?:string;name:string;quantity:number;selected_size?:string|null;unit_price:number;original_unit_price?:number;discount_percent?:number}>;
