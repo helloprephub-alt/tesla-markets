@@ -4275,3 +4275,13 @@ html,body{margin:0!important;padding:0!important;overflow-x:hidden!important}
     justify-content: flex-start;
   }
 }
+
+
+.admin-review-import{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0;padding:16px 18px;border:1px solid #dfe5e8;border-radius:13px;background:linear-gradient(135deg,#fbfcfc,#f4f7f8)}
+.admin-review-import>div{display:grid;gap:5px}
+.admin-review-import>div b{font-size:13px;color:#17232b}
+.admin-review-import>div small{max-width:760px;color:#6c7880;font-size:11px;line-height:1.5}
+.admin-review-import label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.admin-import-message{margin:10px 0;padding:12px 14px;border:1px solid #dce8df;border-radius:10px;background:#f4faf5;color:#315b3d;font-size:12px;line-height:1.5}
+.admin-inline-error{margin:12px 0;padding:12px 14px;border:1px solid #f0d1d2;border-radius:10px;background:#fff6f6;color:#a5282d;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:650px){.admin-review-import{align-items:stretch;flex-direction:column}.admin-review-import label{justify-content:center}}
