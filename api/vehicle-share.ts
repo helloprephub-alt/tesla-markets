@@ -57,15 +57,21 @@ export default async function handler(req: Request, res: Response): Promise<void
     : site + (imagePath.startsWith('/') ? imagePath : '/' + imagePath);
   const schemaType = ['model-3', 'model-y', 'roadster'].includes(vehicle.id) ? 'Car' as const : 'Vehicle' as const;
   let commerce: Record<string, any> = {};
+  let reviewSummary: any = null;
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
   if (supabaseUrl && supabaseAnonKey) {
     try {
       const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { data, error } = await db.from('product_commerce_metadata')
+      const [commerceResult, summaryResult, reviewResult] = await Promise.all([
+        db.from('product_commerce_metadata')
         .select('availability,shipping_rate,shipping_currency,shipping_country,handling_min_days,handling_max_days,transit_min_days,transit_max_days,return_policy_category,merchant_return_days,return_method,return_fees,return_country')
-        .eq('product_id', vehicle.id).maybeSingle();
-      if (error) console.warn('[vehicle-share] Optional commerce metadata unavailable.');
+        .eq('product_id', vehicle.id).maybeSingle(),
+        db.from('product_review_summaries').select('review_count,rating_value').eq('product_id',vehicle.id).maybeSingle(),
+        db.from('customer_reviews').select('customer_name,review_date,review_text,rating').eq('product_id',vehicle.id).eq('status','published').order('review_date',{ascending:false}).limit(1).maybeSingle()
+      ]);
+      if (commerceResult.error || summaryResult.error || reviewResult.error) console.warn('[vehicle-share] Optional SEO metadata unavailable.');
+      const data=commerceResult.data;
       commerce = {
         availability:data?.availability,shippingRate:data?.shipping_rate,shippingCurrency:data?.shipping_currency,
         shippingCountry:data?.shipping_country,handlingMinDays:data?.handling_min_days,handlingMaxDays:data?.handling_max_days,
@@ -73,11 +79,12 @@ export default async function handler(req: Request, res: Response): Promise<void
         returnPolicyCategory:data?.return_policy_category,merchantReturnDays:data?.merchant_return_days,
         returnMethod:data?.return_method,returnFees:data?.return_fees,returnCountry:data?.return_country
       };
+      reviewSummary = summaryResult.data ? { reviewCount:Number(summaryResult.data.review_count||0), ratingValue:Number(summaryResult.data.rating_value||0), latestReview:reviewResult.data?{author:reviewResult.data.customer_name,datePublished:reviewResult.data.review_date,reviewBody:reviewResult.data.review_text,ratingValue:Number(reviewResult.data.rating)}:null } : null;
     } catch (error) { console.warn('[vehicle-share] Optional commerce metadata could not be loaded:', error instanceof Error ? error.message : 'unknown error'); }
   }
   const jsonLd = serializeJsonLd(buildVehicleStructuredData({
     name: displayName, category: vehicle.subtitle, description, image, schemaType, offers: pricedVariants
-  }, canonical, commerce));
+  }, canonical, commerce, reviewSummary));
 
   const variantRows = vehicle.variants.map(variant => {
     const price = discountedVehiclePrice(variant.price, variant.discountPercent);
