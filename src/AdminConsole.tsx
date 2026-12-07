@@ -38,7 +38,7 @@ function AdminShopImage({src,name}:{src:string;name:string}) {
   </div>;
 }
 
-type Section = 'shop' | 'ai' | 'overview' | 'visitors' | 'customers' | 'catalogue' | 'vehicleEnquiries' | 'investment' | 'content' | 'media' | 'messages' | 'operations' | 'orders' | 'tasks' | 'notifications' | 'activity' | 'settings' | 'team' | 'analytics' | 'translations' | 'announcements' | 'profile' | 'security';
+type Section = 'reviews' | 'shop' | 'ai' | 'overview' | 'visitors' | 'customers' | 'catalogue' | 'vehicleEnquiries' | 'investment' | 'content' | 'media' | 'messages' | 'operations' | 'orders' | 'tasks' | 'notifications' | 'activity' | 'settings' | 'team' | 'analytics' | 'translations' | 'announcements' | 'profile' | 'security';
 
 const catalogue = [
   { name: 'Model 3', count: 5, first: '/resources/model-3-1.jpg' },
@@ -89,6 +89,9 @@ export function AdminConsole() {
   const [shopOrders,setShopOrders]=useState<ShopOrderReview[]>([]);
   const [shopTrackingDrafts,setShopTrackingDrafts]=useState<Record<string,{carrier:string;number:string;url:string}>>({});
   const [shopProofs,setShopProofs]=useState<ShopProofReview[]>([]);
+  const [customerReviews,setCustomerReviews]=useState<Array<{id:string;product_id:string;product_name:string;customer_name:string;order_reference:string|null;rating:number;review_text:string;review_date:string;verified_purchase:boolean;status:string;source:string}>>([]);
+  const [customerReviewsLoading,setCustomerReviewsLoading]=useState(false);
+  const [customerReviewAction,setCustomerReviewAction]=useState<string|null>(null);
   const [reviewingShopProof,setReviewingShopProof]=useState<string|null>(null);
   const [shopProofRejectionReasons,setShopProofRejectionReasons]=useState<Record<string,string>>({});
   const [updatingShopOrder,setUpdatingShopOrder]=useState<string|null>(null);
@@ -842,6 +845,32 @@ export function AdminConsole() {
   const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
   const maxActivity = Math.max(1,...activityBuckets.map(day=>day.count));
 
+  useEffect(()=>{
+    if(section!=='reviews') return;
+    let active=true;
+    const loadReviews=async()=>{
+      setCustomerReviewsLoading(true);
+      const {data,error}=await supabase.from('customer_reviews').select('id,product_id,product_name,customer_name,order_reference,rating,review_text,review_date,verified_purchase,status,source').order('created_at',{ascending:false}).limit(500);
+      if(!active)return;
+      if(error) console.error('[Admin] Could not load customer reviews:',error.message);
+      setCustomerReviews((data||[]) as typeof customerReviews);
+      setCustomerReviewsLoading(false);
+    };
+    void loadReviews();
+    const channel=supabase.channel('admin-customer-reviews')
+      .on('postgres_changes',{event:'*',schema:'public',table:'customer_reviews'},()=>{void loadReviews();})
+      .subscribe();
+    return()=>{active=false;void supabase.removeChannel(channel);};
+  },[section]);
+
+  const updateCustomerReview=async(id:string,patch:Record<string,unknown>)=>{
+    setCustomerReviewAction(id);
+    const {error}=await supabase.from('customer_reviews').update(patch).eq('id',id);
+    if(error) window.alert('Review update failed: '+error.message);
+    else setCustomerReviews(current=>current.map(item=>item.id===id?{...item,...patch}:item));
+    setCustomerReviewAction(null);
+  };
+
   const nav = [
     { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard, group:'WORKSPACE' },
     { id: 'ai' as const, label: 'AI Management', icon: Activity, group:'WORKSPACE' },
@@ -850,6 +879,7 @@ export function AdminConsole() {
     { id: 'operations' as const, label: 'Enquiries', icon: ClipboardList, group:'WORKSPACE' },
     { id: 'tasks' as const, label: 'Tasks & Follow-ups', icon: ListTodo, group:'WORKSPACE' },
     { id: 'shop' as const, label: 'Shop Catalogue', icon: ShoppingBag, group:'BUSINESS OPERATIONS' },
+    { id: 'reviews' as const, label: 'Customer Reviews', icon: MessageCircle, group:'BUSINESS OPERATIONS' },
     { id: 'catalogue' as const, label: 'Vehicle Inventory', icon: CarFront, group:'BUSINESS OPERATIONS' },
     { id: 'vehicleEnquiries' as const, label: 'Vehicle Enquiries', icon: CarFront, group:'BUSINESS OPERATIONS' },
     { id: 'investment' as const, label: 'Investment Enquiries', icon: Inbox, group:'BUSINESS OPERATIONS' },
@@ -925,6 +955,7 @@ export function AdminConsole() {
           </>}
           {section === 'visitors' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>{visits.length} recent page views</h2><p>Page-level activity; this is not a count of unique people.</p></div></div>{visits.slice(0,8).map(v=><div className="tm-activity-row" key={v.id}><span><Activity size={15}/></span><div><b>Page visit recorded</b><small>{v.page}</small></div><time>{new Date(v.createdAt).toLocaleTimeString()}</time></div>)}{visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{new Date(visit.createdAt).toLocaleString()}</td><td>{visit.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}</section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
+          {section === 'reviews' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER FEEDBACK MODERATION</div><h2>{customerReviews.length} review records loaded</h2><p>Approve appropriate customer feedback for public display. Mark a purchase verified only after matching the order reference to the actual order record.</p></div><button className="btn btn-outline" onClick={()=>setSection('reviews')}>Refresh</button></div>{customerReviewsLoading?<p className="admin-empty-note">Loading customer reviews…</p>:customerReviews.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer / product</th><th>Rating & review</th><th>Order reference</th><th>Status</th><th>Actions</th></tr></thead><tbody>{customerReviews.map(item=><tr key={item.id}><td><b>{item.customer_name}</b><small>{item.product_name}</small><small>{item.source.replaceAll('_',' ')}</small></td><td><b>{'★'.repeat(item.rating)}{'☆'.repeat(5-item.rating)}</b><p>{item.review_text}</p><small>{new Date(item.review_date+'T00:00:00').toLocaleDateString()}</small></td><td>{item.order_reference||'Not supplied'}</td><td>{item.status}{item.verified_purchase?' · verified purchase':''}</td><td><div className="admin-review-actions">{item.status!=='published'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'published'})}>Publish</button>}{item.status!=='rejected'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'rejected'})}>Reject</button>}<button disabled={customerReviewAction===item.id||!item.order_reference} onClick={()=>void updateCustomerReview(item.id,{verified_purchase:!item.verified_purchase})}>{item.verified_purchase?'Unverify':'Verify order'}</button></div></td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No customer review records have been submitted or imported.</p>}</section>}
           {section === 'shop' && <section className="admin-console-panel">
             <div className="admin-console-panel-head"><div><div className="eyebrow dark">PUBLIC SHOP INVENTORY</div><h2>Shop catalogue overview</h2><p>Live catalogue audit sourced from the same approved product list used by the storefront. Product editing and publishing controls require a connected catalogue-management schema; this page does not pretend code-managed listings are editable.</p></div></div>
             <div className="tm-kpi-grid">
