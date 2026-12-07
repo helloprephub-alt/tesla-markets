@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, Check, ChevronDown, MessageSquareText, Search
 import { supabase } from './lib/supabase';
 import { storeProducts } from './marketplace-catalog';
 import { productAssetUrl } from './product-assets.generated';
+import { models } from './vehicle-catalog';
 import './ReviewsExperience.css';
 
 type ReviewRecord = {
@@ -29,7 +30,9 @@ function initials(name: string) {
 function productImage(review: ReviewRecord) {
   const product = storeProducts.find(item => item.id === review.product_id)
     || storeProducts.find(item => item.name.toLowerCase() === review.product_name.toLowerCase());
-  const source = product?.image || product?.gallery?.[0];
+  const vehicle = models.find(item => item.id === review.product_id)
+    || models.find(item => item.name.toLowerCase() === review.product_name.toLowerCase());
+  const source = product?.image || product?.gallery?.[0] || vehicle?.gallery?.[0];
   return source ? productAssetUrl(source) : '';
 }
 
@@ -151,7 +154,10 @@ export function ReviewsPage({ onLogin }: { onLogin: () => void }) {
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
 
-  const products = useMemo(() => [...storeProducts].sort((a, b) => a.name.localeCompare(b.name)), []);
+  const products = useMemo(() => {
+    const options = [...storeProducts.map(item => ({id:item.id,name:item.name})), ...models.map(item => ({id:item.id,name:item.name}))];
+    return [...new Map(options.map(item => [item.id,item])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+  }, []);
   const months = useMemo(() => Array.from({ length: 18 }, (_, index) => {
     const date = new Date();
     date.setDate(1);
