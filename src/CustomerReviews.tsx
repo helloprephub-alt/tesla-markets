@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Star, MessageSquareText, Send, ShieldCheck } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import './CustomerReviews.css';
@@ -45,7 +45,7 @@ export function CustomerReviews({ productId, productName }: { productId: string;
   }, [productId]);
 
   const stars = useMemo(() => (value: number) => Array.from({ length: 5 }, (_, i) => <Star key={i} size={15} fill={i < value ? 'currentColor' : 'none'} />), []);
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
     setBusy(true); setMessage('');
