@@ -5,6 +5,10 @@ export type ProductCommerceSeo = {
   availability?: string | null;
   shippingRate?: number | null;
   shippingCurrency?: string | null;
+  shippingCountry?: string | null;
+  returnCountry?: string | null;
+  handlingMinDays?: number | null;
+  handlingMaxDays?: number | null;
   transitMinDays?: number | null;
   transitMaxDays?: number | null;
   returnPolicyCategory?: string | null;
@@ -31,11 +35,14 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
   const images = [...new Set([product.image, ...(product.gallery || [])].filter(Boolean))];
   const offer: Record<string, unknown> = { '@type': 'Offer', url: canonicalUrl, price, priceCurrency: 'USD' };
   if (commerce.availability) offer.availability = commerce.availability;
-  if (commerce.shippingRate !== null && commerce.shippingRate !== undefined && commerce.shippingCurrency && commerce.transitMinDays !== null && commerce.transitMinDays !== undefined && commerce.transitMaxDays !== null && commerce.transitMaxDays !== undefined) {
+  if (commerce.shippingRate !== null && commerce.shippingRate !== undefined && commerce.shippingCurrency && commerce.shippingCountry && commerce.transitMinDays !== null && commerce.transitMinDays !== undefined && commerce.transitMaxDays !== null && commerce.transitMaxDays !== undefined) {
     offer.shippingDetails = {
       '@type': 'OfferShippingDetails',
       shippingRate: { '@type': 'MonetaryAmount', value: commerce.shippingRate, currency: commerce.shippingCurrency },
-      deliveryTime: { '@type': 'ShippingDeliveryTime', transitTime: { '@type': 'QuantitativeValue', minValue: commerce.transitMinDays, maxValue: commerce.transitMaxDays, unitCode: 'DAY' } }
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: commerce.shippingCountry },
+      deliveryTime: { '@type': 'ShippingDeliveryTime',
+        ...(commerce.handlingMinDays !== null && commerce.handlingMinDays !== undefined && commerce.handlingMaxDays !== null && commerce.handlingMaxDays !== undefined ? { handlingTime: { '@type': 'QuantitativeValue', minValue: commerce.handlingMinDays, maxValue: commerce.handlingMaxDays, unitCode: 'DAY' } } : {}),
+        transitTime: { '@type': 'QuantitativeValue', minValue: commerce.transitMinDays, maxValue: commerce.transitMaxDays, unitCode: 'DAY' } }
     };
   }
   if (commerce.returnPolicyCategory && commerce.returnMethod && commerce.returnFees) {
@@ -51,7 +58,7 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
     '@context': 'https://schema.org', '@type': 'Product', name: product.name,
     image: images, description: product.description, productID: product.id,
     sku: commerce.sku || product.id, category: product.category,
-    brand: { '@type': 'Brand', name: commerce.brandName || 'Tesla' }, offers: offer
+    ...(commerce.brandName ? { brand: { '@type': 'Brand', name: commerce.brandName } } : {}), offers: offer
   };
   if (commerce.gtin) schema.gtin = commerce.gtin;
   if (commerce.mpn) schema.mpn = commerce.mpn;
@@ -67,7 +74,7 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
   return schema;
 }
 
-export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUrl: string): Record<string, unknown> {
+export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUrl: string, commerce: ProductCommerceSeo = {}): Record<string, unknown> {
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': ['Product', vehicle.schemaType],
@@ -80,7 +87,15 @@ export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUr
   };
   const offers = (vehicle.offers || [])
     .filter(offer => Number.isFinite(offer.price) && offer.price > 0)
-    .map(offer => ({ '@type': 'Offer', name: offer.name, url: canonicalUrl, price: offer.price, priceCurrency: 'USD' }));
+    .map(offer => {
+      const item: Record<string, unknown> = { '@type': 'Offer', name: offer.name, url: canonicalUrl, price: offer.price, priceCurrency: 'USD' };
+      if (commerce.availability) item.availability = commerce.availability;
+      if (commerce.shippingRate !== null && commerce.shippingRate !== undefined && commerce.shippingCurrency && commerce.shippingCountry && commerce.transitMinDays !== null && commerce.transitMinDays !== undefined && commerce.transitMaxDays !== null && commerce.transitMaxDays !== undefined) {
+        item.shippingDetails = { '@type':'OfferShippingDetails', shippingRate:{'@type':'MonetaryAmount',value:commerce.shippingRate,currency:commerce.shippingCurrency}, shippingDestination:{'@type':'DefinedRegion',addressCountry:commerce.shippingCountry}, deliveryTime:{'@type':'ShippingDeliveryTime', ...(commerce.handlingMinDays!==null&&commerce.handlingMinDays!==undefined&&commerce.handlingMaxDays!==null&&commerce.handlingMaxDays!==undefined?{handlingTime:{'@type':'QuantitativeValue',minValue:commerce.handlingMinDays,maxValue:commerce.handlingMaxDays,unitCode:'DAY'}}:{}), transitTime:{'@type':'QuantitativeValue',minValue:commerce.transitMinDays,maxValue:commerce.transitMaxDays,unitCode:'DAY'}} };
+      }
+      if (commerce.returnPolicyCategory && commerce.returnMethod && commerce.returnFees) item.hasMerchantReturnPolicy = { '@type':'MerchantReturnPolicy', returnPolicyCategory:commerce.returnPolicyCategory, ...(commerce.merchantReturnDays!==null&&commerce.merchantReturnDays!==undefined?{merchantReturnDays:commerce.merchantReturnDays}:{}), returnMethod:commerce.returnMethod, returnFees:commerce.returnFees, ...(commerce.returnCountry?{applicableCountry:commerce.returnCountry}:{}) };
+      return item;
+    });
   if (offers.length === 1) schema.offers = offers[0];
   else if (offers.length > 1) schema.offers = offers;
   return schema;
