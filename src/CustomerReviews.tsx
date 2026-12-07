@@ -27,17 +27,17 @@ export function CustomerReviews({ productId, productName }: { productId: string;
         supabase.from('customer_reviews').select('id,product_id,customer_name,rating,review_text,review_date,verified_purchase')
           .eq('product_id', productId).eq('status', 'published')
           .order('review_date', { ascending: false }).limit(6),
-        supabase.from('customer_reviews').select('rating', { count: 'exact' })
-          .eq('product_id', productId).eq('status', 'published').limit(10000)
+        supabase.from('product_review_summaries').select('review_count,rating_value')
+          .eq('product_id', productId).maybeSingle()
       ]);
       if (!active) return;
       if (listResult.error || summaryResult.error) {
         console.warn('[CustomerReviews] Review data unavailable:', listResult.error?.message || summaryResult.error?.message);
       }
-      const published = summaryResult.data || [];
+      const summary = summaryResult.data;
       setRows((listResult.data || []) as ReviewRow[]);
-      setTotal(summaryResult.count || 0);
-      setAverage(published.length ? published.reduce((sum, item) => sum + Number(item.rating || 0), 0) / published.length : 0);
+      setTotal(Number(summary?.review_count || 0));
+      setAverage(Number(summary?.rating_value || 0));
       setLoading(false);
     })();
     return () => { active = false; };
