@@ -1,5 +1,5 @@
 -- Customer reviews and truthful product-commerce metadata.
--- This migration is intentionally additive; applying it to Supabase requires separate approval.
+-- Additive migration for moderated reviews and product commerce metadata.
 
 create table if not exists public.customer_reviews (
   id uuid primary key default gen_random_uuid(),
