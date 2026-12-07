@@ -86,6 +86,10 @@ export default async function handler(req: Request, res: Response): Promise<void
     name: displayName, category: vehicle.subtitle, description, image, schemaType, offers: pricedVariants
   }, canonical, commerce, reviewSummary));
 
+  const reviewHtml = reviewSummary?.reviewCount > 0
+    ? '<section><h2>Customer reviews</h2><p><strong>' + Number(reviewSummary.ratingValue).toFixed(2) + ' out of 5</strong> from ' + Number(reviewSummary.reviewCount).toLocaleString('en-US') + ' published reviews</p>' + (reviewSummary.latestReview ? '<article><h3>' + escapeHtml(reviewSummary.latestReview.author) + '</h3><p>' + escapeHtml(reviewSummary.latestReview.reviewBody) + '</p><p>' + Number(reviewSummary.latestReview.ratingValue) + ' out of 5 · ' + escapeHtml(reviewSummary.latestReview.datePublished) + '</p></article>' : '') + '</section>'
+    : '';
+
   const variantRows = vehicle.variants.map(variant => {
     const price = discountedVehiclePrice(variant.price, variant.discountPercent);
     return '<li><strong>' + escapeHtml(variant.name) + '</strong>: ' +
@@ -95,7 +99,7 @@ export default async function handler(req: Request, res: Response): Promise<void
   const featureRows = vehicle.features.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Robots-Tag', robots);
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -120,7 +124,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     '<dt>Performance</dt><dd>' + escapeHtml(vehicle.performance) + '</dd>' +
     '<dt>Drivetrain</dt><dd>' + escapeHtml(vehicle.drivetrain) + '</dd>' +
     '</dl></section>' +
-    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' +
+    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' + reviewHtml +
     '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" fetchpriority="high" loading="eager" decoding="async" style="max-width:100%;height:auto"></figure>' +
     '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main></body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
