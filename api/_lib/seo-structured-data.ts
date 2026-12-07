@@ -1,24 +1,70 @@
 export type ProductSeoInput = {
   id: string; name: string; category: string; description: string; image: string; gallery?: string[];
 };
+export type ProductCommerceSeo = {
+  availability?: string | null;
+  shippingRate?: number | null;
+  shippingCurrency?: string | null;
+  transitMinDays?: number | null;
+  transitMaxDays?: number | null;
+  returnPolicyCategory?: string | null;
+  merchantReturnDays?: number | null;
+  returnMethod?: string | null;
+  returnFees?: string | null;
+  brandName?: string | null;
+  sku?: string | null;
+  gtin?: string | null;
+  mpn?: string | null;
+};
+export type ProductReviewSeo = {
+  ratingValue: number;
+  reviewCount: number;
+  latestReview?: { author: string; datePublished: string; reviewBody: string; ratingValue: number } | null;
+};
 export type VehicleSeoInput = {
   name: string; category: string; description: string; image: string;
   schemaType: 'Car' | 'Vehicle'; offers?: Array<{ name: string; price: number }>;
 };
 
-export function buildProductStructuredData(product: ProductSeoInput, canonicalUrl: string, price: number): Record<string, unknown> {
+export function buildProductStructuredData(product: ProductSeoInput, canonicalUrl: string, price: number, commerce: ProductCommerceSeo = {}, reviewSummary?: ProductReviewSeo | null): Record<string, unknown> {
   if (!Number.isFinite(price) || price <= 0) throw new Error('Product structured data requires a valid published price.');
   const images = [...new Set([product.image, ...(product.gallery || [])].filter(Boolean))];
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    image: images,
-    description: product.description,
-    productID: product.id,
-    category: product.category,
-    offers: { '@type': 'Offer', url: canonicalUrl, price, priceCurrency: 'USD' }
+  const offer: Record<string, unknown> = { '@type': 'Offer', url: canonicalUrl, price, priceCurrency: 'USD' };
+  if (commerce.availability) offer.availability = commerce.availability;
+  if (commerce.shippingRate !== null && commerce.shippingRate !== undefined && commerce.shippingCurrency && commerce.transitMinDays !== null && commerce.transitMinDays !== undefined && commerce.transitMaxDays !== null && commerce.transitMaxDays !== undefined) {
+    offer.shippingDetails = {
+      '@type': 'OfferShippingDetails',
+      shippingRate: { '@type': 'MonetaryAmount', value: commerce.shippingRate, currency: commerce.shippingCurrency },
+      deliveryTime: { '@type': 'ShippingDeliveryTime', transitTime: { '@type': 'QuantitativeValue', minValue: commerce.transitMinDays, maxValue: commerce.transitMaxDays, unitCode: 'DAY' } }
+    };
+  }
+  if (commerce.returnPolicyCategory && commerce.returnMethod && commerce.returnFees) {
+    offer.hasMerchantReturnPolicy = {
+      '@type': 'MerchantReturnPolicy',
+      returnPolicyCategory: commerce.returnPolicyCategory,
+      ...(commerce.merchantReturnDays !== null && commerce.merchantReturnDays !== undefined ? { merchantReturnDays: commerce.merchantReturnDays } : {}),
+      returnMethod: commerce.returnMethod,
+      returnFees: commerce.returnFees
+    };
+  }
+  const schema: Record<string, unknown> = {
+    '@context': 'https://schema.org', '@type': 'Product', name: product.name,
+    image: images, description: product.description, productID: product.id,
+    sku: commerce.sku || product.id, category: product.category,
+    brand: { '@type': 'Brand', name: commerce.brandName || 'Tesla' }, offers: offer
   };
+  if (commerce.gtin) schema.gtin = commerce.gtin;
+  if (commerce.mpn) schema.mpn = commerce.mpn;
+  if (reviewSummary && reviewSummary.reviewCount > 0 && reviewSummary.ratingValue > 0) {
+    schema.aggregateRating = { '@type': 'AggregateRating', ratingValue: reviewSummary.ratingValue, reviewCount: reviewSummary.reviewCount };
+    if (reviewSummary.latestReview) schema.review = [{
+      '@type': 'Review', author: { '@type': 'Person', name: reviewSummary.latestReview.author },
+      datePublished: reviewSummary.latestReview.datePublished,
+      reviewBody: reviewSummary.latestReview.reviewBody,
+      reviewRating: { '@type': 'Rating', ratingValue: reviewSummary.latestReview.ratingValue, bestRating: 5, worstRating: 1 }
+    }];
+  }
+  return schema;
 }
 
 export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUrl: string): Record<string, unknown> {
