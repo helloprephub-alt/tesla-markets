@@ -614,7 +614,7 @@ function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    const fallback: Record<Page, Page> = {home:'home',how:'home',markets:'home',ai:'home',shop:'home',vehicles:'home',about:'home',contact:'home',faq:'home',login:'home',signup:'home',dashboard:'home',portfolio:'dashboard',history:'dashboard',profile:'dashboard',orders:'home',admin:'home',chat:'home','model-y':'shop','model-3':'shop',cybertruck:'shop',roadster:'shop',semi:'shop'};
+    const fallback: Record<Page, Page> = {home:'home',how:'home',markets:'home',ai:'home',shop:'home',vehicles:'home',about:'home',contact:'home',faq:'home',login:'home',signup:'home',dashboard:'home',portfolio:'dashboard',history:'dashboard',profile:'dashboard',orders:'home',reviews:'home',admin:'home',chat:'home','model-y':'shop','model-3':'shop',cybertruck:'shop',roadster:'shop',semi:'shop'};
     go(fallback[page] || 'home');
   };
   useEffect(() => {
