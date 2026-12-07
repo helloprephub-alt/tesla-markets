@@ -1,5 +1,6 @@
 import { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
 import { buildVehicleStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
+import { createClient } from '@supabase/supabase-js';
 
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
@@ -18,7 +19,7 @@ const getSite = (req: Request) => {
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
 
-export default function handler(req: Request, res: Response): void {
+export default async function handler(req: Request, res: Response): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD'); res.status(405).send('Method not allowed'); return;
   }
@@ -55,9 +56,28 @@ export default function handler(req: Request, res: Response): void {
     ? imagePath
     : site + (imagePath.startsWith('/') ? imagePath : '/' + imagePath);
   const schemaType = ['model-3', 'model-y', 'roadster'].includes(vehicle.id) ? 'Car' as const : 'Vehicle' as const;
+  let commerce: Record<string, any> = {};
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  if (supabaseUrl && supabaseAnonKey) {
+    try {
+      const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data, error } = await db.from('product_commerce_metadata')
+        .select('availability,shipping_rate,shipping_currency,shipping_country,handling_min_days,handling_max_days,transit_min_days,transit_max_days,return_policy_category,merchant_return_days,return_method,return_fees,return_country')
+        .eq('product_id', vehicle.id).maybeSingle();
+      if (error) console.warn('[vehicle-share] Optional commerce metadata unavailable.');
+      commerce = {
+        availability:data?.availability,shippingRate:data?.shipping_rate,shippingCurrency:data?.shipping_currency,
+        shippingCountry:data?.shipping_country,handlingMinDays:data?.handling_min_days,handlingMaxDays:data?.handling_max_days,
+        transitMinDays:data?.transit_min_days,transitMaxDays:data?.transit_max_days,
+        returnPolicyCategory:data?.return_policy_category,merchantReturnDays:data?.merchant_return_days,
+        returnMethod:data?.return_method,returnFees:data?.return_fees,returnCountry:data?.return_country
+      };
+    } catch (error) { console.warn('[vehicle-share] Optional commerce metadata could not be loaded:', error instanceof Error ? error.message : 'unknown error'); }
+  }
   const jsonLd = serializeJsonLd(buildVehicleStructuredData({
     name: displayName, category: vehicle.subtitle, description, image, schemaType, offers: pricedVariants
-  }, canonical));
+  }, canonical, commerce));
 
   const variantRows = vehicle.variants.map(variant => {
     const price = discountedVehiclePrice(variant.price, variant.discountPercent);
