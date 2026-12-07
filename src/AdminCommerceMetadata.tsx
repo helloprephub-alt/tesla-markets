@@ -75,7 +75,7 @@ export function AdminCommerceMetadata(){
   }
   if(row.shipping_country&& !/^[A-Z]{2}$/.test(row.shipping_country)){setMessage('Shipping country must be a 2-letter ISO code.');setSaving(false);return;}
   if(row.return_country&& !/^[A-Z]{2}$/.test(row.return_country)){setMessage('Return country must be a 2-letter ISO code.');setSaving(false);return;}
-  if(row.gtin&& !/^\\d{8}|\\d{12,14}$/.test(row.gtin)){setMessage('GTIN must be a valid 8, 12, 13 or 14 digit identifier.');setSaving(false);return;}
+  if(row.gtin&& !/^(?:\\d{8}|\\d{12,14})$/.test(row.gtin)){setMessage('GTIN must be a valid 8, 12, 13 or 14 digit identifier.');setSaving(false);return;}
   const {error}=await supabase.from('product_commerce_metadata').upsert(row,{onConflict:'product_id'});
   if(error)setMessage('Save failed: '+error.message);else setMessage('Commerce metadata saved. Product share pages will use the configured values.');
   setSaving(false);
