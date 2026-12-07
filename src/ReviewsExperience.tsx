@@ -20,7 +20,7 @@ type ReviewRecord = {
 type ReviewSummary = { review_count: number; rating_value: number };
 
 const PAGE_SIZE = 12;
-const REVIEW_FIELDS = 'id,product_id,product_name,customer_name,rating,review_text,review_date,verified_purchase';
+const REVIEW_FIELDS = 'id,product_id,product_name,customer_name,customer_avatar_url,rating,review_text,review_date,verified_purchase';
 
 function initials(name: string) {
   return name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'TM';
