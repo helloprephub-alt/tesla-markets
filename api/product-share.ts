@@ -1,5 +1,6 @@
 import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
+import { createClient } from '@supabase/supabase-js';
 
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
@@ -20,7 +21,7 @@ const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? 
 const uniqueImages = (product: { image?: string; gallery?: string[] }) =>
   [...new Set([product.image, ...(product.gallery || [])].filter((value): value is string => Boolean(value)))];
 
-export default function handler(req: Request, res: Response): void {
+export default async function handler(req: Request, res: Response): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD'); res.status(405).send('Method not allowed'); return;
   }
@@ -60,11 +61,59 @@ export default function handler(req: Request, res: Response): void {
   ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
   const image = product.image || site + '/icons/tesla-app-icon-512.png';
   const images = uniqueImages(product);
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  let commerce: Record<string, any> = {};
+  let reviewSummary: any = null;
+  let latestReview: any = null;
+  if (supabaseUrl && supabaseAnonKey) {
+    try {
+      const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const [commerceResult, summaryResult, reviewResult] = await Promise.all([
+        db.from('product_commerce_metadata').select('availability,shipping_rate,shipping_currency,transit_min_days,transit_max_days,return_policy_category,merchant_return_days,return_method,return_fees,brand_name,sku,gtin,mpn').eq('product_id', product.id).maybeSingle(),
+        db.from('product_review_summaries').select('review_count,rating_value').eq('product_id', product.id).maybeSingle(),
+        db.from('customer_reviews').select('customer_name,review_date,review_text,rating').eq('product_id', product.id).eq('status', 'published').order('review_date', { ascending: false }).limit(1).maybeSingle()
+      ]);
+      commerce = {
+        availability: commerceResult.data?.availability,
+        shippingRate: commerceResult.data?.shipping_rate,
+        shippingCurrency: commerceResult.data?.shipping_currency,
+        transitMinDays: commerceResult.data?.transit_min_days,
+        transitMaxDays: commerceResult.data?.transit_max_days,
+        returnPolicyCategory: commerceResult.data?.return_policy_category,
+        merchantReturnDays: commerceResult.data?.merchant_return_days,
+        returnMethod: commerceResult.data?.return_method,
+        returnFees: commerceResult.data?.return_fees,
+        brandName: commerceResult.data?.brand_name,
+        sku: commerceResult.data?.sku || product.id,
+        gtin: commerceResult.data?.gtin,
+        mpn: commerceResult.data?.mpn
+      };
+      reviewSummary = summaryResult.data ? {
+        reviewCount: Number(summaryResult.data.review_count || 0),
+        ratingValue: Number(summaryResult.data.rating_value || 0),
+        latestReview: reviewResult.data ? {
+          author: reviewResult.data.customer_name,
+          datePublished: reviewResult.data.review_date,
+          reviewBody: reviewResult.data.review_text,
+          ratingValue: Number(reviewResult.data.rating)
+        } : null
+      } : null;
+      if (commerceResult.error || summaryResult.error || reviewResult.error) {
+        console.warn('[product-share] Optional review/commerce metadata unavailable.');
+      }
+    } catch (error) {
+      console.warn('[product-share] Optional SEO data could not be loaded:', error instanceof Error ? error.message : 'unknown error');
+    }
+  }
   const jsonLd = price !== null ? serializeJsonLd(buildProductStructuredData({
     id: product.id, name: product.name, category: product.category,
     description: [product.description, product.category].filter(Boolean).join(' '),
     image, gallery: product.gallery
-  }, canonical, price)) : '';
+  }, canonical, price, commerce, reviewSummary)) : '';
+  const reviewHtml = reviewSummary?.reviewCount > 0 && latestReview
+    ? '<section><h2>Customer reviews</h2><p><strong>' + escapeHtml(String(reviewSummary.ratingValue)) + ' out of 5</strong> from ' + Number(reviewSummary.reviewCount).toLocaleString('en-US') + ' published reviews</p><article><h3>' + escapeHtml(latestReview.customer_name) + '</h3><p>' + escapeHtml(latestReview.review_text) + '</p><p>' + Number(latestReview.rating) + ' out of 5 · ' + escapeHtml(latestReview.review_date) + '</p></article></section>'
+    : '';
 
   const galleryHtml = images.map((src, index) =>
     '<figure><img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + (index ? ' product view ' + (index + 1) : '')) + '" style="max-width:100%;height:auto"></figure>'
@@ -105,7 +154,7 @@ export default function handler(req: Request, res: Response): void {
     '</head><body><main><header><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.description) + '</p></header>' +
     '<section><h2>Product photographs</h2>' + galleryHtml + '</section>' +
     '<section><h2>Product information</h2><dl>' + details + '</dl></section>' +
-    sourceLink +
+    sourceLink + reviewHtml +
     '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main></body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
