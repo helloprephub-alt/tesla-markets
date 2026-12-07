@@ -70,7 +70,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     try {
       const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       const [commerceResult, summaryResult, reviewResult] = await Promise.all([
-        db.from('product_commerce_metadata').select('availability,shipping_rate,shipping_currency,transit_min_days,transit_max_days,return_policy_category,merchant_return_days,return_method,return_fees,brand_name,sku,gtin,mpn').eq('product_id', product.id).maybeSingle(),
+        db.from('product_commerce_metadata').select('availability,shipping_rate,shipping_currency,shipping_country,handling_min_days,handling_max_days,transit_min_days,transit_max_days,return_policy_category,merchant_return_days,return_method,return_fees,return_country,brand_name,sku,gtin,mpn').eq('product_id', product.id).maybeSingle(),
         db.from('product_review_summaries').select('review_count,rating_value').eq('product_id', product.id).maybeSingle(),
         db.from('customer_reviews').select('customer_name,review_date,review_text,rating').eq('product_id', product.id).eq('status', 'published').order('review_date', { ascending: false }).limit(1).maybeSingle()
       ]);
