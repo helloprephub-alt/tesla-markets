@@ -2,11 +2,29 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
-const ChatWorkspace = lazy(() => import('./ChatWorkspace').then(module => ({ default: module.ChatWorkspace })));
-const ThemeToggle = lazy(() => import('./ChatWorkspace').then(module => ({ default: module.ThemeToggle })));
-const AdminConsole = lazy(() => import('./AdminConsole').then(module => ({ default: module.AdminConsole })));
-const VehicleExperience = lazy(() => import('./VehicleExperience').then(module => ({ default: module.VehicleExperience })));
-const Marketplace = lazy(() => import('./Marketplace').then(module => ({ default: module.Marketplace })));
+const lazyWithChunkRecovery = (loader: () => Promise<{ default: React.ComponentType<any> }>) => lazy(async () => {
+  try {
+    const module = await loader();
+    try { sessionStorage.removeItem('tm-chunk-recovery-attempt'); } catch {}
+    return module;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const isChunkLoadFailure = /dynamically imported module|loading chunk|importing a module script failed|failed to fetch/i.test(message);
+    let alreadyRetried = false;
+    try { alreadyRetried = sessionStorage.getItem('tm-chunk-recovery-attempt') === '1'; } catch {}
+    if (isChunkLoadFailure && !alreadyRetried) {
+      try { sessionStorage.setItem('tm-chunk-recovery-attempt', '1'); } catch {}
+      window.location.reload();
+      return new Promise<never>(() => {});
+    }
+    throw error;
+  }
+});
+const ChatWorkspace = lazyWithChunkRecovery(() => import('./ChatWorkspace').then(module => ({ default: module.ChatWorkspace })));
+const ThemeToggle = lazyWithChunkRecovery(() => import('./ChatWorkspace').then(module => ({ default: module.ThemeToggle })));
+const AdminConsole = lazyWithChunkRecovery(() => import('./AdminConsole').then(module => ({ default: module.AdminConsole })));
+const VehicleExperience = lazyWithChunkRecovery(() => import('./VehicleExperience').then(module => ({ default: module.VehicleExperience })));
+const Marketplace = lazyWithChunkRecovery(() => import('./Marketplace').then(module => ({ default: module.Marketplace })));
 import { getDiscountedPrice, storeProducts } from './marketplace-catalog';
 import { productAssetUrl } from './product-assets.generated';
 import {
