@@ -33,33 +33,48 @@ grant insert on public.customer_reviews to authenticated;
 grant update, delete on public.customer_reviews to authenticated;
 
 drop policy if exists "Public can read published product reviews" on public.customer_reviews;
-create policy "Public can read published product reviews"
-on public.customer_reviews for select to anon, authenticated
-using (status = 'published');
-
+drop policy if exists "Admins manage customer reviews" on public.customer_reviews;
+drop policy if exists "Admins can read all customer reviews" on public.customer_reviews;
+drop policy if exists "Admins can import customer reviews" on public.customer_reviews;
 drop policy if exists "Customers can submit pending reviews" on public.customer_reviews;
-create policy "Customers can submit pending reviews"
-on public.customer_reviews for insert to authenticated
-with check (
-  customer_id = (select auth.uid())
-  and status = 'pending'
-  and verified_purchase = false
-  and source = 'website'
-  and length(trim(customer_name)) between 1 and 120
-  and length(trim(review_text)) between 10 and 3000
+drop policy if exists "Review readers can see published and admin-visible reviews" on public.customer_reviews;
+create policy "Review readers can see published and admin-visible reviews"
+on public.customer_reviews for select to anon, authenticated
+using (
+  status = 'published'
+  or exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true)
 );
 
-drop policy if exists "Admins manage customer reviews" on public.customer_reviews;
-create policy "Admins manage customer reviews"
-on public.customer_reviews for all to authenticated
-using (exists (
-  select 1 from public.customer_profiles p
-  where p.id = (select auth.uid()) and p.is_admin = true
-))
-with check (exists (
-  select 1 from public.customer_profiles p
-  where p.id = (select auth.uid()) and p.is_admin = true
-));
+drop policy if exists "Customers and admins can submit reviews" on public.customer_reviews;
+create policy "Customers and admins can submit reviews"
+on public.customer_reviews for insert to authenticated
+with check (
+  (
+    customer_id = (select auth.uid())
+    and status = 'pending'
+    and verified_purchase = false
+    and source = 'website'
+    and length(trim(customer_name)) between 1 and 120
+    and length(trim(review_text)) between 10 and 3000
+  )
+  or
+  (
+    exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true)
+    and source in ('physical_record','admin_import')
+    and (verified_purchase = false or order_reference is not null)
+  )
+);
+
+drop policy if exists "Admins update customer reviews" on public.customer_reviews;
+create policy "Admins update customer reviews"
+on public.customer_reviews for update to authenticated
+using (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true))
+with check (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true));
+
+drop policy if exists "Admins delete customer reviews" on public.customer_reviews;
+create policy "Admins delete customer reviews"
+on public.customer_reviews for delete to authenticated
+using (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true));
 
 -- Shipping/returns/availability must be supplied from real operating policies.
 -- Nullable fields intentionally prevent invented promises entering Google markup.
@@ -107,16 +122,19 @@ on public.product_commerce_metadata for select to anon, authenticated
 using (true);
 
 drop policy if exists "Admins manage product commerce metadata" on public.product_commerce_metadata;
-create policy "Admins manage product commerce metadata"
-on public.product_commerce_metadata for all to authenticated
-using (exists (
-  select 1 from public.customer_profiles p
-  where p.id = (select auth.uid()) and p.is_admin = true
-))
-with check (exists (
-  select 1 from public.customer_profiles p
-  where p.id = (select auth.uid()) and p.is_admin = true
-));
+drop policy if exists "Admins insert product commerce metadata" on public.product_commerce_metadata;
+drop policy if exists "Admins update product commerce metadata" on public.product_commerce_metadata;
+drop policy if exists "Admins delete product commerce metadata" on public.product_commerce_metadata;
+create policy "Admins insert product commerce metadata"
+on public.product_commerce_metadata for insert to authenticated
+with check (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true));
+create policy "Admins update product commerce metadata"
+on public.product_commerce_metadata for update to authenticated
+using (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true))
+with check (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true));
+create policy "Admins delete product commerce metadata"
+on public.product_commerce_metadata for delete to authenticated
+using (exists (select 1 from public.customer_profiles p where p.id = (select auth.uid()) and p.is_admin = true));
 
 create or replace function public.set_customer_review_updated_at()
 returns trigger language plpgsql as $$
