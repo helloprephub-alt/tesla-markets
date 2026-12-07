@@ -75,7 +75,7 @@ export function buildProductStructuredData(product: ProductSeoInput, canonicalUr
   return schema;
 }
 
-export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUrl: string, commerce: ProductCommerceSeo = {}): Record<string, unknown> {
+export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUrl: string, commerce: ProductCommerceSeo = {}, reviewSummary?: ProductReviewSeo | null): Record<string, unknown> {
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': ['Product', vehicle.schemaType],
@@ -99,6 +99,10 @@ export function buildVehicleStructuredData(vehicle: VehicleSeoInput, canonicalUr
     });
   if (offers.length === 1) schema.offers = offers[0];
   else if (offers.length > 1) schema.offers = offers;
+  if (reviewSummary && reviewSummary.reviewCount > 0 && reviewSummary.ratingValue > 0) {
+    schema.aggregateRating = { '@type':'AggregateRating', ratingValue:reviewSummary.ratingValue, reviewCount:reviewSummary.reviewCount };
+    if (reviewSummary.latestReview) schema.review = [{ '@type':'Review', author:{'@type':'Person',name:reviewSummary.latestReview.author}, datePublished:reviewSummary.latestReview.datePublished, reviewBody:reviewSummary.latestReview.reviewBody, reviewRating:{'@type':'Rating',ratingValue:reviewSummary.latestReview.ratingValue,bestRating:5,worstRating:1} }];
+  }
   return schema;
 }
 
