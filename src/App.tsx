@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { supabase } from './lib/supabase';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
-const lazyWithChunkRecovery = (loader: () => Promise<{ default: React.ComponentType<any> }>) => lazy(async () => {
+const lazyWithChunkRecovery = (loader: () => Promise<{ default: ComponentType<any> }>) => lazy(async () => {
   try {
     const module = await loader();
     try { sessionStorage.removeItem('tm-chunk-recovery-attempt'); } catch {}
