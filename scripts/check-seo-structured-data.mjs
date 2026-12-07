@@ -93,7 +93,7 @@ assert.equal(completeVehicle.offers.shippingDetails.shippingDestination.addressC
 assert.equal(completeVehicle.offers.hasMerchantReturnPolicy.merchantReturnDays, 30);
 assert.equal(completeVehicle.aggregateRating.reviewCount, 8);
 JSON.parse(seo.serializeJsonLd(completeVehicle));
-\nconst sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
+const sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
 const xml = seo.buildSitemapXml(sitemapPaths, site);
 const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 assert.equal(locations.length, 1 + vehicles.models.length + catalog.storeProducts.length);
