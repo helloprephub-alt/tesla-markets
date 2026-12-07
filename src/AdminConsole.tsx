@@ -430,14 +430,25 @@ export function AdminConsole() {
     if(!isAdmin){setUser(null);setAuthStep('login');setError('This account is not authorised for Tesla Markets management.');await supabase.auth.signOut();return;}
     setUser({email:current.email||''});setAuthStep('ready');setError('');
   };
+  const evaluateAdminSessionWithTimeout = async () => {
+    let timeoutId:number|undefined;
+    try {
+      await Promise.race([
+        evaluateAdminSession(),
+        new Promise<never>((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error('Administrator access check timed out. Check your connection and try again.')),12000);})
+      ]);
+    } finally {
+      if(timeoutId!==undefined)window.clearTimeout(timeoutId);
+    }
+  };
   useEffect(() => {
     let active=true;
     if(!supabaseConfigured){setError('Supabase is not configured.');setChecking(false);return()=>{active=false;};}
-    void evaluateAdminSession().catch(e=>{if(active){setUser(null);setAuthStep('login');setError(e instanceof Error?e.message:'Sign-in check failed.');}}).finally(()=>{if(active)setChecking(false);});
+    void evaluateAdminSessionWithTimeout().catch(e=>{if(active){setUser(null);setAuthStep('login');setError(e instanceof Error?e.message:'Sign-in check failed.');}}).finally(()=>{if(active)setChecking(false);});
     const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
-      if(!session?.user){window.setTimeout(()=>{if(active)void evaluateAdminSession().catch(e=>setError(e instanceof Error?e.message:'Could not check administrator setup.'));},0);return;}
-      if(_event==='SIGNED_IN')window.setTimeout(()=>{if(active)void evaluateAdminSession().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));},0);
+      if(!session?.user){window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not check administrator setup.'));},0);return;}
+      if(_event==='SIGNED_IN')window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));},0);
     });
     return()=>{active=false;listener.subscription.unsubscribe();};
   }, []);
@@ -491,7 +502,7 @@ export function AdminConsole() {
       if(verifyError) throw verifyError;
       setSetupToken('');setLoginPassword('');setConfirmPassword('');
       if(action==='setup'){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('admin_setup');window.history.replaceState({},'',cleanUrl.toString());}
-      await evaluateAdminSession();
+      await evaluateAdminSessionWithTimeout();
     } catch(e){setError(e instanceof Error?e.message:'Could not complete administrator access.');}
     finally{setAuthBusy(false);}
   };
