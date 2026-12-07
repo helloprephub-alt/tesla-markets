@@ -1,10 +1,37 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { isCurrentUserAdmin, supabase, supabaseConfigured } from './lib/supabase';
 import { Activity, CarFront, ClipboardList, LogOut, MessageCircle, RefreshCw, ShieldCheck, Users, Eye, Settings, CircleUserRound, Menu, X, ShoppingBag, ChevronDown, LayoutDashboard, Image, Globe, Inbox, Sun, Moon, Search, Bell, Plus, Upload, Pencil, ArrowUpRight, ChevronRight, Monitor, Smartphone, ListTodo, FileClock, Home, Grid2X2, PackageCheck } from 'lucide-react';
-import { AdminInbox } from './ChatWorkspace';
-import { AiManagement } from './AiManagement';
 import { getDiscountedPrice, storeProducts } from './marketplace-catalog';
-import { AdminCommerceMetadata } from './AdminCommerceMetadata';
+
+const AdminInbox = lazy(() => import('./ChatWorkspace').then(module => ({ default: module.AdminInbox })));
+const AiManagement = lazy(() => import('./AiManagement').then(module => ({ default: module.AiManagement })));
+const AdminCommerceMetadata = lazy(() => import('./AdminCommerceMetadata').then(module => ({ default: module.AdminCommerceMetadata })));
+
+const safeLocalStorage = {
+  get(key: string): string | null {
+    try { return window.localStorage.getItem(key); } catch { return null; }
+  },
+  set(key: string, value: string): boolean {
+    try { window.localStorage.setItem(key, value); return true; } catch { return false; }
+  },
+  remove(key: string): boolean {
+    try { window.localStorage.removeItem(key); return true; } catch { return false; }
+  }
+};
+const safeMatchMedia = (query: string): MediaQueryList => {
+  try {
+    if (typeof window.matchMedia === 'function') return window.matchMedia(query);
+  } catch {}
+  return {
+    matches: false, media: query, onchange: null,
+    addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {},
+    dispatchEvent() { return false; }
+  } as unknown as MediaQueryList;
+};
+const isStandaloneDisplay = () => {
+  try { return safeMatchMedia('(display-mode: standalone)').matches || Boolean((navigator as any).standalone); }
+  catch { return false; }
+};
 
 const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
@@ -117,19 +144,19 @@ export function AdminConsole() {
   const [shopCatalogueSearch,setShopCatalogueSearch]=useState('');
   const [mobileNavOpen,setMobileNavOpen]=useState(false);
   const [moreOpen,setMoreOpen]=useState(false);
-  const [installedAppMode,setInstalledAppMode]=useState(()=>window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as any).standalone));
+  const [installedAppMode,setInstalledAppMode]=useState(()=>isStandaloneDisplay());
   useEffect(()=>{
-    const media=window.matchMedia('(display-mode: standalone)');
+    const media=safeMatchMedia('(display-mode: standalone)');
     const update=()=>setInstalledAppMode(media.matches || Boolean((navigator as any).standalone));
     media.addEventListener?.('change',update);
     window.addEventListener('appinstalled',update);
     return()=>{media.removeEventListener?.('change',update);window.removeEventListener('appinstalled',update);};
   },[]);
   const [collapsedGroups,setCollapsedGroups]=useState<string[]>([]);
-  const [adminTheme,setAdminTheme]=useState<'light'|'dark'|'auto'>(()=>{const saved=localStorage.getItem('tesla-admin-theme');return saved==='dark'||saved==='auto'?saved:'light';});
-  const [systemTheme,setSystemTheme]=useState<'light'|'dark'>(()=>window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-  useEffect(()=>{const media=window.matchMedia('(prefers-color-scheme: dark)');const update=()=>setSystemTheme(media.matches?'dark':'light');media.addEventListener?.('change',update);return()=>media.removeEventListener?.('change',update);},[]);
-  const toggleAdminTheme=()=>setAdminTheme(current=>{const next=current==='light'?'dark':current==='dark'?'auto':'light';localStorage.setItem('tesla-admin-theme',next);return next;});
+  const [adminTheme,setAdminTheme]=useState<'light'|'dark'|'auto'>(()=>{const saved=safeLocalStorage.get('tesla-admin-theme');return saved==='dark'||saved==='auto'?saved:'light';});
+  const [systemTheme,setSystemTheme]=useState<'light'|'dark'>(()=>safeMatchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  useEffect(()=>{const media=safeMatchMedia('(prefers-color-scheme: dark)');const update=()=>setSystemTheme(media.matches?'dark':'light');media.addEventListener?.('change',update);return()=>media.removeEventListener?.('change',update);},[]);
+  const toggleAdminTheme=()=>setAdminTheme(current=>{const next=current==='light'?'dark':current==='dark'?'auto':'light';safeLocalStorage.set('tesla-admin-theme',next);return next;});
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [profileUrl, setProfileUrl] = useState('');
@@ -148,24 +175,24 @@ export function AdminConsole() {
   const [notificationStatus,setNotificationStatus] = useState('');
   const [pushSubscribed,setPushSubscribed] = useState(false);
   const [pushBusy,setPushBusy] = useState(false);
-  const [desktopView,setDesktopView] = useState(()=>localStorage.getItem('tesla-admin-desktop-view')==='true');
-  const toggleDesktopView=()=>setDesktopView(current=>{const next=!current;localStorage.setItem('tesla-admin-desktop-view',String(next));return next;});
+  const [desktopView,setDesktopView] = useState(()=>safeLocalStorage.get('tesla-admin-desktop-view')==='true');
+  const toggleDesktopView=()=>setDesktopView(current=>{const next=!current;safeLocalStorage.set('tesla-admin-desktop-view',String(next));return next;});
 
   useEffect(() => {
-    const standalone = () => window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as any).standalone);
-    const alreadyInstalled = standalone() || localStorage.getItem('tesla-admin-installed') === 'true';
+    const standalone = () => isStandaloneDisplay();
+    const alreadyInstalled = standalone() || safeLocalStorage.get('tesla-admin-installed') === 'true';
     setIsInstalled(alreadyInstalled);
     const onInstallPrompt = (event: Event) => {
       event.preventDefault();
-      if (!alreadyInstalled && localStorage.getItem('tesla-admin-install-dismissed') !== 'true') { setInstallPrompt(event as any); setShowInstallCard(true); }
+      if (!alreadyInstalled && safeLocalStorage.get('tesla-admin-install-dismissed') !== 'true') { setInstallPrompt(event as any); setShowInstallCard(true); }
     };
     const onInstalled = () => {
       setIsInstalled(true);
       setInstalledAppMode(true);
       setInstallPrompt(null);
       setShowInstallCard(true);
-      localStorage.setItem('tesla-admin-installed', 'true');
-      localStorage.removeItem('tesla-admin-install-dismissed');
+      safeLocalStorage.set('tesla-admin-installed', 'true');
+      safeLocalStorage.remove('tesla-admin-install-dismissed');
       setNotificationStatus('Tesla Markets Management is installed on this device.');
     };
     window.addEventListener('beforeinstallprompt', onInstallPrompt);
@@ -175,15 +202,15 @@ export function AdminConsole() {
   }, []);
 
   useEffect(() => {
-    const installed = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as any).standalone) || localStorage.getItem('tesla-admin-installed') === 'true';
+    const installed = isStandaloneDisplay() || safeLocalStorage.get('tesla-admin-installed') === 'true';
     if (installed) {
-      if (typeof Notification !== 'undefined' && Notification.permission !== 'granted' && localStorage.getItem('tesla-admin-notifications-dismissed') !== 'true') {
+      if (typeof Notification !== 'undefined' && Notification.permission !== 'granted' && safeLocalStorage.get('tesla-admin-notifications-dismissed') !== 'true') {
         const timer = window.setTimeout(() => setShowInstallCard(true), 850);
         return () => window.clearTimeout(timer);
       }
       return;
     }
-    if (localStorage.getItem('tesla-admin-install-dismissed') === 'true') return;
+    if (safeLocalStorage.get('tesla-admin-install-dismissed') === 'true') return;
     const timer = window.setTimeout(() => setShowInstallCard(true), 1100);
     return () => window.clearTimeout(timer);
   }, []);
@@ -284,7 +311,7 @@ export function AdminConsole() {
       }
       setPushSubscribed(true);
       setShowInstallCard(false);
-      localStorage.setItem('tesla-admin-notifications-dismissed','true');
+      safeLocalStorage.set('tesla-admin-notifications-dismissed','true');
       setNotificationStatus('Notifications are enabled for this app. You can turn them off here at any time.');
       await registration.showNotification('Tesla Markets Management',{body:'Customer message alerts are enabled on this app.',icon:'/icons/tesla-app-icon-192.png',badge:'/icons/tesla-app-icon-192.png',tag:'tesla-admin-notifications-enabled'});
     } catch(e) { setPushSubscribed(false); setNotificationStatus(e instanceof Error?e.message:'Could not enable notifications.'); }
@@ -848,15 +875,6 @@ export function AdminConsole() {
     finally{setSavingInvestment(false);}
   };
 
-  if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
-  if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
-    {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
-    {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
-    {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
-
-  const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
-  const maxActivity = Math.max(1,...activityBuckets.map(day=>day.count));
-
   useEffect(()=>{
     if(section!=='reviews') return;
     let active=true;
@@ -874,6 +892,17 @@ export function AdminConsole() {
       .subscribe();
     return()=>{active=false;void supabase.removeChannel(channel);};
   },[section]);
+
+  if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
+  if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
+    {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
+    {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
+    {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
+
+  const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
+  const maxActivity = Math.max(1,...activityBuckets.map(day=>day.count));
+
+
 
   const updateCustomerReview=async(id:string,patch:Record<string,unknown>)=>{
     setCustomerReviewAction(id);
@@ -953,7 +982,7 @@ export function AdminConsole() {
             <div className="admin-page-actions"><span className="admin-updated-label"><span className="admin-live-dot"/> Live data</span><button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div>
           </header>
           {error && <div className="admin-console-error">{error}</div>}
-          {section === 'ai' && <AiManagement/>}
+          {section === 'ai' && <Suspense fallback={<p className="admin-empty-note">Loading AI management…</p>}><AiManagement/></Suspense>}
           {section === 'overview' && <>
             <div className="tm-dashboard-toolbar">
               <label className="tm-global-search"><Search size={17}/><input value={dashboardSearch} onChange={e=>setDashboardSearch(e.target.value)} placeholder="Search customers, orders, vehicles…"/><kbd>Ctrl K</kbd></label>
@@ -974,12 +1003,12 @@ export function AdminConsole() {
             </div>
             <div className="tm-dashboard-grid tm-dashboard-grid-secondary">
             </div>
-            <section className="tm-dashboard-card tm-chat-dashboard"><div className="tm-card-heading"><div><h2>Customer Conversations</h2><p>Inbox, live replies and customer details.</p></div><button onClick={()=>setSection('messages')}>Open full inbox <ArrowUpRight size={13}/></button></div><AdminInbox/></section>
+            <section className="tm-dashboard-card tm-chat-dashboard"><div className="tm-card-heading"><div><h2>Customer Conversations</h2><p>Inbox, live replies and customer details.</p></div><button onClick={()=>setSection('messages')}>Open full inbox <ArrowUpRight size={13}/></button></div><p className="admin-empty-note">Your latest enquiries are listed above. Open the full inbox when you are ready to read and reply to customers.</p></section>
             <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{nav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
           {section === 'visitors' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>{visits.length} recent page views</h2><p>Page-level activity; this is not a count of unique people.</p></div></div>{visits.slice(0,8).map(v=><div className="tm-activity-row" key={v.id}><span><Activity size={15}/></span><div><b>Page visit recorded</b><small>{v.page}</small></div><time>{new Date(v.createdAt).toLocaleTimeString()}</time></div>)}{visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{new Date(visit.createdAt).toLocaleString()}</td><td>{visit.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}</section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
-          {section === 'commerce' && <AdminCommerceMetadata/>}
+          {section === 'commerce' && <Suspense fallback={<p className="admin-empty-note">Loading commerce metadata…</p>}><AdminCommerceMetadata/></Suspense>}
           {section === 'reviews' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER FEEDBACK MODERATION</div><h2>{customerReviews.length} review records loaded</h2><p>Approve appropriate customer feedback for public display. Mark a purchase verified only after matching the order reference to the actual order record.</p></div><button className="btn btn-outline" onClick={()=>setSection('reviews')}>Refresh</button></div>{customerReviewsLoading?<p className="admin-empty-note">Loading customer reviews…</p>:customerReviews.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer / product</th><th>Rating & review</th><th>Order reference</th><th>Status</th><th>Actions</th></tr></thead><tbody>{customerReviews.map(item=><tr key={item.id}><td><b>{item.customer_name}</b><small>{item.product_name}</small><small>{item.source.replaceAll('_',' ')}</small></td><td><b>{'★'.repeat(item.rating)}{'☆'.repeat(5-item.rating)}</b><p>{item.review_text}</p><small>{new Date(item.review_date+'T00:00:00').toLocaleDateString()}</small></td><td>{item.order_reference||'Not supplied'}</td><td>{item.import_status==='Success'?'Import: Success · ':''}{item.status}{item.verified_purchase?' · verified purchase':''}</td><td><div className="admin-review-actions">{item.status!=='published'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'published'})}>Publish</button>}{item.status!=='rejected'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'rejected'})}>Reject</button>}<button disabled={customerReviewAction===item.id||!item.order_reference} onClick={()=>item.verified_purchase?void updateCustomerReview(item.id,{verified_purchase:false,purchase_date:null}):void verifyCustomerReviewPurchase(item)}>{item.verified_purchase?'Unverify':'Verify order'}</button></div></td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No customer review records have been submitted or imported.</p>}</section>}
           {section === 'shop' && <section className="admin-console-panel">
             <div className="admin-console-panel-head"><div><div className="eyebrow dark">PUBLIC SHOP INVENTORY</div><h2>Shop catalogue overview</h2><p>Live catalogue audit sourced from the same approved product list used by the storefront. Product editing and publishing controls require a connected catalogue-management schema; this page does not pretend code-managed listings are editable.</p></div></div>
@@ -1008,7 +1037,7 @@ export function AdminConsole() {
           {section === 'investment' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER ENQUIRIES</div><h2>{investmentEnquiries.length} investment enquiries</h2><p>Enquiry and follow-up records only. This workspace does not execute trades, hold customer funds or provide regulated investment advice.</p></div></div>{investmentEnquiries.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Contact</th><th>Opportunity / category</th><th>Customer question</th><th>Status</th><th>Received</th></tr></thead><tbody>{investmentEnquiries.map(enquiry=><tr key={enquiry.id}><td>{enquiry.customerName}</td><td>{enquiry.customerEmail||'—'}</td><td>{enquiry.opportunity}<small>{enquiry.category.replaceAll('_',' ')}</small></td><td>{enquiry.customer_question||'—'}</td><td><select value={enquiry.status} disabled={updatingEnquiry==='investment:'+enquiry.id} onChange={event=>void updateInvestmentEnquiryStatus(enquiry.id,event.target.value)}>{['new','under_review','awaiting_response','follow_up_required','referred_for_verification','closed'].map(status=><option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select></td><td>{new Date(enquiry.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No investment enquiries have been recorded yet.</p>}</section>}
           {section === 'content' && <section className="admin-console-panel admin-content-editor"><div className="admin-console-panel-head"><div><div className="eyebrow dark">PUBLIC WEBSITE CONTENT</div><h2>Website copy editor</h2><p>Edit the supported homepage, investment page and footer text.</p></div></div><label>Homepage headline<input value={contentDraft.homeHeadline} onChange={e=>setContentDraft(current=>({...current,homeHeadline:e.target.value}))}/></label><label>Homepage description<textarea rows={3} value={contentDraft.homeDescription} onChange={e=>setContentDraft(current=>({...current,homeDescription:e.target.value}))}/></label><label>Investment heading<input value={contentDraft.investmentHeading} onChange={e=>setContentDraft(current=>({...current,investmentHeading:e.target.value}))}/></label><label>Investment description<textarea rows={3} value={contentDraft.investmentDescription} onChange={e=>setContentDraft(current=>({...current,investmentDescription:e.target.value}))}/></label><label>Footer description<textarea rows={2} value={contentDraft.footerBlurb} onChange={e=>setContentDraft(current=>({...current,footerBlurb:e.target.value}))}/></label><div className="admin-content-preview"><b>Live preview</b><h3>{contentDraft.homeHeadline}</h3><p>{contentDraft.homeDescription}</p><h3>{contentDraft.investmentHeading}</h3><p>{contentDraft.investmentDescription}</p><small>{contentDraft.footerBlurb}</small></div><div className="admin-content-actions"><button className="btn btn-outline" onClick={()=>setContentDraft(siteContent)}>Discard changes</button><button className="btn btn-dark" disabled={savingContent} onClick={()=>void saveContent()}>{savingContent?'Saving…':'Publish website content'}</button></div></section>}
           {section === 'media' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">MEDIA LIBRARY</div><h2>Website media</h2><p>Manage investment slides and the management profile image. Vehicle gallery assets remain attached to the current site resources.</p></div></div><div className="admin-media-links"><button onClick={()=>setSection('investment')}>Manage investment images</button><button onClick={()=>setSection('catalogue')}>View vehicle galleries</button><button onClick={()=>setSection('settings')}>Management profile image</button></div></section>}
-          {section === 'messages' && <section className="admin-console-panel admin-messages-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER COMMUNICATIONS</div><h2>Customer inbox</h2><p>Customer conversation list and replies. The conversation header and reply bar remain in place while messages scroll.</p></div></div><AdminInbox/></section>}
+          {section === 'messages' && <section className="admin-console-panel admin-messages-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER COMMUNICATIONS</div><h2>Customer inbox</h2><p>Customer conversation list and replies. The conversation header and reply bar remain in place while messages scroll.</p></div></div><Suspense fallback={<p className="admin-empty-note">Loading customer inbox…</p>}><AdminInbox/></Suspense></section>}
           {section === 'operations' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">ENQUIRY PIPELINE</div><h2>{threads.length} enquiries</h2><p>Track the current status of each customer enquiry.</p></div></div>{threads.length?<div className="admin-pipeline">{threads.map(thread=><article key={thread.id}><div><b>{thread.visitorName||'Website visitor'}</b><small>{thread.lastMessage||'No message yet'} · {new Date(thread.updatedAt).toLocaleString()}</small></div><label>Status<select value={thread.status||'new'} onChange={event=>void updateStatus(thread.id,event.target.value)}>{statusOptions.map(status=><option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select></label></article>)}</div>:<p className="admin-empty-note">New enquiries will appear here.</p>}</section>}
           {section === 'orders' && <>
             <section className="admin-console-panel">
@@ -1088,7 +1117,7 @@ export function AdminConsole() {
           <h2 id="tm-install-title">{isInstalled || installedAppMode ? 'Enable app notifications' : 'Install your management app'}</h2>
           <p>{isInstalled || installedAppMode ? 'Allow notifications to receive new customer messages, vehicle enquiries, orders and important management alerts, even when the app is closed.' : 'Keep your customer inbox, vehicle enquiries, AI management and dashboard together in a dedicated app on this device.'}</p>
           {(isInstalled || installedAppMode) ? <button type="button" className="tm-install-primary" disabled={pushBusy || pushSubscribed} onClick={()=>void enablePhoneNotifications()}>{pushBusy ? 'Enabling…' : pushSubscribed ? 'Notifications enabled' : 'Enable notifications'}</button> : <><button type="button" className="tm-install-primary" onClick={()=>void installAdminApp()}>Install now</button>{!installPrompt && <p className="tm-install-help">Tap <b>Install now</b>. If Chrome cannot open the install prompt automatically, open Chrome menu ⋮ and choose <b>Install app</b>. Do not choose <b>Add to Home screen</b>, which creates a browser shortcut.</p>}</>}
-          <button type="button" className="tm-install-later" onClick={()=>{localStorage.setItem('tesla-admin-install-dismissed','true');localStorage.setItem('tesla-admin-notifications-dismissed','true');setInstallPrompt(null);setShowInstallCard(false);}}>Not now</button>
+          <button type="button" className="tm-install-later" onClick={()=>{safeLocalStorage.set('tesla-admin-install-dismissed','true');safeLocalStorage.set('tesla-admin-notifications-dismissed','true');setInstallPrompt(null);setShowInstallCard(false);}}>Not now</button>
         </section>
       </div>}
     </div>

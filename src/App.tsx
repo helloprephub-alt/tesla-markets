@@ -2,29 +2,47 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { supabase } from './lib/supabase';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
-const lazyWithChunkRecovery = <T extends ComponentType<any>,>(loader: () => Promise<{ default: T }>) => lazy<T>(async () => {
+const lazyWithChunkRecovery = <T extends ComponentType<any>,>(moduleKey: string, loader: () => Promise<{ default: T }>) => lazy<T>(async () => {
+  const recoveryKey = `tm-chunk-recovery-attempt:${moduleKey}`;
   try {
     const module = await loader();
-    try { sessionStorage.removeItem('tm-chunk-recovery-attempt'); } catch {}
+    try { sessionStorage.removeItem(recoveryKey); } catch {}
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.get('tm_chunk_retry') === moduleKey) {
+        currentUrl.searchParams.delete('tm_chunk_retry');
+        window.history.replaceState(window.history.state, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      }
+    } catch {}
     return module;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const isChunkLoadFailure = /dynamically imported module|loading chunk|importing a module script failed|failed to fetch/i.test(message);
+    const isChunkLoadFailure = /chunk(?:load|error|failed)|failed to (?:fetch|load)|dynamically imported module|importing a module script failed|error loading dynamically imported module|networkerror|load failed/i.test(message);
     let alreadyRetried = false;
-    try { alreadyRetried = sessionStorage.getItem('tm-chunk-recovery-attempt') === '1'; } catch {}
+    try { alreadyRetried = sessionStorage.getItem(recoveryKey) === '1'; } catch {}
+    try {
+      const currentUrl = new URL(window.location.href);
+      alreadyRetried = alreadyRetried || currentUrl.searchParams.get('tm_chunk_retry') === moduleKey;
+    } catch {}
     if (isChunkLoadFailure && !alreadyRetried) {
-      try { sessionStorage.setItem('tm-chunk-recovery-attempt', '1'); } catch {}
-      window.location.reload();
+      try { sessionStorage.setItem(recoveryKey, '1'); } catch {}
+      try {
+        const retryUrl = new URL(window.location.href);
+        retryUrl.searchParams.set('tm_chunk_retry', moduleKey);
+        window.location.replace(retryUrl.toString());
+      } catch {
+        window.location.reload();
+      }
       return new Promise<never>(() => {});
     }
     throw error;
   }
 });
-const ChatWorkspace = lazyWithChunkRecovery(() => import('./ChatWorkspace').then(module => ({ default: module.ChatWorkspace })));
-const ThemeToggle = lazyWithChunkRecovery(() => import('./ChatWorkspace').then(module => ({ default: module.ThemeToggle })));
-const AdminConsole = lazyWithChunkRecovery(() => import('./AdminConsole').then(module => ({ default: module.AdminConsole })));
-const VehicleExperience = lazyWithChunkRecovery(() => import('./VehicleExperience').then(module => ({ default: module.VehicleExperience })));
-const Marketplace = lazyWithChunkRecovery(() => import('./Marketplace').then(module => ({ default: module.Marketplace })));
+const ChatWorkspace = lazyWithChunkRecovery('chat-workspace', () => import('./ChatWorkspace').then(module => ({ default: module.ChatWorkspace })));
+const ThemeToggle = lazyWithChunkRecovery('theme-toggle', () => import('./ChatWorkspace').then(module => ({ default: module.ThemeToggle })));
+const AdminConsole = lazyWithChunkRecovery('admin-console', () => import('./AdminConsole').then(module => ({ default: module.AdminConsole })));
+const VehicleExperience = lazyWithChunkRecovery('vehicle-experience', () => import('./VehicleExperience').then(module => ({ default: module.VehicleExperience })));
+const Marketplace = lazyWithChunkRecovery('marketplace', () => import('./Marketplace').then(module => ({ default: module.Marketplace })));
 import { getDiscountedPrice, storeProducts } from './marketplace-catalog';
 import { productAssetUrl } from './product-assets.generated';
 import {
