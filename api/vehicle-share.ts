@@ -1,5 +1,6 @@
 import { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
 import { buildVehicleStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
+import { createClient } from '@supabase/supabase-js';
 
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
@@ -18,7 +19,7 @@ const getSite = (req: Request) => {
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
 
-export default function handler(req: Request, res: Response): void {
+export default async function handler(req: Request, res: Response): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD'); res.status(405).send('Method not allowed'); return;
   }
@@ -55,9 +56,39 @@ export default function handler(req: Request, res: Response): void {
     ? imagePath
     : site + (imagePath.startsWith('/') ? imagePath : '/' + imagePath);
   const schemaType = ['model-3', 'model-y', 'roadster'].includes(vehicle.id) ? 'Car' as const : 'Vehicle' as const;
+  let commerce: Record<string, any> = {};
+  let reviewSummary: any = null;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  if (supabaseUrl && supabaseAnonKey) {
+    try {
+      const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const [commerceResult, summaryResult, reviewResult] = await Promise.all([
+        db.from('product_commerce_metadata')
+        .select('availability,shipping_rate,shipping_currency,shipping_country,handling_min_days,handling_max_days,transit_min_days,transit_max_days,return_policy_category,merchant_return_days,return_method,return_fees,return_country')
+        .eq('product_id', vehicle.id).maybeSingle(),
+        db.from('product_review_summaries').select('review_count,rating_value').eq('product_id',vehicle.id).maybeSingle(),
+        db.from('customer_reviews').select('customer_name,review_date,review_text,rating').eq('product_id',vehicle.id).eq('status','published').order('review_date',{ascending:false}).limit(1).maybeSingle()
+      ]);
+      if (commerceResult.error || summaryResult.error || reviewResult.error) console.warn('[vehicle-share] Optional SEO metadata unavailable.');
+      const data=commerceResult.data;
+      commerce = {
+        availability:data?.availability,shippingRate:data?.shipping_rate,shippingCurrency:data?.shipping_currency,
+        shippingCountry:data?.shipping_country,handlingMinDays:data?.handling_min_days,handlingMaxDays:data?.handling_max_days,
+        transitMinDays:data?.transit_min_days,transitMaxDays:data?.transit_max_days,
+        returnPolicyCategory:data?.return_policy_category,merchantReturnDays:data?.merchant_return_days,
+        returnMethod:data?.return_method,returnFees:data?.return_fees,returnCountry:data?.return_country
+      };
+      reviewSummary = summaryResult.data ? { reviewCount:Number(summaryResult.data.review_count||0), ratingValue:Number(summaryResult.data.rating_value||0), latestReview:reviewResult.data?{author:reviewResult.data.customer_name,datePublished:reviewResult.data.review_date,reviewBody:reviewResult.data.review_text,ratingValue:Number(reviewResult.data.rating)}:null } : null;
+    } catch (error) { console.warn('[vehicle-share] Optional commerce metadata could not be loaded:', error instanceof Error ? error.message : 'unknown error'); }
+  }
   const jsonLd = serializeJsonLd(buildVehicleStructuredData({
     name: displayName, category: vehicle.subtitle, description, image, schemaType, offers: pricedVariants
-  }, canonical));
+  }, canonical, commerce, reviewSummary));
+
+  const reviewHtml = reviewSummary?.reviewCount > 0
+    ? '<section><h2>Customer reviews</h2><p><strong>' + Number(reviewSummary.ratingValue).toFixed(2) + ' out of 5</strong> from ' + Number(reviewSummary.reviewCount).toLocaleString('en-US') + ' published reviews</p>' + (reviewSummary.latestReview ? '<article><h3>' + escapeHtml(reviewSummary.latestReview.author) + '</h3><p>' + escapeHtml(reviewSummary.latestReview.reviewBody) + '</p><p>' + Number(reviewSummary.latestReview.ratingValue) + ' out of 5 · ' + escapeHtml(reviewSummary.latestReview.datePublished) + '</p></article>' : '') + '</section>'
+    : '';
 
   const variantRows = vehicle.variants.map(variant => {
     const price = discountedVehiclePrice(variant.price, variant.discountPercent);
@@ -68,7 +99,7 @@ export default function handler(req: Request, res: Response): void {
   const featureRows = vehicle.features.map(feature => '<li>' + escapeHtml(feature) + '</li>').join('');
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Robots-Tag', robots);
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -93,7 +124,7 @@ export default function handler(req: Request, res: Response): void {
     '<dt>Performance</dt><dd>' + escapeHtml(vehicle.performance) + '</dd>' +
     '<dt>Drivetrain</dt><dd>' + escapeHtml(vehicle.drivetrain) + '</dd>' +
     '</dl></section>' +
-    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' +
+    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' + reviewHtml +
     '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" fetchpriority="high" loading="eager" decoding="async" style="max-width:100%;height:auto"></figure>' +
     '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main></body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);

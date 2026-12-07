@@ -7,6 +7,7 @@ import {
 import { getDiscountedPrice, storeProducts, type StoreDepartment, type StoreProduct } from './marketplace-catalog';
 import { productAssetUrl } from './product-assets.generated';
 import { supabase } from './lib/supabase';
+import { CustomerReviews } from './CustomerReviews';
 
 type Props = { onOrders: () => void; onRequireAuth: () => void; onEnquire: (context: string) => void };
 type Department = StoreDepartment | 'All products';
@@ -871,6 +872,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
 
               </div>
             </div>
+            <div className="tm-store-detail-reviews"><CustomerReviews productId={selected.id} productName={selected.name} /></div>
           </section>
         </div>
       )}
