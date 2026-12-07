@@ -1,3 +1,4 @@
+import './AdminCommerceMetadata.css';
 import { useEffect, useMemo, useState } from 'react';
 import { Save, RefreshCw, PackageCheck } from 'lucide-react';
 import { supabase } from './lib/supabase';
