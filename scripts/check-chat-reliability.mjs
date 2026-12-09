@@ -152,6 +152,10 @@ assert.match(admin, /paymentPreference:value\('Payment preference'\)/, "Admin mu
 assert.match(admin, /Open chat/, "Each investment enquiry must link directly to its customer conversation.");
 assert.match(chat, /new URLSearchParams\(window.location.search\)\.get\('conversation'\)/, "The inbox must open a conversation linked from the investment enquiry table.");
 assert.match(chat, /message_type:'investment_progress'/, "Management must be able to send structured investment progress cards.");
+assert.match(investmentJourney, /sessionStorage\\.setItem\\(INVESTMENT_DRAFT_KEY/, "Investment enquiry progress must survive a page refresh.");
+assert.match(investmentJourney, /sessionStorage\\.removeItem\\(INVESTMENT_DRAFT_KEY\\)/, "A submitted investment enquiry must clear its saved draft.");
+assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':'pending'/, "The final broker-confirmed step must close the conversation and earlier progress must remain pending.");
+assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
 assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
 assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
 assert.match(chat, /referred_for_verification/, "The broker follow-up stage must be persisted in the investment enquiry.");
