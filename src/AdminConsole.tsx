@@ -663,7 +663,16 @@ export function AdminConsole() {
     finally{setUpdatingEnquiry(null);}
   };
 
-  const openInvestmentConversation = (enquiry:InvestmentEnquiryRecord) => {\n    if(!enquiry.conversationId){setError('No investment conversation is linked to this enquiry yet.');return;}\n    const target=new URL(window.location.href);\n    target.searchParams.set('page','admin');\n    target.searchParams.set('conversation',enquiry.conversationId);\n    window.history.replaceState(window.history.state,'',target.toString());\n    setSection('messages');\n  };\n\n  const updateInvestmentEnquiryStatus = async (enquiryId:string,status:string) => {
+  const openInvestmentConversation = (enquiry:InvestmentEnquiryRecord) => {
+    if(!enquiry.conversationId){setError('No investment conversation is linked to this enquiry yet.');return;}
+    const target=new URL(window.location.href);
+    target.searchParams.set('page','admin');
+    target.searchParams.set('conversation',enquiry.conversationId);
+    window.history.replaceState(window.history.state,'',target.toString());
+    setSection('messages');
+  };
+
+  const updateInvestmentEnquiryStatus = async (enquiryId:string,status:string) => {
     const allowed=['new','under_review','awaiting_response','follow_up_required','referred_for_verification','closed'];
     if(!allowed.includes(status))return;
     setUpdatingEnquiry('investment:'+enquiryId);
