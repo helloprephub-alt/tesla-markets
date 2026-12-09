@@ -153,7 +153,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $owner_set$
 begin
   if not public.is_site_owner() then
     raise exception 'Only the site owner can manage administrator roles';
@@ -183,7 +183,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $owner_revoke$
 begin
   if not public.is_site_owner() then
     raise exception 'Only the site owner can manage administrator roles';
