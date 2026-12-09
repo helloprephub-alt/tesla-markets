@@ -1035,7 +1035,6 @@ export function AdminConsole() {
         ? ['overview','visitors','analytics']
         : ['overview','messages','customers','operations','vehicleEnquiries','investment'];
   const visibleNav = nav.filter(item=>allowedSections===null||allowedSections.includes(item.id));
-;
 
   return (
     <div className={`admin-console admin-console-standalone admin-console-premium admin-theme-${adminTheme==='auto'?systemTheme:adminTheme} ${desktopView?'admin-desktop-view':''}`}>
