@@ -154,10 +154,10 @@ assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations 
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
-assert.match(chat, /tm-investment-gate/, "The initial TSLA enquiry must use its dedicated premium wizard.");
-assert.match(chat, /How much are you considering investing\?/, "The first investment enquiry step must ask for an indicative amount.");
-assert.match(chat, /STEP 1 OF 2/, "The investment enquiry must show progress through its steps.");
-assert.match(chat, /Indicative amount the customer is considering/, "The indicative amount must be attached to the management-facing opening enquiry.");
+assert.match(chat, /tm-investment-intake-screen/, "The initial TSLA enquiry must use its dedicated premium conversational intake.");
+assert.match(chat, /tm-investment-input-card/, "Investment contact capture must be presented as an embedded card.");
+assert.match(chat, /CONTACT DETAILS/, "The investment intake must clearly label the contact-information step.");
+assert.doesNotMatch(chat, /How much are you considering investing\?|Indicative amount the customer is considering|investmentAmount/, "The investment information flow must not solicit or store proposed investment amounts.");
 assert.match(chat, /onInvestmentContinue/, "The management TSLA card must expose a working next-step action.");
 assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy investment cards must not keep rendering old static detail lists.");
 assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investment cards must not render old static sections.");
