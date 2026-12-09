@@ -1,13 +1,10 @@
 /* Premium TSLA enquiry experience — scoped to the investment journey. */
-.tm-investment-intake-screen{
-  --tm-ink:#111820;--tm-ink-soft:#1d2933;--tm-gold:#c9a96e;--tm-gold-light:#ead7ad;
-  --tm-paper:#f4f1e9;--tm-muted:#66717a;--tm-line:rgba(17,24,32,.12);
-  min-height:100svh;padding:0 22px 44px;color:var(--tm-ink);
-  background:radial-gradient(ellipse at 82% 7%,rgba(201,169,110,.17),transparent 29%),
-    radial-gradient(ellipse at 8% 56%,rgba(109,145,141,.11),transparent 32%),
-    linear-gradient(145deg,#f7f5ef 0%,#eceeea 48%,#f5f2ea 100%);
-  font-family:'DM Sans',sans-serif;position:relative;isolation:isolate;overflow:hidden;
-}
+.tm-investment-inline{width:100%;max-width:100%;min-width:0;color:#111820;font-family:'DM Sans',sans-serif}
+.tm-investment-inline-host{width:min(100%,560px)!important;max-width:100%!important;padding:10px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.tm-investment-inline .tm-investment-conversation{padding:0 14px 14px;border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(25,35,42,.10);backdrop-filter:none;animation:tmInvestmentRise .45s ease both}
+.tm-investment-inline .tm-investment-input-card{padding:16px;border-radius:14px}
+.tm-investment-inline .tm-investment-input-card h2{font-size:19px}
+.tm-investment-inline .tm-investment-chat-log{padding:14px 0 12px}
 .tm-investment-intake-screen:before,.tm-investment-intake-screen:after{
   content:"";position:absolute;pointer-events:none;z-index:-1;border:1px solid rgba(183,149,91,.18);
   border-radius:50%;width:460px;height:460px;right:-210px;top:150px;animation:tmInvestmentOrbit 28s linear infinite;
