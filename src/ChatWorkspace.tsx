@@ -1174,7 +1174,7 @@ export function AdminInbox() {
     <button type="button" onClick={()=>void sendManualInvestmentPaymentCard()} disabled={busy||!selected}>Send BTC payment information</button>
     <label>Broker-supplied BTC wallet address<input value={manualInvestmentWalletAddress} onChange={e=>setManualInvestmentWalletAddress(e.target.value)} placeholder="Paste the broker-approved BTC address" autoComplete="off" spellCheck={false}/></label>
     <button type="button" onClick={()=>void sendManualInvestmentWalletCard()} disabled={busy||!manualInvestmentWalletAddress.trim()}>{busy?'Sending…':'Send broker BTC address'}</button>
-    <button type="button" className="tm-admin-verify-action" onClick={()=>void sendManualInvestmentVerificationCard()} disabled={busy}>Verify BTC payment & send final thank-you</button>
+    <button type="button" className="tm-admin-verify-action" onClick={()=>void sendManualInvestmentVerificationCard()} disabled={busy}>Verify BTC payment</button>
     <small className="tm-admin-workspace-note">Verification is available only after the customer reports payment and management independently confirms it with the broker.</small>
   </div>
   <div className="tm-admin-workspace-group">
