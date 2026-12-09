@@ -89,5 +89,19 @@ assert.ok(investmentJourney.includes('id="tm-investment-amount"'),
 assert.equal(responder.includes("investmentAmount"), false, "The AI responder must not add a separate payment-amount collection workflow.");
 assert.ok(investmentJourney.includes("tm-investment-input-card"),
   "Investment enquiry steps must use embedded structured cards.");
+assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount')"),
+  "The Admin Console must surface the exact investment amount the customer submitted.");
+assert.ok(adminUi.includes("customerCountry:value('Customer country')"),
+  "The Admin Console must surface the country submitted with the investment enquiry.");
+assert.ok(adminUi.includes("paymentPreference:value('Payment preference')"),
+  "The Admin Console must surface the customer's recorded payment preference.");
+assert.ok(adminUi.includes("Open chat"),
+  "Investment enquiry records must provide a direct link to the customer's support conversation.");
+assert.ok(chat.includes("message_type:'investment_progress'"),
+  "Management must be able to send customer-visible investment progress cards.");
+assert.ok(chat.includes("Confirm that the broker has directly verified completion"),
+  "The final thank-you action must require management to confirm direct broker verification.");
+assert.ok(responder.includes('.update({ status: "under_review", updated_at: new Date().toISOString() })'),
+  "Subsequent investment messages must not overwrite the customer's original submitted enquiry details.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
