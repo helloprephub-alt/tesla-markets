@@ -291,3 +291,197 @@ create index if not exists site_visits_created_at_idx on public.site_visits (cre
 create index if not exists site_visits_country_created_at_idx on public.site_visits (country_code, created_at desc);
 create index if not exists site_presence_last_seen_idx on public.site_presence (last_seen_at desc);
 create index if not exists admin_login_events_created_at_idx on public.admin_login_events (created_at desc);
+
+-- Replace legacy broad is_admin policies with explicit permission checks.
+-- Customer-owned policies and public catalogue/content policies are preserved.
+
+drop policy if exists "Admins insert audit logs" on public.admin_audit_logs;
+drop policy if exists "Admins read audit logs" on public.admin_audit_logs;
+create policy "Admins with security permission read audit logs" on public.admin_audit_logs
+  for select to authenticated using (public.has_admin_permission('security.view'));
+create policy "Admins with security permission insert audit logs" on public.admin_audit_logs
+  for insert to authenticated with check (actor_id = (select auth.uid()) and public.has_admin_permission('security.view'));
+
+drop policy if exists "Admins manage notifications" on public.admin_notifications;
+create policy "Admins with notification permission read notifications" on public.admin_notifications
+  for select to authenticated using (public.has_admin_permission('notifications.view'));
+create policy "Admins with notification permission manage notifications" on public.admin_notifications
+  for all to authenticated using (public.has_admin_permission('notifications.manage'))
+  with check (public.has_admin_permission('notifications.manage'));
+
+drop policy if exists "Admins manage their own push subscriptions" on public.admin_push_subscriptions;
+create policy "Admins manage own push subscriptions" on public.admin_push_subscriptions
+  for all to authenticated using (user_id = (select auth.uid()) and public.has_admin_permission('notifications.view'))
+  with check (user_id = (select auth.uid()) and public.has_admin_permission('notifications.view'));
+
+drop policy if exists "Admins manage admin tasks" on public.admin_tasks;
+create policy "Admins with task permission read tasks" on public.admin_tasks
+  for select to authenticated using (public.has_admin_permission('tasks.view'));
+create policy "Admins with task permission manage tasks" on public.admin_tasks
+  for all to authenticated using (public.has_admin_permission('tasks.manage'))
+  with check (public.has_admin_permission('tasks.manage'));
+
+drop policy if exists "Admins manage business orders" on public.business_orders;
+create policy "Admins with order permission read business orders" on public.business_orders
+  for select to authenticated using (public.has_admin_permission('orders.view'));
+create policy "Admins with order permission manage business orders" on public.business_orders
+  for all to authenticated using (public.has_admin_permission('orders.manage'))
+  with check (public.has_admin_permission('orders.manage'));
+
+drop policy if exists "Admins manage business payments" on public.business_payments;
+create policy "Admins with order permission read business payments" on public.business_payments
+  for select to authenticated using (public.has_admin_permission('orders.view'));
+create policy "Admins with order permission manage business payments" on public.business_payments
+  for all to authenticated using (public.has_admin_permission('orders.manage'))
+  with check (public.has_admin_permission('orders.manage'));
+
+drop policy if exists "Admins manage customer notes" on public.customer_admin_notes;
+create policy "Admins with customer permission read notes" on public.customer_admin_notes
+  for select to authenticated using (public.has_admin_permission('customers.view'));
+create policy "Admins with customer permission manage notes" on public.customer_admin_notes
+  for all to authenticated using (public.has_admin_permission('customers.manage'))
+  with check (public.has_admin_permission('customers.manage'));
+
+drop policy if exists "Admins can read customer profiles" on public.customer_profiles;
+create policy "Admins with customer permission read profiles" on public.customer_profiles
+  for select to authenticated using (public.has_admin_permission('customers.view'));
+
+drop policy if exists "Admins delete customer reviews" on public.customer_reviews;
+drop policy if exists "Admins update customer reviews" on public.customer_reviews;
+drop policy if exists "Customers and admins can submit reviews" on public.customer_reviews;
+drop policy if exists "Review readers can see published and admin-visible reviews" on public.customer_reviews;
+create policy "Public and permitted admins read reviews" on public.customer_reviews
+  for select to anon, authenticated
+  using (status = 'published' or public.has_admin_permission('reviews.view'));
+create policy "Customers submit own reviews" on public.customer_reviews
+  for insert to authenticated with check (
+    customer_id = (select auth.uid()) and status = 'pending' and verified_purchase = false
+    and source = 'website'
+    and length(trim(customer_name)) between 1 and 120
+    and length(trim(review_text)) between 10 and 3000
+  );
+create policy "Admins import reviews" on public.customer_reviews
+  for insert to authenticated with check (
+    public.has_admin_permission('reviews.manage')
+    and source in ('physical_record','admin_import')
+    and (verified_purchase = false or order_reference is not null)
+  );
+create policy "Admins with review permission update reviews" on public.customer_reviews
+  for update to authenticated using (public.has_admin_permission('reviews.manage'))
+  with check (public.has_admin_permission('reviews.manage'));
+create policy "Admins with review permission delete reviews" on public.customer_reviews
+  for delete to authenticated using (public.has_admin_permission('reviews.manage'));
+
+drop policy if exists "Admins read email event logs" on public.email_notification_events;
+create policy "Admins with notification permission read email events" on public.email_notification_events
+  for select to authenticated using (public.has_admin_permission('notifications.view'));
+drop policy if exists "Admins read email outbox" on public.email_notification_outbox;
+create policy "Admins with notification permission read email outbox" on public.email_notification_outbox
+  for select to authenticated using (public.has_admin_permission('notifications.view'));
+
+drop policy if exists "Admins manage investment enquiries" on public.investment_enquiries;
+create policy "Admins with enquiry permission read investment enquiries" on public.investment_enquiries
+  for select to authenticated using (public.has_admin_permission('enquiries.view'));
+create policy "Admins with enquiry permission manage investment enquiries" on public.investment_enquiries
+  for update to authenticated using (public.has_admin_permission('enquiries.manage'))
+  with check (public.has_admin_permission('enquiries.manage'));
+create policy "Admins with enquiry permission delete investment enquiries" on public.investment_enquiries
+  for delete to authenticated using (public.has_admin_permission('enquiries.manage'));
+
+drop policy if exists "Admins delete product commerce metadata" on public.product_commerce_metadata;
+drop policy if exists "Admins insert product commerce metadata" on public.product_commerce_metadata;
+drop policy if exists "Admins update product commerce metadata" on public.product_commerce_metadata;
+create policy "Admins manage product commerce metadata" on public.product_commerce_metadata
+  for all to authenticated using (public.has_admin_permission('content.manage'))
+  with check (public.has_admin_permission('content.manage'));
+
+drop policy if exists "Admins read clicks" on public.site_clicks;
+create policy "Admins with analytics permission read clicks" on public.site_clicks
+  for select to authenticated using (public.has_admin_permission('analytics.view'));
+
+drop policy if exists "Admins read visitor presence" on public.site_presence;
+create policy "Admins with visitor permission read presence" on public.site_presence
+  for select to authenticated using (public.has_admin_permission('visitors.view'));
+
+drop policy if exists "Site settings: admin manage" on public.site_settings;
+create policy "Admins with settings permission read all settings" on public.site_settings
+  for select to authenticated using (public.has_admin_permission('settings.view') or public.has_admin_permission('content.manage'));
+create policy "Admins with content permission manage settings" on public.site_settings
+  for all to authenticated using (public.has_admin_permission('content.manage'))
+  with check (public.has_admin_permission('content.manage'));
+
+drop policy if exists "Admins read page visits" on public.site_visits;
+create policy "Admins with analytics permission read page visits" on public.site_visits
+  for select to authenticated using (public.has_admin_permission('analytics.view'));
+
+drop policy if exists "Tesla admins read shop orders" on public.store_orders;
+drop policy if exists "Tesla admins update shop orders" on public.store_orders;
+create policy "Admins with order permission read shop orders" on public.store_orders
+  for select to authenticated using (public.has_admin_permission('orders.view'));
+create policy "Admins with order permission update shop orders" on public.store_orders
+  for update to authenticated using (public.has_admin_permission('orders.manage'))
+  with check (public.has_admin_permission('orders.manage'));
+
+drop policy if exists "Tesla admins read shop payment proof metadata" on public.store_payment_submissions;
+drop policy if exists "Tesla admins review shop payment proof metadata" on public.store_payment_submissions;
+create policy "Admins with order permission read payment proof metadata" on public.store_payment_submissions
+  for select to authenticated using (public.has_admin_permission('orders.view'));
+create policy "Admins with order permission review payment proofs" on public.store_payment_submissions
+  for update to authenticated using (public.has_admin_permission('orders.manage'))
+  with check (public.has_admin_permission('orders.manage'));
+
+drop policy if exists "admin update conversation" on public.support_conversations;
+drop policy if exists "conversation customer or admin read" on public.support_conversations;
+create policy "Admins with message permission read conversations" on public.support_conversations
+  for select to authenticated using (public.has_admin_permission('messages.view'));
+create policy "Admins with enquiry permission update conversations" on public.support_conversations
+  for update to authenticated using (public.has_admin_permission('enquiries.manage'))
+  with check (public.has_admin_permission('enquiries.manage'));
+create policy "Customers read own conversations" on public.support_conversations
+  for select to authenticated using (customer_id = (select auth.uid()));
+
+drop policy if exists "message sender is owner or admin" on public.support_messages;
+drop policy if exists "messages customer or admin read" on public.support_messages;
+create policy "Customers and permitted admins read messages" on public.support_messages
+  for select to authenticated using (
+    exists (select 1 from public.support_conversations c
+      where c.id = support_messages.conversation_id
+      and (c.customer_id = (select auth.uid()) or public.has_admin_permission('messages.view')))
+  );
+create policy "Customers and permitted admins send messages" on public.support_messages
+  for insert to authenticated with check (
+    sender_id = (select auth.uid())
+    and (
+      (sender_role = 'customer' and exists (
+        select 1 from public.support_conversations c
+        where c.id = support_messages.conversation_id and c.customer_id = (select auth.uid())
+      ))
+      or
+      (sender_role = 'management' and public.has_admin_permission('messages.reply') and exists (
+        select 1 from public.support_conversations c
+        where c.id = support_messages.conversation_id
+      ))
+    )
+  );
+
+drop policy if exists "Tesla admins can read translation issues" on public.translation_issues;
+create policy "Admins with translation permission read translation issues" on public.translation_issues
+  for select to authenticated using (public.has_admin_permission('translation.view'));
+
+drop policy if exists "Admins manage vehicle catalogue" on public.vehicle_catalog;
+create policy "Admins with catalogue permission read vehicle catalogue" on public.vehicle_catalog
+  for select to authenticated using (public.has_admin_permission('catalogue.view'));
+create policy "Admins with catalogue permission manage vehicle catalogue" on public.vehicle_catalog
+  for all to authenticated using (public.has_admin_permission('catalogue.manage'))
+  with check (public.has_admin_permission('catalogue.manage'));
+
+drop policy if exists "admin update enquiry" on public.vehicle_enquiries;
+drop policy if exists "enquiry owner or admin read" on public.vehicle_enquiries;
+create policy "Admins with enquiry permission read vehicle enquiries" on public.vehicle_enquiries
+  for select to authenticated using (public.has_admin_permission('enquiries.view'));
+create policy "Admins with enquiry permission update vehicle enquiries" on public.vehicle_enquiries
+  for update to authenticated using (public.has_admin_permission('enquiries.manage'))
+  with check (public.has_admin_permission('enquiries.manage'));
+create policy "Customers read own vehicle enquiries" on public.vehicle_enquiries
+  for select to authenticated using (customer_id = (select auth.uid()));
+
