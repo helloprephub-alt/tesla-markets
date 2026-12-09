@@ -223,6 +223,9 @@ assert.match(admin, /supabase\.auth\.mfa\.challenge\(\{factorId/, "Authenticator
 assert.match(admin, /supabase\.auth\.mfa\.verify\(/, "Authenticator enrollment and removal must verify a current code.");
 assert.match(admin, /admin_totp_enrolled/, "Authenticator enrollment must be recorded in the admin audit log.");
 assert.match(admin, /admin_totp_removed/, "Authenticator removal must be recorded in the admin audit log.");
+assert.match(admin, /actor_id:currentUser\.id,action:'admin_totp_enrolled'/, "Authenticator enrollment audit records must identify the authenticated administrator.");
+assert.match(admin, /actor_id:currentUser\.id,action:'admin_totp_removed'/, "Authenticator removal audit records must identify the authenticated administrator.");
+assert.match(admin, /!\/\^\\d\{6\}\$\//, "Authenticator removal must validate a six-digit numeric code.");
 assert.match(admin, /Authenticator verified/, "The security panel must confirm verified authenticator enrollment.");
 assert.doesNotMatch(admin, /No authenticator code is required/, "The security settings must not falsely claim that MFA is unavailable.");
 assert.match(chat, /responder_paused:true/, "Manual investment stage sends must activate human takeover before the customer continues.");
