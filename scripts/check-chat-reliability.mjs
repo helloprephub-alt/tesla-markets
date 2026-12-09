@@ -153,5 +153,8 @@ assert.match(responder, /Tesla Markets is independent and is not affiliated with
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.match(responder, /TSLA MARKET INFORMATION · NOT AN OFFER/, "Automatic investment cards must be informational and not presented as an offer.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
+assert.match(chat, /tm-investment-intake-note/, "The initial investment contact form must show the information-only disclosure card.");
+assert.match(responder, /Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
+assert.match(responder, /Do not send funds to a wallet supplied in this chat/, "The investment responder must warn customers against chat-provided wallet transfers.");
 assert.match(chat, /regulated brokerage/i, "The investment card must refer customers to regulated brokerages.");
 assert.match(chat, /does not accept investment deposits/i, "The investment card must not solicit deposits or payment evidence.");
