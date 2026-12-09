@@ -581,3 +581,133 @@ begin
 end;
 $function$;
 
+
+-- Record privileged management changes without copying customer PII into the audit log.
+create or replace function public.audit_admin_table_change()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_new jsonb := '{}'::jsonb;
+  v_old jsonb := '{}'::jsonb;
+  v_entity_id text;
+  v_changes jsonb := '{}'::jsonb;
+  v_key text;
+begin
+  if (select auth.uid()) is null
+     or (select auth.jwt()->>'aal') <> 'aal2'
+     or not exists (
+       select 1 from public.admin_user_roles r
+       join public.customer_profiles p on p.id = r.user_id
+       where r.user_id = (select auth.uid()) and p.is_admin = true
+     ) then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+
+  if tg_op <> 'DELETE' then v_new := to_jsonb(new); end if;
+  if tg_op <> 'INSERT' then v_old := to_jsonb(old); end if;
+  v_entity_id := coalesce(
+    v_new->>'id', v_old->>'id',
+    v_new->>'key', v_old->>'key',
+    v_new->>'order_reference', v_old->>'order_reference',
+    v_new->>'visitor_id', v_old->>'visitor_id'
+  );
+
+  foreach v_key in array array['status','is_read','is_published','availability','crm_stage','responder_paused','role','permissions','assigned_to','tracking_number','tracking_url'] loop
+    if v_old ? v_key or v_new ? v_key then
+      if v_old->v_key is distinct from v_new->v_key then
+        v_changes := v_changes || jsonb_build_object(v_key, jsonb_build_object('from',v_old->v_key,'to',v_new->v_key));
+      end if;
+    end if;
+  end loop;
+
+  insert into public.admin_audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (
+    (select auth.uid()),
+    lower(tg_op) || '_' || tg_table_name,
+    tg_table_name,
+    v_entity_id,
+    jsonb_build_object('operation',tg_op,'table',tg_table_name,'changes',v_changes)
+  );
+
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end;
+$$;
+
+drop trigger if exists trg_audit_admin_admin_notifications on public.admin_notifications;
+create trigger trg_audit_admin_admin_notifications
+  after insert or update or delete on public.admin_notifications
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_admin_tasks on public.admin_tasks;
+create trigger trg_audit_admin_admin_tasks
+  after insert or update or delete on public.admin_tasks
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_admin_push_subscriptions on public.admin_push_subscriptions;
+create trigger trg_audit_admin_admin_push_subscriptions
+  after insert or update or delete on public.admin_push_subscriptions
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_business_orders on public.business_orders;
+create trigger trg_audit_admin_business_orders
+  after insert or update or delete on public.business_orders
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_business_payments on public.business_payments;
+create trigger trg_audit_admin_business_payments
+  after insert or update or delete on public.business_payments
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_customer_admin_notes on public.customer_admin_notes;
+create trigger trg_audit_admin_customer_admin_notes
+  after insert or update or delete on public.customer_admin_notes
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_customer_reviews on public.customer_reviews;
+create trigger trg_audit_admin_customer_reviews
+  after insert or update or delete on public.customer_reviews
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_investment_enquiries on public.investment_enquiries;
+create trigger trg_audit_admin_investment_enquiries
+  after insert or update or delete on public.investment_enquiries
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_product_commerce_metadata on public.product_commerce_metadata;
+create trigger trg_audit_admin_product_commerce_metadata
+  after insert or update or delete on public.product_commerce_metadata
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_site_settings on public.site_settings;
+create trigger trg_audit_admin_site_settings
+  after insert or update or delete on public.site_settings
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_store_orders on public.store_orders;
+create trigger trg_audit_admin_store_orders
+  after insert or update or delete on public.store_orders
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_store_payment_submissions on public.store_payment_submissions;
+create trigger trg_audit_admin_store_payment_submissions
+  after insert or update or delete on public.store_payment_submissions
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_support_conversations on public.support_conversations;
+create trigger trg_audit_admin_support_conversations
+  after insert or update or delete on public.support_conversations
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_vehicle_catalog on public.vehicle_catalog;
+create trigger trg_audit_admin_vehicle_catalog
+  after insert or update or delete on public.vehicle_catalog
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_vehicle_enquiries on public.vehicle_enquiries;
+create trigger trg_audit_admin_vehicle_enquiries
+  after insert or update or delete on public.vehicle_enquiries
+  for each row execute function public.audit_admin_table_change();
+
