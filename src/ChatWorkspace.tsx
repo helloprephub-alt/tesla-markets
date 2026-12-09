@@ -180,14 +180,13 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
         {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('payment_sent',{})}>I have sent payment <ArrowRight size={17}/></button>}
       </>}
       {journeyStep==='payment_reported'&&<>
-        <div className="tm-rich-card-heading"><h3>Payment reported</h3><p>Your payment notification has been received. Upload your transfer receipt below so management can match it against the broker's records.</p></div>
-        <div className="tm-btc-waiting"><BadgeCheck size={28}/><b>Awaiting payment verification</b><small>Submitting a receipt does not automatically verify a transfer.</small></div>
-        {onInvestmentStep&&<label className="tm-btc-upload-button"><Upload size={16}/> Upload payment receipt<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)onInvestmentStep('payment_receipt',{file});event.currentTarget.value='';}}/></label>}
+        <div className="tm-rich-card-heading"><h3>Payment notification received</h3><p>Thank you for letting us know. Management is now checking the payment status with the authorized broker. No receipt upload is required.</p></div>
+        <div className="tm-btc-waiting"><span className="tm-btc-spinner"/><b>Awaiting payment verification</b><small>Keep this conversation open. We will send an update here when verification is complete.</small></div>
       </>}
       {journeyStep==='payment_verified'&&<>
-        <div className="tm-rich-card-heading"><h3>Payment verification completed</h3><p>Management has confirmed the payment with the authorized broker.</p></div>
-        <div className="tm-investment-next-step"><span>PAYMENT STATUS</span><b>Verified by management</b></div>
-        <p className="tm-rich-card-note">Your broker remains the source of official account, share-allocation and transaction records.</p>
+        <div className="tm-rich-card-heading"><h3>Thank you for investing with Tesla Markets</h3><p>Your payment has been verified with the authorized broker. Thank you for choosing Tesla Markets.</p></div>
+        <div className="tm-investment-next-step"><span>PAYMENT STATUS</span><b>Successfully verified by management</b></div>
+        <p className="tm-rich-card-note">Your broker remains the source of official account and investment records.</p>
       </>}
     </article>;
   }
@@ -416,16 +415,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       }else if(action==='payment_sent'){
         const amount=Number(latestStage.structured_data?.amount||0);
         await insertStage({journey_step:'payment_reported',title:'Payment reported',amount,currency:'USD',payment_method:'BTC',verification_status:'awaiting_management'});
-      }else if(action==='payment_receipt'){
-        const file=payload?.file as File|undefined;
-        if(!file)throw new Error('Choose a receipt image to upload.');
-        const attachmentPath=await uploadAttachment(file,viewerId,threadId);
-        const amount=Number(latestStage.structured_data?.amount||0);
-        const {error:receiptError}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'Bitcoin payment receipt uploaded for management verification.',attachment_path:attachmentPath,attachment_name:file.name,attachment_mime:file.type,message_type:'text',structured_data:null});
-        if(receiptError)throw receiptError;
-        await insertStage({journey_step:'payment_reported',title:'Receipt submitted',amount,currency:'USD',payment_method:'BTC',verification_status:'awaiting_management',receipt_uploaded:true});
-      }else if(action==='submit'){
-        const amount=Number(payload?.amount),name=String(payload?.customer_name||'').trim(),email=String(payload?.customer_email||'').trim(),phone=String(payload?.customer_phone||'').trim(),country=String(payload?.customer_country||'').trim();
+ng(payload?.customer_country||'').trim();
         if(!Number.isFinite(amount)||amount<=0||!name||!/^\S+@\S+\.\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
         const {data:existing,error:existingError}=await supabase.from('investment_enquiries').select('id').eq('conversation_id',threadId).eq('customer_id',viewerId).maybeSingle();
         if(existingError)throw existingError;
