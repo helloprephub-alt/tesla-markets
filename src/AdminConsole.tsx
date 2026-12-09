@@ -57,6 +57,7 @@ type AdminNotice = {id:string;title:string;body:string;type:string;is_read:boole
 type AuditEntry = {id:number;action:string;entity_type:string;entity_id:string|null;details:any;created_at:string};
 type CustomerProfileRecord = {id:string;display_name:string;email:string;phone:string;crm_stage:string;created_at:string;is_admin:boolean};
 type AdminRoleRecord = {user_id:string;role:'owner'|'admin'|'analyst'|'support';permissions:string[];created_at:string};
+type AdminLoginEvent = {id:string;email:string|null;event_type:string;user_agent:string|null;device_type:string|null;browser_name:string|null;os_name:string|null;created_at:string};
 type VehicleEnquiryRecord = {id:string;customer_id:string;vehicle_model:string;configuration:any;customer_note:string;status:string;created_at:string;customerName:string;customerEmail:string;customerPhone:string};
 type InvestmentEnquiryRecord = {id:string;customer_id:string;opportunity:string;category:string;customer_question:string;status:string;created_at:string;customerName:string;customerEmail:string};
 type VehicleCatalogRecord = {id:string;name:string;model:string;slug:string;price_usd:string;availability:string;is_published:boolean;verification_status:string;source_type:string|null;source_url:string|null;last_verified_at:string|null;images:string[]};
@@ -112,6 +113,8 @@ export function AdminConsole() {
   const [adminRoles,setAdminRoles]=useState<AdminRoleRecord[]>([]);
   const [teamRoleDrafts,setTeamRoleDrafts]=useState<Record<string,string>>({});
   const [savingTeamRole,setSavingTeamRole]=useState<string|null>(null);
+  const [adminLoginEvents,setAdminLoginEvents]=useState<AdminLoginEvent[]>([]);
+  const [isOwner,setIsOwner]=useState(false);
   const [vehicleEnquiries,setVehicleEnquiries]=useState<VehicleEnquiryRecord[]>([]);
   const [investmentEnquiries,setInvestmentEnquiries]=useState<InvestmentEnquiryRecord[]>([]);
   const [vehicleCatalog,setVehicleCatalog]=useState<VehicleCatalogRecord[]>([]);
@@ -488,10 +491,35 @@ export function AdminConsole() {
     const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
       if(!session?.user){window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not check administrator setup.'));},0);return;}
-      if(_event==='SIGNED_IN')window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));},0);
+      if(_event==='SIGNED_IN')window.setTimeout(()=>{
+        if(!active)return;
+        void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));
+        void supabase.from('admin_login_events').insert({user_id:session.user.id,email:session.user.email||null,event_type:'login',user_agent:navigator.userAgent}).then(()=>undefined);
+      },0);
     });
     return()=>{active=false;listener.subscription.unsubscribe();};
   }, []);
+
+  useEffect(()=>{
+    if(section!=='security'||!user)return;
+    let active=true;
+    const loadSecurity=async()=>{
+      const {data:{user:authUser}}=await supabase.auth.getUser();
+      if(!authUser)return;
+      const {data:role,error:roleError}=await supabase.from('admin_user_roles').select('role').eq('user_id',authUser.id).maybeSingle();
+      if(!active)return;
+      if(roleError){setIsOwner(false);setAdminLoginEvents([]);return;}
+      const owner=role?.role==='owner';
+      setIsOwner(owner);
+      if(!owner){setAdminLoginEvents([]);return;}
+      const {data:events,error:eventError}=await supabase.from('admin_login_events').select('id,email,event_type,user_agent,device_type,browser_name,os_name,created_at').order('created_at',{ascending:false}).limit(100);
+      if(!active)return;
+      if(eventError){setError(eventError.message);return;}
+      setAdminLoginEvents((events||[]) as AdminLoginEvent[]);
+    };
+    void loadSecurity();
+    return()=>{active=false;};
+  },[section,user?.email]);
 
   useEffect(() => {
     if (!user) return;
@@ -1167,7 +1195,7 @@ export function AdminConsole() {
           {section === 'analytics' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">OPERATIONAL REPORTING</div><h2>Activity analytics</h2><p>Recorded operational activity only. Visitor figures are page views, not unique people.</p></div></div><div className="tm-kpi-grid"><article className="tm-kpi-card"><div><small>Registered customers</small><strong>{registeredCustomerCount??'—'}</strong></div></article><article className="tm-kpi-card"><div><small>Recorded page views</small><strong>{overview?.visits??'—'}</strong></div></article><article className="tm-kpi-card"><div><small>Customer conversations</small><strong>{overview?.conversations??'—'}</strong></div></article><article className="tm-kpi-card"><div><small>Messages recorded</small><strong>{overview?.messages??'—'}</strong></div></article></div><div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Date</th><th>Page</th><th>Recorded views</th></tr></thead><tbody>{activityBuckets.map(day=><tr key={day.label}><td>{day.label}</td><td>Website pages</td><td>{day.count}</td></tr>)}</tbody></table></div></section>}
           {section === 'announcements' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">WEBSITE CONTENT</div><h2>Content & announcements</h2><p>Use Website Manager for currently supported public copy. Announcement publishing needs a connected content schema before it can be safely enabled.</p></div></div><button className="btn btn-dark" onClick={()=>setSection('content')}>Open Website Manager</button></section>}
           {section === 'profile' && <section className="admin-console-panel admin-profile-settings"><div className="eyebrow dark">ADMIN PROFILE</div><h2>Management profile</h2><p>Update the profile image displayed in customer communications.</p><div className="admin-profile-preview">{profileUrl?<img src={profileUrl} alt="Current management profile"/>:<CircleUserRound size={54}/>}<span>{profileUrl?'Current profile picture':'No custom profile picture saved yet'}</span></div><label className="admin-upload-label">Choose a new profile picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>setProfileFile(event.target.files?.[0]||null)}/></label><button className="btn btn-dark" disabled={!profileFile||savingProfile} onClick={()=>void saveProfile()}>{savingProfile?'Saving…':'Save profile picture'}</button></section>}
-          {section === 'security' && <section className="admin-console-panel"><div className="eyebrow dark">ACCESS CONTROL</div><h2>Security & permissions</h2><p>Current administrator access is validated by the existing Supabase admin authorization check. Team-level role permissions and 2FA enrollment are not represented as active until their backend policies and flows are configured.</p><div className="admin-security-row"><div><b>Administrator session</b><small>{user.email}</small></div><span className="admin-security-status">Authenticated</span></div><button className="btn btn-outline" onClick={()=>void supabase.auth.signOut()}>Sign out securely</button></section>}
+          {section === 'security' && <section className="admin-console-panel"><div className="eyebrow dark">OWNER SECURITY CENTRE</div><h2>Security & permissions</h2><p>Owner and staff permissions are enforced by database policies and owner-only role functions. Login history is recorded for authenticated sign-ins where the account has security logging permission.</p><div className="admin-security-row"><div><b>Administrator session</b><small>{user.email}</small></div><span className="admin-security-status">Authenticated</span></div><div className="admin-security-row"><div><b>Owner authority</b><small>{isOwner?'Exclusive owner role detected':'Staff administrator / owner role not confirmed'}</small></div><span className="admin-security-status">{isOwner?'Owner':'Admin'}</span></div><button className="btn btn-outline" onClick={()=>void supabase.auth.signOut()}>Sign out securely</button><div className="admin-console-panel-head"><div><h2>Recent login history</h2><p>Device and browser details supplied by the sign-in browser.</p></div></div>{adminLoginEvents.map(event=><article className="admin-notice-row" key={event.id}><span><ShieldCheck size={16}/></span><div><b>{event.email||'Administrator'} · {event.event_type}</b><p>{[event.device_type,event.browser_name,event.os_name].filter(Boolean).join(' · ')||event.user_agent||'Device details unavailable'}</p><small>{new Date(event.created_at).toLocaleString()}</small></div></article>)}{isOwner&&adminLoginEvents.length===0&&<p className="admin-empty-note">No administrator login events have been recorded yet.</p>}</section>}
           <footer className="admin-console-footer">Signed in as {user.email} · Private management session · <a href="#home">Open public website</a></footer>
         </main>
       </div>
