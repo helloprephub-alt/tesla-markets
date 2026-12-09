@@ -1127,7 +1127,7 @@ const paymentIntentBody = customerMessage.body
     // Persist investment enquiries separately from vehicle enquiries and orders.
     // Only the customer's information question is recorded; no investment amount,
     // payment method, wallet address or receipt is collected by this workflow.
-    if (investmentFlowMessage) {
+    if (investmentFlowMessage && intent !== "investment_information") {
       const { data: openInvestmentEnquiry, error: investmentReadError } = await admin
         .from("investment_enquiries")
         .select("id")
