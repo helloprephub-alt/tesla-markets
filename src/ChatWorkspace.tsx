@@ -190,6 +190,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         if(!id){
           const {data,error}=await supabase.from('support_conversations').insert({
             customer_id:user.id,
+            visitor_id:localStorage.getItem('tesla-markets-visitor-id')||null,
             subject:context.slice(0,160)||'Website enquiry',
             status:'open',
             preferred_language:language,
