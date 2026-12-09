@@ -123,7 +123,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
   const fallbackImage=type==='cart_summary'?'':(slug?'/resources/'+slug+'-1.jpg':'');
   const imageUrl=type==='investment_summary'||type==='cart_summary'?'':(typeof data.image_url==='string'&&data.image_url.trim()?data.image_url:fallbackImage);
   const galleryCounts:Record<string,number>={'model-3':5,'model-y':5,'cybertruck':10,'roadster':5,'semi':10};
-  const gallery=Array.isArray(data.gallery_urls)&&data.gallery_urls.length?data.gallery_urls.filter((url:any)=>typeof url==='string'&&url.trim()):Array.from({length:galleryCounts[slug]||0},(_,index)=>'/resources/'+slug+'-'+(index+1)+'.jpg');
+  const gallery=type==='investment_summary'?[]:(Array.isArray(data.gallery_urls)&&data.gallery_urls.length?data.gallery_urls.filter((url:any)=>typeof url==='string'&&url.trim()):Array.from({length:galleryCounts[slug]||0},(_,index)=>'/resources/'+slug+'-'+(index+1)+'.jpg'));
   const metrics=rows(data.metrics), fields=rows(data.fields);
   const sections=Array.isArray(data.sections)?data.sections.filter((x:any)=>x&&typeof x.title==='string'):[];
   return <article className={'tm-rich-card tm-rich-card-'+type}>
