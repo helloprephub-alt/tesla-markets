@@ -16,6 +16,7 @@ import {
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const chat = read("src/ChatWorkspace.tsx");
+const app = read("src/App.tsx");
 const investmentJourney = read("src/InvestmentJourney.tsx");
 const admin = read("src/AdminConsole.tsx");
 const responder = read("supabase/functions/tesla-markets-ai-responder/index.ts");
@@ -48,6 +49,11 @@ assert.equal(isValidPhoneNumber("How are you doing"), false);
 assert.equal(isInvestmentTopic("I want to invest in Tesla"), true);
 assert.equal(isInvestmentTopic("What is the TSLA stock price?"), true);
 assert.equal(isInvestmentTopic("I want to buy Tesla stock"), true);
+assert.ok(app.includes("localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent)"),
+  "The investment intent must survive both page navigation and email-verification reloads.");
+assert.match(app, /localStorage\\.getItem\\('tesla-markets-enquiry-intent'\\) \\|\\| sessionStorage\\.getItem\\('tesla-markets-enquiry-intent'\\)\\) go\\('chat'\\)/,
+  "Email verification and existing-account login must return an investment enquiry to customer chat.");
+
 assert.equal(isInvestmentTopic("I want to buy Tesla shares"), true);
 assert.equal(isInvestmentTopic("I want to invest in a Model Y"), true, "Investment intent must take priority even when a vehicle name appears in the same sentence.");
 assert.equal(isInvestmentTopic("Is the Model Y in stock?"), false);
