@@ -16,6 +16,7 @@ import {
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const chat = read("src/ChatWorkspace.tsx");
+const investmentJourney = read("src/InvestmentJourney.tsx");
 const admin = read("src/AdminConsole.tsx");
 const responder = read("supabase/functions/tesla-markets-ai-responder/index.ts");
 const takeoverMigration = read("supabase/migrations/20261123120000_block_ai_replies_during_human_takeover.sql");
@@ -154,9 +155,9 @@ assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations 
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
-assert.match(chat, /tm-investment-intake-screen/, "The initial TSLA enquiry must use its dedicated premium conversational intake.");
-assert.match(chat, /tm-investment-input-card/, "Investment contact capture must be presented as an embedded card.");
-assert.match(chat, /CONTACT DETAILS/, "The investment intake must clearly label the contact-information step.");
+assert.match(investmentJourney, /tm-investment-intake-screen/, "The initial TSLA enquiry must use its dedicated premium conversational intake component.");
+assert.match(investmentJourney, /tm-investment-input-card/, "Investment contact capture must be presented as an embedded card.");
+assert.match(investmentJourney, /CONTACT DETAILS/, "The investment intake must clearly label the contact-information step.");
 assert.doesNotMatch(chat, /How much are you considering investing\?|Indicative amount the customer is considering|investmentAmount/, "The investment information flow must not solicit or store proposed investment amounts.");
 assert.match(chat, /onInvestmentContinue/, "The management TSLA card must expose a working next-step action.");
 assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy investment cards must not keep rendering old static detail lists.");
