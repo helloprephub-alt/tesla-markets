@@ -82,7 +82,7 @@ assert.match(responder, /Tesla Markets does not accept investment funds, provide
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
 assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
-assert.match(chat, /enquiryType!=='investment'&&<>[\\s\\S]*?Vehicle payment methods/, "Vehicle payment and receipt controls must be hidden inside investment conversations.");
+assert.match(chat, /enquiryType!=='investment'&&<>[\s\S]*?Vehicle payment methods/, "Vehicle payment and receipt controls must be hidden inside investment conversations.");
 
 
 assert.doesNotMatch(responder, /investmentAmountMatch|investmentDetailsComplete|investment_wallet_address|investment_receipt_upload/, "Investment enquiries must not become a money-collection or receipt-upload workflow.");
