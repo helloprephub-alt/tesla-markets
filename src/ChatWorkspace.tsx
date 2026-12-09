@@ -416,6 +416,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         // payment preference flow; active investment journeys stay card-led.
         await runIndependentResponder(insertedMessage.id,messageText);
       }
+      await refresh();
       return true;
     }catch(e){setProblem(errorText(e));return false;}finally{setBusy(false);}
   };
