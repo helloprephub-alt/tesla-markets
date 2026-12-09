@@ -1,7 +1,7 @@
 import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, isCurrentUserAdmin } from './lib/supabase';
-import { ArrowLeft, BadgeCheck, CheckCheck, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, X } from 'lucide-react';
 
 type Message = { id: string; sender: 'visitor'|'admin'; text: string; attachmentUrl?: string|null; messageType?: string; structuredData?: any; createdAt: number };
 type Thread = { id: string; visitorName: string; visitorEmail: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; updatedAt: number; lastMessage: string; status?: string; responderPaused?: boolean };
@@ -97,7 +97,7 @@ async function uploadAttachment(file:File,userId:string,conversationId:string) {
 }
 
 
-function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoosePaymentMethod,onProceedToPayment,onRemoveCartItem,onPayNow}:{type?:string;data?:any;onAddToCart?:(data:any)=>void;onBuyNow?:(data:any)=>void;onSelectVariant?:(variant:string,data:any)=>void;onChoosePaymentMethod?:(method:string)=>void;onProceedToPayment?:()=>void;onRemoveCartItem?:(item:any)=>void;onPayNow?:()=>void}) {
+function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoosePaymentMethod,onProceedToPayment,onRemoveCartItem,onPayNow,onInvestmentContinue}:{type?:string;data?:any;onAddToCart?:(data:any)=>void;onBuyNow?:(data:any)=>void;onSelectVariant?:(variant:string,data:any)=>void;onChoosePaymentMethod?:(method:string)=>void;onProceedToPayment?:()=>void;onRemoveCartItem?:(item:any)=>void;onPayNow?:()=>void;onInvestmentContinue?:()=>void}) {
   const [selectedColor,setSelectedColor]=useState(String(data?.selected_color||""));
   const [selectedVariant,setSelectedVariant]=useState(String(data?.selected_variant||""));
   useEffect(()=>{setSelectedVariant(String(data?.selected_variant||""));},[data?.selected_variant]);
@@ -130,19 +130,13 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
     {imageUrl&&<img className="tm-rich-card-image" src={imageUrl} alt={title+' vehicle'} loading="lazy" decoding="async" onError={event=>{const image=event.currentTarget;if(fallbackImage&&image.dataset.fallback!=='tried'&&image.src!==new URL(fallbackImage,window.location.origin).href){image.dataset.fallback='tried';image.src=fallbackImage;}else{image.style.display='none';}}}/>}
     {gallery.length>1&&<div className="tm-rich-card-gallery">{gallery.slice(1,4).map((url:string,index:number)=><img key={url} src={url} alt={title+' gallery '+(index+2)} loading="lazy" decoding="async" onError={event=>{event.currentTarget.style.display='none';}}/>)}</div>}
     <div className="tm-rich-card-heading"><h3>{title}</h3>{data.subtitle&&<p>{String(data.subtitle)}</p>}{data.description&&<p className="tm-rich-card-description">{String(data.description)}</p>}</div>
-    {type==='investment_summary'&&<section className="tm-investment-overview" aria-label="TSLA public market information">
-      <div className="tm-investment-overview-kicker">PUBLIC-MARKET SECURITY</div>
+    {type==='investment_summary'&&<section className="tm-investment-overview" aria-label="TSLA share information">
+      <div className="tm-investment-overview-kicker">NASDAQ LISTED · TSLA</div>
       <div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div>
-      <div className="tm-investment-info-grid">
-        <div><small>MARKET ACCESS</small><b>Regulated brokerage</b></div>
-        <div><small>RISK PROFILE</small><b>Market risk applies</b></div>
-      </div>
-      <div className="tm-investment-risk"><b>Understand the risk</b><p>Share prices can rise or fall. You may lose some or all of the money you invest. No return or profit is guaranteed.</p></div>
-      <div className="tm-investment-links">
-        <a href="https://ir.tesla.com/" target="_blank" rel="noopener noreferrer">Tesla Investor Relations</a>
-        <a href="https://www.sec.gov/edgar/browse/?CIK=1318605&owner=exclude" target="_blank" rel="noopener noreferrer">SEC company filings</a>
-      </div>
+      <p className="tm-investment-positive-copy">Tesla, Inc. common stock is listed on Nasdaq under ticker TSLA.</p>
+      <div className="tm-investment-next-step"><span>YOUR NEXT STEP</span><b>Continue your TSLA enquiry</b></div>
     </section>}
+    {type==='investment_summary'&&onInvestmentContinue&&<button type="button" className="tm-investment-continue-button" onClick={onInvestmentContinue}>Continue <ArrowRight size={17}/></button>}
     {data.amount&&<div className="tm-rich-card-amount"><span>{variantPromo?"PROMOTIONAL PRICE":String(data.amount_label||'AMOUNT')}</span><strong>{variantBase>0?money(variantSale):String(data.amount)}</strong>{variantPromo&&<small>{variantDiscount}% OFF · Was {money(variantBase)}</small>}</div>}
     {(type==='vehicle_card'||type==='vehicle_purchase_prompt')&&(colorOptions.length>0||wheelOptions.length>0)&&<section className="tm-rich-card-section tm-vehicle-customisation"><h4>Customise your vehicle</h4>{colorOptions.length>0&&<div className="tm-custom-option"><label htmlFor={'tm-color-'+slug}>Preferred exterior colour</label><select id={'tm-color-'+slug} value={selectedColor} onChange={event=>setSelectedColor(event.target.value)}><option value="">Choose a colour</option>{colorOptions.map((value:string,i:number)=><option key={i} value={value}>{value}</option>)}</select></div>}{wheelOptions.length>0&&<div className="tm-custom-option"><label htmlFor={'tm-wheel-'+slug}>Preferred wheels</label><select id={'tm-wheel-'+slug} value={selectedWheels} onChange={event=>setSelectedWheels(event.target.value)}><option value="">Choose wheels</option>{wheelOptions.map((value:string,i:number)=><option key={i} value={value}>{value}</option>)}</select></div>}<p>Preferences are subject to the selected version, market availability and management confirmation.</p></section>}
     {metrics.length>0&&<div className="tm-rich-card-metrics">{metrics.map((item:any,i:number)=><div className="tm-rich-card-metric" key={i}><strong>{String(item.value)}</strong><span>{String(item.label)}</span></div>)}</div>}
@@ -167,6 +161,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
   const [context] = useState(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-enquiry-intent')||sessionStorage.getItem('tesla-markets-enquiry-intent')||'null')?.context||localStorage.getItem('tesla-markets-chat-context')||sessionStorage.getItem('tesla-markets-chat-context')||'';}catch{return localStorage.getItem('tesla-markets-chat-context')||sessionStorage.getItem('tesla-markets-chat-context')||'';}});
   const [intent] = useState<any>(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-enquiry-intent')||sessionStorage.getItem('tesla-markets-enquiry-intent')||'null');}catch{return null;}});
   const [customerDetails,setCustomerDetails] = useState<{name:string;email:string;phone:string}>(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-customer-details')||'null')||JSON.parse(sessionStorage.getItem('tesla-markets-customer-details')||'null')||{name:'',email:'',phone:''};}catch{return {name:'',email:'',phone:''};}});
+  const [investmentAmount,setInvestmentAmount] = useState('');
   const [vehicleCheckout,setVehicleCheckout]=useState<VehicleCheckoutDraft|null>(null);
   const [vehicleCheckoutForm,setVehicleCheckoutForm]=useState<VehicleCheckoutForm>(emptyVehicleCheckoutForm);
   const [checkoutSubmitting,setCheckoutSubmitting]=useState(false);
@@ -181,7 +176,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
   useEffect(() => {
     let active=true;
     (async()=>{
-      if(intent && (!customerDetails.name || !customerDetails.email)){setBooting(false);return;}
+      if(intent && (!customerDetails.name || !customerDetails.email || (intent.type==='investment' && !investmentAmount))){setBooting(false);return;}
       try {
         const user=await ensureCustomerSession(customerDetails.name?customerDetails:undefined);
         if(!active)return;
@@ -203,7 +198,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         if(!id){
           const {data,error}=await supabase.from('support_conversations').insert({
             customer_id:user.id,
-            subject:context.slice(0,160)||'Website enquiry',
+            subject:(intent?.type==='investment'&&investmentAmount?('TSLA share enquiry · USD '+Number(investmentAmount).toLocaleString('en-US')):context.slice(0,160)||'Website enquiry').slice(0,160),
             status:'open',
             preferred_language:language,
             visitor_email:customerDetails.email||null,
@@ -226,7 +221,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         // A pre-filled enquiry context is the customer's opening message. Save it
         // once and immediately invoke the same responder used for typed messages.
         if(context.trim()&&(createdNewConversation||!!intent)){
-          const initialBody=intent?.type==='vehicle'?'Vehicle enquiry details: '+context.trim():context.trim();
+          const initialBody=intent?.type==='vehicle'?'Vehicle enquiry details: '+context.trim():intent?.type==='investment'?['TSLA share enquiry.','Indicative amount the customer is considering: USD '+Number(investmentAmount).toLocaleString('en-US')+'.',context.trim()].filter(Boolean).join('\n'):context.trim();
           const {data:existingInitial,error:existingInitialError}=await supabase.from('support_messages')
             .select('id')
             .eq('conversation_id',id)
@@ -268,7 +263,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       finally{if(active)setBooting(false);}
     })();
     return()=>{active=false;};
-  },[intent,customerDetails.name,customerDetails.email,customerDetails.phone]);
+  },[intent,customerDetails.name,customerDetails.email,customerDetails.phone,investmentAmount]);
 
   const refresh=async()=>{if(!threadId||!viewerId)return;try{setMessages(await fetchMessages(threadId,viewerId));setProblem('');}catch(e){setProblem(errorText(e));}};
 
@@ -382,11 +377,42 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       setDraft('');setImages([]);setAttachOpen(false);if(!isTyping)await refresh();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
-  if(intent && (!customerDetails.name || !customerDetails.email)) return <section className="tm-enquiry-gate"><div className="tm-enquiry-card"><div className="tm-enquiry-mark">TM</div><span className="tm-enquiry-eyebrow">{intent.type==='investment'?'TESLA MARKETS · TSLA INFORMATION ENQUIRY':'TESLA MARKETS · MANAGEMENT'}</span><h1>{intent.type==='investment'?tr("Start your TSLA information enquiry."):tr("Let’s get you to the right conversation.")}</h1><p>{intent.type==='investment'?tr("Share your contact details so the team can respond to your public-market information question."):tr("Share your contact details so our team can identify your enquiry and respond with the right context.")}</p>{intent.type==='investment'&&<div className="tm-investment-intake-note"><b>TSLA · PUBLIC-MARKET INFORMATION</b><span>This is not Tesla, Inc.'s official investor-relations channel or a brokerage service. This enquiry provides general information only. Tesla Markets does not accept investment deposits, BTC transfers or payment receipts.</span></div>}<form onSubmit={(e)=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const next={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),phone:String(data.get('phone')||'').trim()};if(!next.name||!next.email)return;localStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-chat-context',context);setCustomerDetails(next);setBooting(true);}}><label>{tr("Full name")}<input name="name" autoComplete="name" defaultValue={customerDetails.name} required placeholder={tr("Full name")}/></label><label>{tr("Email address")}<input name="email" type="email" autoComplete="email" defaultValue={customerDetails.email} required placeholder="you@example.com"/></label><label>{tr('Phone number')} <span>{tr("(optional)")}</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={customerDetails.phone} placeholder="e.g. +1 555 123 4567"/></label>{intent.type==='vehicle'&&<label>{tr("What would you like to know?")}<select value={enquiryKind} onChange={e=>setEnquiryKind(e.target.value)}><option>{tr("Buying")}</option><option>{tr("Pricing")}</option><option>{tr("Availability")}</option><option>{tr("Other")}</option></select></label>}<button className="tm-enquiry-submit" type="submit">{tr('Continue to management chat')} <ArrowLeft size={17}/></button></form><button className="tm-enquiry-back" type="button" onClick={onBack}><ArrowLeft size={15}/> {tr('Back to website')}</button><small className="tm-enquiry-privacy">{tr("Your details are saved on this device so you do not need to enter them again for future enquiries here.")}</small></div></section>;
+  if(intent?.type==='investment'&&!investmentAmount) return <section className="tm-enquiry-gate tm-investment-gate"><div className="tm-enquiry-card tm-investment-wizard-card">
+    <div className="tm-investment-progress"><span>STEP 1 OF 2</span><div><i/></div></div>
+    <div className="tm-enquiry-mark">TM</div>
+    <span className="tm-enquiry-eyebrow">TESLA MARKETS · TSLA SHARE ENQUIRY</span>
+    <h1>Start your TSLA enquiry.</h1>
+    <p>Tesla, Inc. common stock is listed on Nasdaq under ticker TSLA.</p>
+    <form onSubmit={e=>{e.preventDefault();const raw=String(new FormData(e.currentTarget).get('amount')||'').trim();const value=Number(raw);if(!Number.isFinite(value)||value<=0)return;setInvestmentAmount(String(value));}}>
+      <label className="tm-investment-amount-label">How much are you considering investing?
+        <span>USD</span><input name="amount" type="number" min="1" step="0.01" inputMode="decimal" required placeholder="Enter amount in USD" autoComplete="off"/>
+      </label>
+      <small className="tm-investment-amount-hint">Indicative enquiry amount only. No payment is taken here.</small>
+      <button className="tm-enquiry-submit tm-investment-next-button" type="submit">Continue <ArrowRight size={17}/></button>
+    </form>
+    <button className="tm-enquiry-back" type="button" onClick={onBack}><ArrowLeft size={15}/> Back to website</button>
+  </div></section>;
+  if(intent && (!customerDetails.name || !customerDetails.email)) return <section className={intent.type==='investment'?'tm-enquiry-gate tm-investment-gate':'tm-enquiry-gate'}><div className={'tm-enquiry-card '+(intent.type==='investment'?'tm-investment-wizard-card':'')}>
+    {intent.type==='investment'&&<div className="tm-investment-progress"><span>STEP 2 OF 2</span><div><i className="complete"/></div></div>}
+    <div className="tm-enquiry-mark">TM</div>
+    <span className="tm-enquiry-eyebrow">{intent.type==='investment'?'TESLA MARKETS · TSLA SHARE ENQUIRY':'TESLA MARKETS · MANAGEMENT'}</span>
+    <h1>{intent.type==='investment'?tr("Complete your TSLA enquiry"):tr("Let’s get you to the right conversation.")}</h1>
+    <p>{intent.type==='investment'?tr("Enter your contact details to continue."):tr("Share your contact details so our team can identify your enquiry and respond with the right context.")}</p>
+    {intent.type==='investment'&&<div className="tm-investment-amount-summary"><span>INDICATIVE AMOUNT</span><strong>US$ {Number(investmentAmount).toLocaleString('en-US',{maximumFractionDigits:2})}</strong><button type="button" onClick={()=>setInvestmentAmount('')}>Edit amount</button></div>}
+    <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const next={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),phone:String(data.get('phone')||'').trim()};if(!next.name||!next.email)return;localStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-chat-context',context);setCustomerDetails(next);setBooting(true);}}>
+      <label>{tr("Full name")}<input name="name" autoComplete="name" defaultValue={customerDetails.name} required placeholder={tr("Full name")}/></label>
+      <label>{tr("Email address")}<input name="email" type="email" autoComplete="email" defaultValue={customerDetails.email} required placeholder="you@example.com"/></label>
+      <label>{tr('Phone number')} <span>{tr("(optional)")}</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={customerDetails.phone} placeholder="e.g. +1 555 123 4567"/></label>
+      {intent.type==='vehicle'&&<label>{tr("What would you like to know?")}<select value={enquiryKind} onChange={e=>setEnquiryKind(e.target.value)}><option>{tr("Buying")}</option><option>{tr("Pricing")}</option><option>{tr("Availability")}</option><option>{tr("Other")}</option></select></label>}
+      <button className="tm-enquiry-submit" type="submit">{intent.type==='investment'?'Submit TSLA enquiry':tr('Continue to management chat')} <ArrowRight size={17}/></button>
+    </form>
+    <button className="tm-enquiry-back" type="button" onClick={onBack}><ArrowLeft size={15}/> {tr('Back to website')}</button>
+    {intent.type!=='investment'&&<small className="tm-enquiry-privacy">{tr("Your details are saved on this device so you do not need to enter them again for future enquiries here.")}</small>}
+  </div></section>;
   return <section className="chat-fullscreen customer-chat-screen">
     <header className="chat-appbar"><button onClick={onBack} aria-label={tr("Back to website")}><ArrowLeft size={18}/><span>{tr("Back")}</span></button><div className="chat-appbar-brand"><ManagementAvatar className="chat-brand-avatar"/><div><b>Tesla Markets Management <BadgeCheck className="chat-verified-badge" size={16} fill="#1685e8" color="#1685e8" aria-label="Verified management profile"/></b></div></div><ThemeToggle className="chat-theme-toggle"/></header>
     <div className="chat-full-body"><div className="chat-conversation-shell">
-      <div className="chat-panel live-chat-panel"><div ref={messagesRef} onScroll={e=>{const el=e.currentTarget;nearBottomRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}} className="chat-messages live-chat-messages"><div className="chat-day-divider"><span>{tr("Conversation started")}</span></div>{context&&<div className="chat-context-card"><b>{tr("About your enquiry")}</b><span>{context}</span></div>}{messages.map(m=><div key={m.id} className={'chat-message-row '+(m.sender==='visitor'?'mine':'theirs')}><div className={'chat-bubble '+(m.sender==='visitor'?'you':'team')}>{m.messageType&&m.messageType!=='text'&&<RichMessageCard type={m.messageType} data={m.structuredData} onSelectVariant={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?async(variant,data)=>{const model=String(data?.vehicle_model||data?.model||data?.title||'').replace(/^Continue with\\s+/i,'').trim();if(!model||!threadId||!viewerId)return;const {error}=await supabase.rpc('save_vehicle_variant_selection',{p_conversation_id:threadId,p_vehicle_model:model,p_selected_variant:variant,p_cart_items:null});if(error)setProblem(errorText(error));}:undefined} onProceedToPayment={m.sender==='admin'&&m.messageType==='proforma_invoice'?()=>{void sendQuickMessage('Please proceed to payment for my vehicle order.');}:undefined} onRemoveCartItem={m.sender==='admin'&&m.messageType==='cart_summary'?(item)=>{void sendQuickMessage('REMOVE_CART_ITEM|'+String(item.slug||'')+'|'+String(item.variant||''));}:undefined} onPayNow={m.sender==='admin'&&m.messageType==='cart_summary'?()=>{void sendQuickMessage('Pay now for my cart.');}:undefined} onChoosePaymentMethod={async(method)=>{await sendQuickMessage('I would like to pay using '+method+' for this order.');}} onBuyNow={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?(data)=>openVehicleCheckout(data,'purchase'):undefined} onAddToCart={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?(data)=>openVehicleCheckout(data,'cart'):undefined}/>}{m.text&&(!m.messageType||m.messageType==='text'||!m.structuredData)&&<p data-no-translate>{m.text}</p>}{m.attachmentUrl&&<a href={m.attachmentUrl} target="_blank" rel="noreferrer"><img className="chat-attachment" src={m.attachmentUrl} alt="Shared attachment"/></a>}<small>{m.sender==='admin'?tr('Tesla Markets Management'):tr('You')} · {timeLabel(m.createdAt)} {m.sender==='visitor'&&<CheckCheck size={12}/>}</small></div></div>)}{isTyping&&<><style>{`@keyframes tmTypingBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}.tm-typing-bubble{display:flex;align-items:center;gap:5px;padding:13px 16px;min-width:64px}.tm-typing-bubble i{display:block;width:7px;height:7px;border-radius:50%;background:#87919b;animation:tmTypingBounce 1.05s infinite}.tm-typing-bubble i:nth-child(2){animation-delay:.15s}.tm-typing-bubble i:nth-child(3){animation-delay:.3s}`}</style><div className="chat-message-row theirs"><div className="chat-bubble team tm-typing-bubble" aria-label="Tesla Markets is typing"><i/><i/><i/></div></div></>}
+      <div className="chat-panel live-chat-panel"><div ref={messagesRef} onScroll={e=>{const el=e.currentTarget;nearBottomRef.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}} className="chat-messages live-chat-messages"><div className="chat-day-divider"><span>{tr("Conversation started")}</span></div>{context&&<div className="chat-context-card"><b>{tr("About your enquiry")}</b><span>{context}</span></div>}{messages.map(m=><div key={m.id} className={'chat-message-row '+(m.sender==='visitor'?'mine':'theirs')}><div className={'chat-bubble '+(m.sender==='visitor'?'you':'team')}>{m.messageType&&m.messageType!=='text'&&<RichMessageCard type={m.messageType} data={m.structuredData} onSelectVariant={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?async(variant,data)=>{const model=String(data?.vehicle_model||data?.model||data?.title||'').replace(/^Continue with\\s+/i,'').trim();if(!model||!threadId||!viewerId)return;const {error}=await supabase.rpc('save_vehicle_variant_selection',{p_conversation_id:threadId,p_vehicle_model:model,p_selected_variant:variant,p_cart_items:null});if(error)setProblem(errorText(error));}:undefined} onProceedToPayment={m.sender==='admin'&&m.messageType==='proforma_invoice'?()=>{void sendQuickMessage('Please proceed to payment for my vehicle order.');}:undefined} onRemoveCartItem={m.sender==='admin'&&m.messageType==='cart_summary'?(item)=>{void sendQuickMessage('REMOVE_CART_ITEM|'+String(item.slug||'')+'|'+String(item.variant||''));}:undefined} onPayNow={m.sender==='admin'&&m.messageType==='cart_summary'?()=>{void sendQuickMessage('Pay now for my cart.');}:undefined} onChoosePaymentMethod={async(method)=>{await sendQuickMessage('I would like to pay using '+method+' for this order.');}} onBuyNow={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?(data)=>openVehicleCheckout(data,'purchase'):undefined} onAddToCart={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?(data)=>openVehicleCheckout(data,'cart'):undefined} onInvestmentContinue={m.sender==='admin'&&m.messageType==='investment_summary'?()=>{void sendQuickMessage('Continue my TSLA share enquiry.');}:undefined}/>}{m.text&&(!m.messageType||m.messageType==='text'||!m.structuredData)&&<p data-no-translate>{m.text}</p>}{m.attachmentUrl&&<a href={m.attachmentUrl} target="_blank" rel="noreferrer"><img className="chat-attachment" src={m.attachmentUrl} alt="Shared attachment"/></a>}<small>{m.sender==='admin'?tr('Tesla Markets Management'):tr('You')} · {timeLabel(m.createdAt)} {m.sender==='visitor'&&<CheckCheck size={12}/>}</small></div></div>)}{isTyping&&<><style>{`@keyframes tmTypingBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}.tm-typing-bubble{display:flex;align-items:center;gap:5px;padding:13px 16px;min-width:64px}.tm-typing-bubble i{display:block;width:7px;height:7px;border-radius:50%;background:#87919b;animation:tmTypingBounce 1.05s infinite}.tm-typing-bubble i:nth-child(2){animation-delay:.15s}.tm-typing-bubble i:nth-child(3){animation-delay:.3s}`}</style><div className="chat-message-row theirs"><div className="chat-bubble team tm-typing-bubble" aria-label="Tesla Markets is typing"><i/><i/><i/></div></div></>}
       </div>
       {images.length>0&&<div className="chat-image-previews" aria-label={images.length+' images selected'}><div className="chat-image-preview-heading">{images.length} {tr(images.length===1?'image selected':'images selected')}</div><div className="chat-image-preview-list">{images.map((file,index)=><div className="chat-image-preview-item" key={file.name+'-'+file.size+'-'+file.lastModified}><FileImage size={13}/><span>{file.name}</span><button type="button" onClick={()=>setImages(current=>current.filter((_,i)=>i!==index))} aria-label={'Remove '+file.name}><X size={13}/></button></div>)}</div></div>}{(problem||booting)&&<p className="chat-error" role="status">{problem||tr('Opening secure chat…')}</p>}
       <form className="chat-compose live-chat-compose" onSubmit={send}><div className="chat-attach-wrap"><button type="button" className={'chat-plus-button '+(attachOpen?'active':'')} onClick={()=>setAttachOpen(!attachOpen)} aria-label={tr('Add attachments')}><Plus size={19}/></button>{attachOpen&&<div className="chat-attach-menu"><button type="button" onClick={()=>document.getElementById('customer-chat-file')?.click()}><FileImage size={17}/> {tr('Choose images')}</button><small>{tr("Select multiple JPG, PNG, WEBP or GIF images. Each image can be up to 3 MB.")}</small></div>}<input id="customer-chat-file" className="chat-file-input" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{const selected=Array.from(e.target.files||[]);setImages(current=>[...current,...selected.filter(file=>!current.some(existing=>existing.name===file.name&&existing.size===file.size&&existing.lastModified===file.lastModified))]);setAttachOpen(false);e.currentTarget.value='';}}/></div><textarea value={draft} rows={1} onChange={e=>setDraft(e.target.value)} placeholder={tr("Type a message…")} aria-label={tr('Write your message')} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/><button className="chat-send-button" disabled={busy||booting||(!draft.trim()&&!images.length)} aria-label="Send message">{busy?<LoaderCircle className="spin" size={18}/>:<Send size={17}/>}</button></form>
@@ -575,26 +601,11 @@ export function AdminInbox() {
         body:'Tesla and TSLA investment information',
         message_type:'investment_summary',
         structured_data:{
-          title:'Tesla & TSLA information',
-          subtitle:'TSLA MARKET INFORMATION · NOT AN OFFER',
-          status:'Information only',
-          fields_title:'Enquiry overview',
-          fields:[
-            {label:'Topic',value:'Tesla, Inc. is publicly traded on Nasdaq under ticker TSLA.'},
-            {label:'Information channel',value:"This is not Tesla, Inc.'s official investor-relations channel or a brokerage service."},
-            {label:'Service scope',value:'General information only. Tesla Markets does not accept investment funds or execute share trades.'}
-          ],
-          sections:[
-            {title:'Accessing TSLA shares',rows:[
-              {label:'Where to start',value:'Use a regulated brokerage authorised to serve your country.'},
-              {label:'Before investing',value:'Review brokerage fees, custody arrangements, company filings and the risks of share ownership.'}
-            ]},
-            {title:'Risk information',rows:[
-              {label:'Market risk',value:'Share prices can rise or fall. You may lose some or all of the money you invest.'},
-              {label:'Returns',value:'No return or profit is guaranteed.'}
-            ]}
-          ],
-          note:'This card is informational only. Tesla Markets does not accept investment deposits, execute share trades, issue cryptocurrency payment instructions or collect payment receipts. Do not send funds or payment evidence through this chat.'
+          title:'TSLA shares',
+          subtitle:'NASDAQ LISTED · TSLA',
+          status:'Share enquiry',
+          description:'Tesla, Inc. common stock is listed on Nasdaq under ticker TSLA.',
+          note:'For share access, use a brokerage authorised to serve your country.'
         },
         attachment_path:null,attachment_name:null,attachment_mime:null
       });

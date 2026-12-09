@@ -152,13 +152,17 @@ console.log(JSON.stringify({
 
 assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations channel or a brokerage service/, "Investment replies must not present this as Tesla, Inc. official investor-relations or brokerage channel.");
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
-assert.match(responder, /TSLA MARKET INFORMATION · NOT AN OFFER/, "Automatic investment cards must be informational and not presented as an offer.");
+assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
-assert.match(chat, /tm-investment-intake-note/, "The initial investment contact form must show the information-only disclosure card.");
+assert.match(chat, /tm-investment-gate/, "The initial TSLA enquiry must use its dedicated premium wizard.");
+assert.match(chat, /How much are you considering investing\?/, "The first investment enquiry step must ask for an indicative amount.");
+assert.match(chat, /STEP 1 OF 2/, "The investment enquiry must show progress through its steps.");
+assert.match(chat, /Indicative amount the customer is considering/, "The indicative amount must be attached to the management-facing opening enquiry.");
+assert.match(chat, /onInvestmentContinue/, "The management TSLA card must expose a working next-step action.");
 assert.match(responder, /Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
 assert.match(responder, /Do not send funds to a wallet supplied in this chat/, "The investment responder must warn customers against chat-provided wallet transfers.");
 assert.equal((responder.match(/Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/g)||[]).length, 2, "Both investment payment response branches must reject direct transfers and receipts.");
 assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
 assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
-assert.match(chat, /regulated brokerage/i, "The investment card must refer customers to regulated brokerages.");
-assert.match(chat, /does not accept investment deposits/i, "The investment card must not solicit deposits or payment evidence.");
+assert.match(chat, /brokerage authorised to serve your country/i, "The investment card must direct customers to appropriate brokerage access.");
+assert.match(chat, /No payment is taken here/i, "The indicative amount step must make clear that it does not collect payment.");
