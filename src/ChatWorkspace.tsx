@@ -618,6 +618,16 @@ export function AdminInbox() {
   useEffect(()=>{if(!user)return;void loadThreads();const t=window.setInterval(()=>void loadThreads(),6000);return()=>window.clearInterval(t);},[user?.id]);
   const loadMessages=async()=>{if(!selected||!user)return;try{setMessages(await fetchMessages(selected,user.id));}catch(e){setProblem(errorText(e));}};
   useEffect(()=>{if(!selected)return;void loadMessages();const t=window.setInterval(()=>void loadMessages(),3500);return()=>window.clearInterval(t);},[selected,user?.id]);
+  const recordAdminAction=async(action:string,details:Record<string,unknown>={})=>{
+    if(!selected||!user)return;
+    try{
+      const {error}=await supabase.from('admin_audit_logs').insert({
+        actor_id:user.id,action,entity_type:'support_conversation',entity_id:selected,
+        details:{source:'admin_inbox',...details}
+      });
+      if(error)setProblem('Action completed, but its audit record could not be saved: '+error.message);
+    }catch(error){setProblem('Action completed, but its audit record could not be saved: '+errorText(error));}
+  };
   const reply=async(e:FormEvent)=>{
     e.preventDefault();
     if((!draft.trim()&&!images.length)||busy||!selected||!user)return;
@@ -640,6 +650,7 @@ export function AdminInbox() {
         }
         throw error;
       }
+      await recordAdminAction('admin_chat_reply_sent',{attachments:images.length,has_text:Boolean(draft.trim())});
       setDraft('');setImages([]);
       await loadMessages();await loadThreads();
     }catch(e){setProblem(errorText(e));}
@@ -674,6 +685,7 @@ export function AdminInbox() {
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
       if(error)throw error;
+      await recordAdminAction('admin_formatted_card_sent',{message_type:'management_card',field_count:rows.length});
       setCardTitle('');setCardSubtitle('');setCardRows('');setCardMode(false);await loadMessages();await loadThreads();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
@@ -728,6 +740,7 @@ export function AdminInbox() {
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
       if(error)throw error;
+      await recordAdminAction('admin_vehicle_payment_account_card_sent',{method:paymentAccountMethod,order_reference:order.order_reference,amount});
       setPaymentAccountName('');setPaymentAccountDetails('');setPaymentAccountInstructions('');setPaymentAccountMode(false);
       await loadMessages();await loadThreads();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
@@ -819,6 +832,7 @@ export function AdminInbox() {
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
       if(error)throw error;
+      await recordAdminAction('admin_investment_information_card_sent',{message_type:'investment_summary'});
       await loadMessages();await loadThreads();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
@@ -931,6 +945,7 @@ export function AdminInbox() {
         ]);
         throw messageError;
       }
+      await recordAdminAction('admin_investment_progress_card_sent',{stage:investmentProgressStage,status:update.status});
       await loadMessages();await loadThreads();
       setActionDrawerOpen(false);
     }catch(e){setProblem(errorText(e));}
@@ -979,6 +994,7 @@ export function AdminInbox() {
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
       if(error)throw error;
+      await recordAdminAction('admin_payment_receipt_acknowledged',{message_type:'payment_receipt'});
       await loadMessages();await loadThreads();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
@@ -1004,9 +1020,9 @@ export function AdminInbox() {
     sections.push({title:"Availability and delivery",rows:[{label:"Status",value:String(vehicle.availability||"To be confirmed")},{label:"Next step",value:"Management must confirm market availability, final specification, price, taxes and delivery."}]});
     const data={title:String(vehicle.name||vehicle.model),subtitle:String(specs.subtitle||"TESLA VEHICLE INFORMATION"),vehicle_slug:String(vehicle.slug||""),description:String(vehicle.description||""),image_url:Array.isArray(vehicle.images)?vehicle.images[0]||"": "",gallery_urls:Array.isArray(vehicle.images)?vehicle.images:[],metrics,fields_title:"Vehicle details",fields:rows,sections,purchase_variants:Array.isArray(specs.variants)?specs.variants:[],customization:{colors:Array.isArray(specs.colors)?specs.colors:[],wheels:Array.isArray(specs.wheels)?specs.wheels:[]},note:"This card is sent by Tesla Markets Management. Configuration preferences are not a confirmed factory order.",disclaimer:"Prices and specifications must be checked against the destination market and selected version. Unreleased or unverified specifications are not guaranteed."};
     setBusy(true);setProblem("");
-    try{const {error:pauseError}=await supabase.from("support_conversations").update({responder_paused:true,updated_at:new Date().toISOString()}).eq("id",selected);if(pauseError)throw pauseError;const {error}=await supabase.from("support_messages").insert({conversation_id:selected,sender_id:user.id,sender_role:"management",body:"Vehicle information: "+vehicle.name,message_type:"vehicle_card",structured_data:data,attachment_path:null,attachment_name:null,attachment_mime:null});if(error)throw error;setManualVehicleSlug("");await loadMessages();await loadThreads();}catch(e){setProblem(errorText(e));}finally{setBusy(false);}
+    try{const {error:pauseError}=await supabase.from("support_conversations").update({responder_paused:true,updated_at:new Date().toISOString()}).eq("id",selected);if(pauseError)throw pauseError;const {error}=await supabase.from("support_messages").insert({conversation_id:selected,sender_id:user.id,sender_role:"management",body:"Vehicle information: "+vehicle.name,message_type:"vehicle_card",structured_data:data,attachment_path:null,attachment_name:null,attachment_mime:null});if(error)throw error;await recordAdminAction('admin_vehicle_information_card_sent',{vehicle_slug:vehicle.slug,vehicle_name:vehicle.name});setManualVehicleSlug("");await loadMessages();await loadThreads();}catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
-  const toggleResponder=async()=>{if(!selected||!user||pauseBusy)return;const thread=threads.find(item=>item.id===selected);const next=!(thread?.responderPaused??false);setPauseBusy(true);setProblem("");try{const {error}=await supabase.from("support_conversations").update({responder_paused:next,updated_at:new Date().toISOString()}).eq("id",selected);if(error)throw error;await loadThreads();}catch(e){setProblem(errorText(e));}finally{setPauseBusy(false);}};
+  const toggleResponder=async()=>{if(!selected||!user||pauseBusy)return;const thread=threads.find(item=>item.id===selected);const next=!(thread?.responderPaused??false);setPauseBusy(true);setProblem("");try{const {error}=await supabase.from("support_conversations").update({responder_paused:next,updated_at:new Date().toISOString()}).eq("id",selected);if(error)throw error;await recordAdminAction(next?'admin_ai_paused_for_conversation':'admin_ai_resumed_for_conversation',{responder_paused:next});await loadThreads();}catch(e){setProblem(errorText(e));}finally{setPauseBusy(false);}};
   const login=async()=>{const {error}=await supabase.auth.signInWithOtp({email:ADMIN_EMAIL,options:{emailRedirectTo:window.location.origin+'/#admin'}});if(error)setProblem(error.message);else setProblem('A secure sign-in link has been sent to the authorised administrator email. Open it on this device to continue.');};
   if(checking)return <div className="admin-auth-state"><LoaderCircle className="spin"/> Checking administrator access…</div>;
   if(!user)return <div className="admin-auth-state"><ShieldCheck size={30}/><h2>Administrator sign-in</h2><p>Sign in with the authorised Tesla Markets administrator account.</p>{problem&&<p className="chat-error">{problem}</p>}<button className="btn btn-dark" onClick={login}>Sign in securely</button></div>;
