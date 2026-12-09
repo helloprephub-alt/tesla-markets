@@ -131,8 +131,8 @@ assert.ok(responder.includes('update({ enquiry_type: "investment", vehicle_model
   "A free-text investment intent must persist the investment conversation type and clear stale vehicle context.");
 assert.ok(responder.includes('if (investmentFlowMessage && intent !== "investment_information")'),
   "The initial investment welcome message must not create an incomplete enquiry record before the customer submits the chat journey.");
-assert.ok(responder.includes('if (investmentFlow && intent === "investment_information") reply = "";'),
-  "A broad investment intent must not add a duplicate plain-text summary beside the welcome card.");
+assert.ok(responder.includes('if (investmentFlow && intent === "investment_information") reply = "Welcome to Tesla Markets — your guided investment information enquiry starts here."'),
+  "The responder welcome card must retain a non-empty message body so database content constraints do not reject the structured card.");
 assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(startsInvestmentJourney&&!hasInvestmentJourney)"),
   "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
 assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
