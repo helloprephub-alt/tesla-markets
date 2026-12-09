@@ -70,7 +70,7 @@ export function InvestmentJourney({onComplete}:{onComplete:(details:Details,cont
       <button className="tm-investment-primary-button" type="submit" disabled={!validAmount}>Continue <ArrowRight size={17}/></button>
     </form>}
     {draft.step===1&&<form className="tm-investment-input-card" onSubmit={event=>{event.preventDefault();update({step:2});}}>
-      <div className="tm-investment-card-heading"><span>CUSTOMER DETAILS</span><span>STEP 02</span></div>
+      <div className="tm-investment-card-heading"><span>CONTACT DETAILS</span><span>STEP 02</span></div>
       <h2>Your information</h2>
       <div className="tm-investment-amount-recap"><span>REQUESTED AMOUNT · USD</span><strong>{formatUsd(draft.amount)}</strong><button type="button" onClick={()=>update({step:0})}>Edit</button></div>
       <label className="tm-investment-field-label" htmlFor="tm-investment-name">Full name</label><input className="tm-investment-text-input" id="tm-investment-name" required maxLength={120} value={draft.details.name} onChange={event=>update({details:{...draft.details,name:event.target.value}})} placeholder="Your full name"/>
