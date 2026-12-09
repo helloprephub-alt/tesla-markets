@@ -55,7 +55,7 @@ async function generatePrivateCustomerReply(input:{customerMessage:string;histor
  let u:URL;try{u=new URL(endpoint);if(u.protocol!=="https:")throw new Error();}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model endpoint must be HTTPS"};}
  const url=/\/v1\/chat\/completions\/?$/i.test(u.pathname)?u.toString():u.toString().replace(/\/+$/,"")+"/v1/chat/completions";
  const history=input.history.slice(-12).map((r:any)=>({role:r.sender_role==="customer"?"user":"assistant",content:cleanString(r.body,1200)})).filter((r:any)=>r.content);
- let response:Response;try{response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are Tesla Markets' multilingual virtual sales representative. Never claim to be human. Return JSON with language and reply. The language field must be an ISO 639-1 code. Use only supplied live catalogue and approved knowledge. Never invent prices, discounts, availability or specifications. Answer ordinary questions directly. Use conversation history for follow-ups. Never request passwords, OTPs, PINs or CVVs."},{role:"user",content:JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",18000)})}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(22000)});}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model request failed"};}
+ let response:Response;try{response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are Tesla Markets' multilingual customer information assistant. Never claim to be human or claim Tesla, Inc. affiliation. Return JSON with language and reply. The language field must be an ISO 639-1 code. Use only supplied live catalogue and approved knowledge. Never invent prices, discounts, availability, specifications, investment products, returns, regulatory status or share-purchase capabilities. STRICT TOPIC SEPARATION: when the current message concerns investing, investments, TSLA shares/stock, portfolios, brokerage, dividends or investment payments, answer only that investment topic. Never mention vehicle models, vehicle prices, vehicle specifications, carts, checkout or vehicle payment methods in an investment reply. When the current message concerns a vehicle purchase, answer only the vehicle topic and do not introduce investment content. If both topics are explicitly requested, ask the customer to handle them as separate enquiries and answer only the first clearly requested topic. Tesla Markets is an independent information/enquiry platform; it does not accept investment funds, open brokerage accounts, execute share trades or guarantee returns. Never request or provide investment payment details, wallet addresses, transfer instructions, investment receipts or proposed investment amounts. For TSLA share purchases, direct customers to a regulated brokerage. Answer ordinary questions directly. Use conversation history only within the current topic. Never request passwords, OTPs, PINs or CVVs."},{role:"user",content:JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",18000)})}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(22000)});}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model request failed"};}
  if(!response.ok)return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model HTTP "+response.status};
  let data:any;try{data=await response.json();}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model returned invalid JSON"};}
  const raw=cleanString(data?.choices?.[0]?.message?.content,6000);let parsed:any;try{parsed=JSON.parse(raw);}catch{parsed=null;}
@@ -751,6 +751,17 @@ Deno.serve(async (req: Request) => {
       .sort((a:any,b:any)=>cleanString(b.name,180).length-cleanString(a.name,180).length)
       .find((p:any)=>customerTextNormalized.includes(normalized(cleanString(p.name,180))))||null;
     const local = independentReply(customerMessage.body, history, catalogue || [], vehicle, discount, conversation, investmentKnowledge, configuredPaymentMethods);
+    // A clear investment term in the latest customer message takes precedence over
+    // any vehicle context, catalogue match, cart state or sales intent. Keep the
+    // investment response informational; this platform must never solicit or accept funds.
+    if (incomingInvestmentTopic) {
+      const asksToPayForInvestment = /\\b(pay|payment|transfer|deposit|send money|wallet|bitcoin|\\bbtc\\b|ethereum|\\beth\\b|usdt|receipt|proof of payment)\\b/i.test(normalized(customerMessage.body));
+      local.intent = asksToPayForInvestment ? "investment_payment_restricted" : "investment_information";
+      local.requiresManagement = false;
+      local.reply = asksToPayForInvestment
+        ? "Tesla Markets does not accept investment funds, provide wallet addresses for investments or execute TSLA share trades. Do not send money or upload a payment receipt for an investment enquiry. To buy TSLA shares, use a regulated brokerage."
+        : "I can help with general information about Tesla, Inc. and TSLA shares. Tesla Markets is an independent information and enquiry platform; it does not accept investment funds, open brokerage accounts, execute share trades or guarantee returns. For share purchases, use a regulated brokerage. What would you like to know?";
+    }
     reply = local.reply;
     if(matchedStoreProduct&&/\b(price|prices|pricing|cost|how much|discount|christmas|sale|offer|buy|purchase|product|item)\b/i.test(customerMessage.body)){
       const original=Number(matchedStoreProduct.original_price),percent=Number(matchedStoreProduct.discount_percent);
@@ -1093,6 +1104,41 @@ Deno.serve(async (req: Request) => {
     }, { onConflict: "conversation_id" });
     if (memoryWriteError) throw memoryWriteError;
 
+    // Persist investment enquiries separately from vehicle enquiries and orders.
+    // Only the customer's information question is recorded; no investment amount,
+    // payment method, wallet address or receipt is collected by this workflow.
+    if (investmentFlowMessage) {
+      const { data: openInvestmentEnquiry, error: investmentReadError } = await admin
+        .from("investment_enquiries")
+        .select("id")
+        .eq("customer_id", user.id)
+        .neq("status", "closed")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (investmentReadError) throw investmentReadError;
+      const investmentRecord = {
+        customer_id: user.id,
+        opportunity: "Tesla, Inc. / TSLA public-market information",
+        category: "public_market_information",
+        customer_question: cleanString(customerMessage.body, 1200),
+        status: "new",
+        updated_at: new Date().toISOString()
+      };
+      if (openInvestmentEnquiry?.id) {
+        const { error: investmentUpdateError } = await admin
+          .from("investment_enquiries")
+          .update({ ...investmentRecord, status: "under_review" })
+          .eq("id", openInvestmentEnquiry.id);
+        if (investmentUpdateError) throw investmentUpdateError;
+      } else {
+        const { error: investmentInsertError } = await admin
+          .from("investment_enquiries")
+          .insert(investmentRecord);
+        if (investmentInsertError) throw investmentInsertError;
+      }
+    }
+
     if (Object.keys(extractedDelivery).length || variantMatch || requestedVehicleChanged) {
       const { error: deliveryError } = await admin.from("support_conversations").update({
         delivery_details: mergedDetails,
@@ -1228,7 +1274,28 @@ Deno.serve(async (req: Request) => {
 
     let messageType = "text";
     let structuredData: Record<string, any> | null = null;
-    if(matchedStoreProduct&&intent==="store_product_price"){
+    if (investmentFlow) {
+      messageType = "investment_summary";
+      structuredData = {
+        title: "Tesla investment information",
+        subtitle: "INDEPENDENT INFORMATION ENQUIRY",
+        status: "Information only",
+        fields_title: "Enquiry scope",
+        fields: [
+          { label: "Topic", value: "Tesla, Inc. / TSLA public-market information" },
+          { label: "Platform role", value: "Independent information and enquiry follow-up" },
+          { label: "Investment funds", value: "Not accepted by Tesla Markets" },
+          { label: "Share trades", value: "Not executed by Tesla Markets" }
+        ],
+        sections: [
+          { title: "Important information", rows: [
+            { label: "Share purchases", value: "Use a regulated brokerage. Tesla Markets cannot open brokerage accounts or place trades." },
+            { label: "Investment risk", value: "TSLA is market-traded; its price can rise or fall and losses are possible. No return is guaranteed." }
+          ]}
+        ],
+        note: "This is an information enquiry only. Do not send money, wallet details or payment receipts to Tesla Markets. Tesla Markets is not Tesla, Inc."
+      };
+    } else if(matchedStoreProduct&&intent==="store_product_price"){
       const original=Number(matchedStoreProduct.original_price),percent=Number(matchedStoreProduct.discount_percent),sale=discountedUsd(original,percent);
       messageType="store_product_card";
       structuredData={title:cleanString(matchedStoreProduct.name,180),subtitle:"CHRISTMAS SHOP OFFER",amount_label:"PROMOTIONAL PRICE",amount:formatUsd(sale),
