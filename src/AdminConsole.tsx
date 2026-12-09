@@ -464,10 +464,24 @@ export function AdminConsole() {
     }
   };
 
+  const refreshVisitorPresence = async () => {
+    const [presenceRows,visitorLog,visitCount,conversationRows]=await Promise.all([
+      supabase.from('site_presence').select('visitor_id,page,last_seen_at,country_code,country_name,city,region,referrer_host,utm_source,utm_medium,utm_campaign,device_type,browser_name,os_name,is_visible,started_at').order('last_seen_at',{ascending:false}).limit(500),
+      supabase.from('site_visits').select('id,page,created_at,visitor_id').order('created_at',{ascending:false}).limit(100),
+      supabase.from('site_visits').select('id',{count:'exact',head:true}),
+      supabase.from('support_conversations').select('visitor_id,subject').not('visitor_id','is',null).order('updated_at',{ascending:false}).limit(500)
+    ]);
+    for(const result of [presenceRows,visitorLog,visitCount,conversationRows]) if(result.error) throw result.error;
+    const conversations=conversationRows.data||[];
+    setVisitorPresence((presenceRows.data||[]).map((visitor:any)=>({...visitor,associated_enquiry:conversations.find((thread:any)=>thread.visitor_id===visitor.visitor_id)?.subject||null})) as VisitorPresence[]);
+    setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime(),visitorId:row.visitor_id||null})));
+    setOverview(current=>current?{...current,visits:visitCount.count||0,onlineNow:(presenceRows.data||[]).filter((v:any)=>v.is_visible&&Date.now()-new Date(v.last_seen_at).getTime()<=120000).length}:current);
+  };
   useEffect(()=>{
     if(section!=='visitors'||!user)return;
-    void load();
-    const timer=window.setInterval(()=>void load(),30000);
+    const refresh=()=>void refreshVisitorPresence().catch(e=>setError(e instanceof Error?e.message:'Could not refresh visitor intelligence.'));
+    refresh();
+    const timer=window.setInterval(refresh,30000);
     return()=>window.clearInterval(timer);
   },[section,user?.email]);
 
@@ -1137,7 +1151,7 @@ export function AdminConsole() {
             <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{visibleNav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
           {section === 'visitors' && <section className="admin-console-panel">
-            <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and acquisition data. A visitor ID is not a verified real-world identity.</p></div><div><button className="btn btn-outline" onClick={exportVisitorReport} disabled={!visitorPresence.length}>Export CSV</button> <button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div></div>
+            <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and acquisition data. A visitor ID is not a verified real-world identity.</p></div><div><button className="btn btn-outline" onClick={exportVisitorReport} disabled={!visitorPresence.length}>Export CSV</button> <button className="btn btn-outline" onClick={()=>void refreshVisitorPresence().catch(e=>setError(e instanceof Error?e.message:'Could not refresh visitors.'))}><RefreshCw size={15}/> Refresh</button></div></div>
             <div className="tm-kpi-grid">
               <article className="tm-kpi-card"><div><small>Active · 2 minutes</small><strong>{visitorPresence.filter(v=>v.is_visible&&Date.now()-new Date(v.last_seen_at).getTime()<=120000).length}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Recently active · 10 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=600000).length}</strong></div></article>
