@@ -72,6 +72,7 @@ as $$
     join public.customer_profiles p on p.id = r.user_id
     where r.user_id = (select auth.uid())
       and p.is_admin = true
+      and (select auth.jwt()->>'aal') = 'aal2'
       and (
         r.role = 'owner'
         or r.permissions @> array[p_permission]
@@ -93,6 +94,7 @@ as $$
     where r.user_id = (select auth.uid())
       and r.role = 'owner'
       and p.is_admin = true
+      and (select auth.jwt()->>'aal') = 'aal2'
   );
 $$;
 
