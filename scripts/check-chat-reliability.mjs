@@ -48,6 +48,7 @@ assert.equal(isInvestmentTopic("I want to invest in Tesla"), true);
 assert.equal(isInvestmentTopic("What is the TSLA stock price?"), true);
 assert.equal(isInvestmentTopic("I want to buy Tesla stock"), true);
 assert.equal(isInvestmentTopic("I want to buy Tesla shares"), true);
+assert.equal(isInvestmentTopic("I want to invest in a Model Y"), true, "Investment intent must take priority even when a vehicle name appears in the same sentence.");
 assert.equal(isInvestmentTopic("Is the Model Y in stock?"), false);
 assert.equal(isInvestmentTopic("How many Model 3 are in stock?"), false);
 
@@ -68,6 +69,10 @@ assert.match(responder, /isSmallTalkMessage\(customerMessage\.body\) \|\| isGree
 assert.match(responder, /"investment_payment_restricted"/, "Investment payment requests must be rejected as payment workflows.");
 assert.match(responder, /const investmentFlow = intent\.startsWith\("investment"\) \|\| incomingInvestmentTopic;/, "Investment intent must be based on the current message, not stale vehicle or identity context.");
 assert.match(responder, /const incomingInvestmentTopic = isInvestmentTopic\(customerMessage\.body\);/, "Vehicle inventory phrases such as Model Y in stock must not be misclassified as TSLA investment intent.");
+assert.match(responder, /if \(incomingInvestmentTopic\)[\s\S]*?local\.intent = asksToPayForInvestment/, "An explicit investment request must override vehicle and commerce intent.");
+assert.match(responder, /history: topicScopedHistory/, "The language model must receive only history from the active enquiry topic.");
+assert.match(responder, /vehicles: investmentFlow \? \[\] :/, "Vehicle catalogue context must be withheld during investment enquiries.");
+assert.match(responder, /current_cart: investmentFlow \? \[\] :/, "Vehicle cart context must be withheld during investment enquiries.");
 assert.match(responder, /from\("investment_enquiries"\)/, "Investment questions must be recorded in the separate investment enquiry pipeline.");
 assert.match(responder, /messageType = "investment_summary"/, "Investment replies must render their own structured information card.");
 assert.match(responder, /investmentFlow \) \{[\s\S]*?messageType = "investment_summary"/, "Investment cards must take precedence over vehicle and commerce cards.");
