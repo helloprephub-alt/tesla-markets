@@ -1,6 +1,7 @@
 import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './investment-experience.css';
+import './investment-payment.css';
 import { supabase, isCurrentUserAdmin } from './lib/supabase';
 import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, CircleDollarSign, Copy, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, Upload, X } from 'lucide-react';
 
