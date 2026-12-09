@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, BookOpen, Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import './investment-experience.css';
 
 type Details={name:string;email:string;phone:string};
