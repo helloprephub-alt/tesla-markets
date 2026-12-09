@@ -917,6 +917,31 @@ const paymentIntentBody = customerMessage.body
       if(cartSaveError)throw cartSaveError;
     }
     const investmentFlow = investmentConversation || intent.startsWith("investment") || incomingInvestmentTopic;
+    if (investmentFlow) {
+      // A durable customer-facing investment journey card takes precedence over
+      // the generic language responder. Never replace an active stage with prose.
+      const { data: activeInvestmentStage, error: activeInvestmentStageError } = await admin
+        .from("support_messages")
+        .select("structured_data")
+        .eq("conversation_id", conversationId)
+        .eq("message_type", "investment_summary")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (activeInvestmentStageError) throw activeInvestmentStageError;
+      if (activeInvestmentStage?.structured_data?.journey_step) {
+        await admin.from("ai_responder_runs")
+          .update({ status: "completed", updated_at: new Date().toISOString() })
+          .eq("message_id", messageId);
+        return json({ ok: true, silent: true, investment_journey_active: true, stage: activeInvestmentStage.structured_data.journey_step }, 200, headers);
+      }
+      if (!investmentConversation && incomingInvestmentTopic) {
+        const { error: classifyError } = await admin.from("support_conversations")
+          .update({ enquiry_type: "investment", updated_at: new Date().toISOString() })
+          .eq("id", conversationId);
+        if (classifyError) throw classifyError;
+      }
+    }
     if (paymentChoice) {
       const selectedMethod = paymentChoice[1];
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
@@ -1294,7 +1319,7 @@ const paymentIntentBody = customerMessage.body
 
     let messageType = "text";
     let structuredData: Record<string, any> | null = null;
-    if (investmentFlow && !investmentConversation && intent === "investment_information") {
+    if (investmentFlow && intent === "investment_information") {
       messageType = "investment_summary";
       structuredData = {
         journey_step: "welcome",
@@ -1627,10 +1652,9 @@ const paymentIntentBody = customerMessage.body
       if (notificationError) console.error("Could not create AI fallback notification:", notificationError.message);
     }
 
-    // A broad investment-intent trigger should open the first persistent
-    // onboarding card without adding a second generic text bubble. Follow-up
-    // educational questions retain their normal informational reply.
-    if (investmentFlow && !investmentConversation && intent === "investment_information") reply = "";
+    // The first investment-intent message opens the persistent welcome card.
+    // Active investment stages are handled silently above, never as generic prose.
+    if (investmentFlow && intent === "investment_information") reply = "";
 
     const { data: responseMessage, error: responseInsertError } = await admin
       .from("support_messages")
