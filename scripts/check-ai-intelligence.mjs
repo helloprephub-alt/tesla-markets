@@ -133,6 +133,10 @@ assert.ok(responder.includes('if (investmentFlowMessage && intent !== "investmen
   "The initial investment welcome message must not create an incomplete enquiry record before the customer submits the chat journey.");
 assert.ok(responder.includes('if (investmentFlow && intent === "investment_information") reply = "";'),
   "A broad investment intent must not add a duplicate plain-text summary beside the welcome card.");
+assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(startsInvestmentJourney&&!hasInvestmentJourney)"),
+  "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
+assert.ok(chat.includes("if(!hasInvestmentJourney){")&&chat.includes("message_type:'investment_summary'"),
+  "Investment conversations must stay on the guided card path instead of receiving generic AI paragraphs.");
 assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount').replace("),
   "The Admin Console must parse the submitted USD amount without losing its currency.");
 assert.ok(adminUi.includes("customerCountry:value('Customer country')"),
