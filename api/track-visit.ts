@@ -69,38 +69,25 @@ export default async function handler(request: Request, response: ServerResponse
   const region = decodedHeader(header(request, 'x-vercel-ip-country-region'), 24);
 
   const url = process.env.VITE_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return send(503, { error: 'Visitor tracking is not configured on the server.' });
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return send(503, { error: 'Visitor tracking is not configured on the server.' });
 
-  const db = createClient(url, serviceKey, {
+  const db = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
-  const now = new Date().toISOString();
-
-  if (payload.heartbeat !== true) {
-    const { error: visitError } = await db.from('site_visits').insert({
-      page, visitor_id: visitorId, country, city, region, source, referrer_host: referrerHost
-    });
-    if (visitError) {
-      console.error('Tesla Markets visitor event could not be saved', visitError.message);
-      return send(500, { error: 'Could not save visitor activity.' });
-    }
-  }
-
-  const { error: presenceError } = await db.from('site_presence').upsert({
-    visitor_id: visitorId, page, last_seen_at: now, country, city, region, source, referrer_host: referrerHost
-  }, { onConflict: 'visitor_id' });
-  if (presenceError) {
-    console.error('Tesla Markets visitor presence could not be saved', presenceError.message);
-    return send(500, { error: 'Could not save visitor presence.' });
-  }
-
-  const { error: conversationError } = await db.from('support_conversations').update({
-    visitor_country: country, visitor_city: city, visitor_region: region, visitor_source: source
-  }).eq('visitor_id', visitorId);
-  if (conversationError) {
-    console.error('Tesla Markets visitor metadata could not be linked to enquiries', conversationError.message);
-    return send(500, { error: 'Could not link visitor details to enquiries.' });
+  const { error: trackingError } = await db.rpc('record_visitor_activity_geo', {
+    p_visitor_id: visitorId,
+    p_page: page,
+    p_country: country,
+    p_city: city,
+    p_region: region,
+    p_source: source,
+    p_referrer_host: referrerHost,
+    p_heartbeat: payload.heartbeat === true
+  });
+  if (trackingError) {
+    console.error('Tesla Markets visitor activity could not be saved', trackingError.message);
+    return send(500, { error: 'Could not save visitor activity.' });
   }
 
   return send(200, { ok: true, country, city, region, source });
