@@ -207,6 +207,13 @@ assert.match(chat, /No funds or payment receipts are collected in this chat/, "I
 assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
 assert.match(chat, /Manual investment journey control/, "The admin inbox must expose the manual investment journey composer.");
 assert.match(chat, /manual_investment_journey_card_sent/, "Manual investment stage sends must be recorded in the admin audit log.");
+assert.match(admin, /supabase\.auth\.mfa\.enroll\(\{factorType:'totp'/, "The owner security panel must support TOTP authenticator enrollment.");
+assert.match(admin, /supabase\.auth\.mfa\.challenge\(\{factorId/, "Authenticator removal must require a fresh factor challenge.");
+assert.match(admin, /supabase\.auth\.mfa\.verify\(/, "Authenticator enrollment and removal must verify a current code.");
+assert.match(admin, /admin_totp_enrolled/, "Authenticator enrollment must be recorded in the admin audit log.");
+assert.match(admin, /admin_totp_removed/, "Authenticator removal must be recorded in the admin audit log.");
+assert.match(admin, /Authenticator verified/, "The security panel must confirm verified authenticator enrollment.");
+assert.doesNotMatch(admin, /No authenticator code is required/, "The security settings must not falsely claim that MFA is unavailable.");
 assert.match(chat, /responder_paused:true/, "Manual investment stage sends must activate human takeover before the customer continues.");
 assert.match(chat, /value="welcome">Welcome card/, "Management must be able to restart the customer journey from the welcome stage.");
 assert.match(chat, /value="amount">Investment amount card/, "Management must be able to send the amount stage.");
