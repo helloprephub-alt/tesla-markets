@@ -865,7 +865,7 @@ export function AdminConsole() {
     const headers=['Visitor ID','Country','City','Region','Current page','Last seen','First seen','Referrer','UTM source','UTM medium','UTM campaign','Device','Browser','Operating system','Linked enquiry'];
     const rows=visitorPresence.map(v=>[v.visitor_id,v.country_name||v.country_code||'',v.city||'',v.region||'',v.page,v.last_seen_at,v.started_at,v.referrer_host||'',v.utm_source||'',v.utm_medium||'',v.utm_campaign||'',v.device_type||'',v.browser_name||'',v.os_name||'',v.associated_enquiry||'']);
     const escape=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"';
-    const csv=[headers,...rows].map(row=>row.map(escape).join(',')).join('\\r\\n');
+    const csv=[headers,...rows].map(row=>row.map(escape).join(',')).join('\r\n');
     const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
     const url=URL.createObjectURL(blob);
     const link=document.createElement('a');link.href=url;
@@ -1071,7 +1071,7 @@ export function AdminConsole() {
     { id: 'security' as const, label: 'Security & Permissions', icon: ShieldCheck, group:'SYSTEM' },
     { id: 'settings' as const, label: 'Settings', icon: Settings, group:'SYSTEM' },
   ];
-  const currentAdminRole = adminRoles.find(role=>role.user_id===user?.id)?.role || (isOwner?'owner':'admin');
+  const currentAdminRole = adminRoles.find(role=>role.user_id===user?.id)?.role || (isOwner?'owner':'support');
   const allowedSections: string[] | null = currentAdminRole==='owner' ? null
     : currentAdminRole==='admin'
       ? ['overview','ai','messages','customers','visitors','operations','tasks','shop','reviews','commerce','catalogue','vehicleEnquiries','investment','orders','content','media','announcements','analytics','translations','activity','notifications','profile','security','settings']
@@ -1139,13 +1139,13 @@ export function AdminConsole() {
           {section === 'visitors' && <section className="admin-console-panel">
             <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and acquisition data. A visitor ID is not a verified real-world identity.</p></div><div><button className="btn btn-outline" onClick={exportVisitorReport} disabled={!visitorPresence.length}>Export CSV</button> <button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div></div>
             <div className="tm-kpi-grid">
-              <article className="tm-kpi-card"><div><small>Active · 2 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=120000).length}</strong></div></article>
+              <article className="tm-kpi-card"><div><small>Active · 2 minutes</small><strong>{visitorPresence.filter(v=>v.is_visible&&Date.now()-new Date(v.last_seen_at).getTime()<=120000).length}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Recently active · 10 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=600000).length}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Known countries</small><strong>{new Set(visitorPresence.map(v=>v.country_code).filter(Boolean)).size}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Tracked page views</small><strong>{overview?.visits??0}</strong></div></article>
             </div>
             <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Location</th><th>Current page</th><th>Chat / enquiry</th><th>Pages viewed</th><th>Traffic source</th><th>Device</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
-              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.associated_enquiry||'No linked enquiry yet'}</td><td>{visits.filter(visit=>visit.visitorId===v.visitor_id).length}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
+              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000&&v.is_visible?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.associated_enquiry||'No linked enquiry yet'}</td><td>{visits.filter(visit=>visit.visitorId===v.visitor_id).length}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
             </tbody></table></div>
             {visitorPresence.length===0&&<p className="admin-empty-note">No visitor presence records are available yet. New sessions appear after the visitor-tracking migration is applied and the updated site is released.</p>}
             <div className="admin-console-panel-head"><div><h2>Recent page views</h2><p>Page views are not unique visitor counts.</p></div></div>
