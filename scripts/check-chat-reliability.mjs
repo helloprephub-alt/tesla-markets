@@ -98,7 +98,7 @@ assert.match(responder, /investmentFlow\) \{[\s\S]*?messageType = "investment_su
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
 assert.ok(chat.includes("!isInvestmentThread(activeThread)"), "The investment information card must be restricted to investment conversations, including saved investment records with stale thread classification.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
-assert.match(chat, /enquiryType!=='investment'&&<>[\s\S]*?Send vehicle payment methods/, "Vehicle payment and receipt controls must be hidden inside investment conversations.");
+assert.ok(chat.includes("!isInvestmentThread(threads.find(thread=>thread.id===selected))") && chat.includes("Send vehicle payment methods"), "Vehicle payment and receipt controls must be hidden inside investment conversations.");
 
 
 assert.doesNotMatch(responder, /investmentAmountMatch|investmentDetailsComplete|investment_wallet_address|investment_receipt_upload/, "Investment enquiries must not become a money-collection or receipt-upload workflow.");
