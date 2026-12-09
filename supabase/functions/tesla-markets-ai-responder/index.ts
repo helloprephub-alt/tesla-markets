@@ -406,7 +406,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: conversation, error: conversationError } = await admin
       .from("support_conversations")
-      .select("id,customer_id,status,responder_paused,vehicle_model,visitor_email,contact_phone,delivery_details,preferred_language")
+      .select("id,customer_id,status,responder_paused,enquiry_type,vehicle_model,visitor_email,contact_phone,delivery_details,preferred_language")
       .eq("id", conversationId)
       .maybeSingle();
     if (conversationError) throw conversationError;
@@ -777,7 +777,8 @@ const investmentIntentBody = customerMessage.body
     // investment amount or estimate a share purchase through Tesla Markets.
     intent = local.intent;
     requiresManagement = local.requiresManagement;
-    const investmentFlowMessage = incomingInvestmentTopic || intent.startsWith("investment");
+    const investmentConversation = String(conversation.enquiry_type || "") === "investment";
+    const investmentFlowMessage = investmentConversation || incomingInvestmentTopic || intent.startsWith("investment");
     // Investment conversations must not inherit vehicle checkout details or
     // capture contact/delivery fields, even if a customer volunteers them.
     extractedDelivery = investmentFlowMessage ? {} : local.delivery;
@@ -915,7 +916,7 @@ const paymentIntentBody = customerMessage.body
       const {error:cartSaveError}=await admin.from("support_conversations").update(cartUpdate).eq("id",conversationId);
       if(cartSaveError)throw cartSaveError;
     }
-    const investmentFlow = intent.startsWith("investment") || incomingInvestmentTopic;
+    const investmentFlow = investmentConversation || intent.startsWith("investment") || incomingInvestmentTopic;
     if (paymentChoice) {
       const selectedMethod = paymentChoice[1];
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
