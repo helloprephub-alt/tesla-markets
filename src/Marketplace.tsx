@@ -552,6 +552,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
         id: orderId,
         order_reference: reference,
         customer_id: user.id,
+        visitor_id: localStorage.getItem('tesla-markets-visitor-id') || null,
         customer_name: checkoutDetails.fullName.trim(),
         customer_email: user.email.toLowerCase(),
         customer_phone: checkoutDetails.phone.trim(),
