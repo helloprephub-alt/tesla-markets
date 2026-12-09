@@ -155,8 +155,8 @@ assert.match(admin, /Open chat/, "Each investment enquiry must link directly to 
 assert.match(chat, /new URLSearchParams\(window.location.search\)\.get\('conversation'\)/, "The inbox must open a conversation linked from the investment enquiry table.");
 assert.match(chat, /message_type:'investment_progress'/, "Management must be able to send structured investment progress cards.");
 assert.match(investmentJourney, /id="tm-investment-phone" type="tel" required/, "Investment enquiries must capture a phone contact as part of the customer details.");
-assert.match(investmentJourney, /sessionStorage\\.setItem\\(INVESTMENT_DRAFT_KEY/, "Investment enquiry progress must survive a page refresh.");
-assert.match(investmentJourney, /sessionStorage\\.removeItem\\(INVESTMENT_DRAFT_KEY\\)/, "A submitted investment enquiry must clear its saved draft.");
+assert.ok(investmentJourney.includes("sessionStorage.setItem(INVESTMENT_DRAFT_KEY"), "Investment enquiry progress must survive a page refresh.");
+assert.ok(investmentJourney.includes("sessionStorage.removeItem(INVESTMENT_DRAFT_KEY)"), "A submitted investment enquiry must clear its saved draft.");
 assert.match(chat, /responder_paused:investmentProgressStage==='under_review'\?\(activeThread\.responderPaused===true\):true/, "Routine investment review must keep AI available unless a human has already paused it.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
