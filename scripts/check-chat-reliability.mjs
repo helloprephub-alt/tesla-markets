@@ -162,11 +162,11 @@ assert.match(chat, /onInvestmentContinue/, "The management TSLA card must expose
 assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy investment cards must not keep rendering old static detail lists.");
 assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investment cards must not render old static sections.");
 assert.match(chat, /data.note&&type!=='investment_summary'/, "Legacy investment cards must not show the old lengthy note.");
-assert.match(chat, /type==='investment_summary'\?'TSLA shares'/, "All saved investment cards must use the concise TSLA title.");
-assert.match(responder, /Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
-assert.match(responder, /Do not send funds to a wallet supplied in this chat/, "The investment responder must warn customers against chat-provided wallet transfers.");
-assert.equal((responder.match(/Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/g)||[]).length, 2, "Both investment payment response branches must reject direct transfers and receipts.");
+assert.match(chat, /type==='investment_summary'\?'Tesla, Inc\. shares'/, "All saved investment cards must use the clear Tesla, Inc. share title.");
+assert.match(responder, /cannot accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
+assert.match(responder, /Please do not send funds or share payment evidence in this chat/, "The investment responder must warn customers against chat-provided investment payments.");
+assert.equal((responder.match(/cannot accept investment deposits, BTC transfers or payment receipts/g)||[]).length, 2, "Both investment payment response branches must reject direct transfers and receipts.");
 assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
 assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
-assert.match(chat, /brokerage authorised to serve your country/i, "The investment card must direct customers to appropriate brokerage access.");
-assert.match(chat, /No payment is taken here/i, "The indicative amount step must make clear that it does not collect payment.");
+assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
+assert.match(chat, /No payment requested/i, "The informational enquiry must make clear that it does not request payment.");
