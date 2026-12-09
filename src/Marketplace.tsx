@@ -552,7 +552,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
         id: orderId,
         order_reference: reference,
         customer_id: user.id,
-        visitor_id: localStorage.getItem('tesla-markets-visitor-id') || null,
+        visitor_id:(()=>{const key='tesla-markets-visitor-id';let id=localStorage.getItem(key);if(!id){id='visitor_'+crypto.randomUUID();localStorage.setItem(key,id);}return id;})(),
         customer_name: checkoutDetails.fullName.trim(),
         customer_email: user.email.toLowerCase(),
         customer_phone: checkoutDetails.phone.trim(),
