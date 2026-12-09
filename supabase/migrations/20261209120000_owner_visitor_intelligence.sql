@@ -176,7 +176,7 @@ begin
   values ((select auth.uid()), 'admin_role_assigned', 'customer_profile', p_user_id::text,
     jsonb_build_object('role',p_role,'permissions',coalesce(p_permissions,'{}')));
 end;
-$;
+$owner_set$;
 
 create or replace function public.owner_revoke_admin_role(p_user_id uuid)
 returns void
@@ -199,12 +199,7 @@ begin
   insert into public.admin_audit_logs (actor_id, action, entity_type, entity_id, details)
   values ((select auth.uid()), 'admin_role_revoked', 'customer_profile', p_user_id::text, '{}'::jsonb);
 end;
-$;
-
-revoke all on function public.owner_set_admin_role(uuid,text,text[]) from public;
-revoke all on function public.owner_revoke_admin_role(uuid) from public;
-grant execute on function public.owner_set_admin_role(uuid,text,text[]) to authenticated;
-grant execute on function public.owner_revoke_admin_role(uuid) to authenticated;
+$owner_revoke$;
 
 create or replace function public.record_site_presence_intelligence(
   p_visitor_id text,
