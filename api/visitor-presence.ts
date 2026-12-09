@@ -24,7 +24,7 @@ export default async function handler(request: Request, response: Response) {
   const referrer = clean(body.referrer, 500); let referrerHost = '';
   try { if (referrer) referrerHost = new URL(referrer).hostname.slice(0, 180); } catch {}
   const countryCode = clean(headers['x-vercel-ip-country'], 8).toUpperCase();
-  const countryName = countryCode;
+  const countryName = countryCode ? (new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) || countryCode) : '';
   const city = decodeHeader(headers['x-vercel-ip-city']);
   const region = decodeHeader(headers['x-vercel-ip-country-region']);
   const utm = (body.utm && typeof body.utm === 'object' ? body.utm : {}) as Record<string, unknown>;
