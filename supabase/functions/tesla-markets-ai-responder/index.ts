@@ -820,7 +820,10 @@ Deno.serve(async (req: Request) => {
       delete mergedDetails.selected_variant;
     }
     if (selectedVehicle && !mergedDetails.selected_variant && variants.length === 1) mergedDetails.selected_variant = cleanString(variants[0].name,100);
-    const hasPaymentIntent = /\b(payment|payment method|payment options|how do i pay|where do i pay|pay now|transfer|bank details|paiement|pago|zahlung)\b/i.test(normalized(customerMessage.body));
+const paymentIntentBody = customerMessage.body
+      .replace(/^\s*Payment preference\s*:\s*.*$/gim, '')
+      .replace(/^\s*Next step\s*:\s*.*$/gim, '');
+    const hasPaymentIntent = /\b(payment|payment method|payment options|payment details|how do i pay|where do i pay|pay now|send (?:the )?payment|transfer|bank details|paiement|pago|zahlung)\b/i.test(normalized(paymentIntentBody));
     const hasName = !!cleanString(mergedDetails.full_name,100);
     const hasEmail = !!cleanString(mergedDetails.email,200);
     const hasPhone = !!cleanString(mergedDetails.phone,60);
