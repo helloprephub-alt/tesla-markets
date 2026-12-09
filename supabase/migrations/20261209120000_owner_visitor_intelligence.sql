@@ -170,3 +170,85 @@ revoke all on function public.notify_admins_of_investment_enquiry() from public,
 revoke all on function public.notify_admins_of_new_visitor() from public, anon, authenticated;
 
 grant select on public.admin_memberships, public.visitor_intelligence, public.admin_login_events to authenticated;
+
+-- In-app notifications for the remaining requested event classes.
+create or replace function public.notify_admins_of_management_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_title text;
+  v_body text;
+  v_type text;
+  v_entity_type text;
+  v_entity_id text;
+begin
+  if tg_table_name = 'support_conversations' then
+    v_title := 'New customer enquiry';
+    v_body := 'A new customer conversation has been opened.';
+    v_type := 'new_enquiry';
+    v_entity_type := 'support_conversation';
+    v_entity_id := new.id::text;
+  elsif tg_table_name = 'vehicle_enquiries' then
+    v_title := 'New vehicle enquiry';
+    v_body := 'A customer submitted a vehicle enquiry.';
+    v_type := 'new_enquiry';
+    v_entity_type := 'vehicle_enquiry';
+    v_entity_id := new.id::text;
+  elsif tg_table_name = 'store_orders' then
+    if new.status = 'saved_for_later' then return new; end if;
+    v_title := 'New shop order';
+    v_body := 'A customer submitted a shop order for management review.';
+    v_type := 'new_order';
+    v_entity_type := 'store_order';
+    v_entity_id := new.id::text;
+  elsif tg_table_name = 'business_orders' then
+    v_title := 'New business order';
+    v_body := 'A new business order has been created.';
+    v_type := 'new_order';
+    v_entity_type := 'business_order';
+    v_entity_id := new.id::text;
+  elsif tg_table_name = 'admin_login_events' then
+    v_title := case when new.event_type = 'login_success' then 'Administrator signed in' else 'Administrator sign-in security event' end;
+    v_body := case when new.event_type = 'login_success' then 'An administrator account completed password verification.' else 'An administrator sign-in attempt was not successful.' end;
+    v_type := 'admin_login';
+    v_entity_type := 'admin_login_event';
+    v_entity_id := new.id::text;
+  else
+    return new;
+  end if;
+
+  insert into public.admin_notifications(title, body, type, entity_type, entity_id, is_read, created_at)
+  values (v_title, v_body, v_type, v_entity_type, v_entity_id, false, now());
+  return new;
+end;
+$$;
+
+drop trigger if exists notify_admins_on_new_support_conversation on public.support_conversations;
+create trigger notify_admins_on_new_support_conversation
+after insert on public.support_conversations
+for each row execute function public.notify_admins_of_management_event();
+
+drop trigger if exists notify_admins_on_new_vehicle_enquiry on public.vehicle_enquiries;
+create trigger notify_admins_on_new_vehicle_enquiry
+after insert on public.vehicle_enquiries
+for each row execute function public.notify_admins_of_management_event();
+
+drop trigger if exists notify_admins_on_new_store_order on public.store_orders;
+create trigger notify_admins_on_new_store_order
+after insert on public.store_orders
+for each row execute function public.notify_admins_of_management_event();
+
+drop trigger if exists notify_admins_on_new_business_order on public.business_orders;
+create trigger notify_admins_on_new_business_order
+after insert on public.business_orders
+for each row execute function public.notify_admins_of_management_event();
+
+drop trigger if exists notify_admins_on_admin_login_event on public.admin_login_events;
+create trigger notify_admins_on_admin_login_event
+after insert on public.admin_login_events
+for each row execute function public.notify_admins_of_management_event();
+
+revoke all on function public.notify_admins_of_management_event() from public, anon, authenticated;
