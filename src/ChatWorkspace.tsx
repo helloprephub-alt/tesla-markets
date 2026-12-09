@@ -371,8 +371,8 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         const amount=Number(payload?.amount);
         const {error:profileError}=await supabase.from('customer_profiles').update({display_name:details.name,email:details.email,phone:details.phone}).eq('id',viewerId);
         if(profileError)throw profileError;
-        const {error:conversationError}=await supabase.from('support_conversations').update({visitor_email:details.email,contact_phone:details.phone,enquiry_type:'investment',updated_at:new Date().toISOString()}).eq('id',threadId).eq('customer_id',viewerId);
-        if(conversationError)throw conversationError;
+        // The customer role has read/insert access but not conversation-update rights.
+        // Contact fields are saved to the customer's own profile and the enquiry record.
         const detailText=['Full name: '+details.name,'Email address: '+details.email,'Phone number: '+details.phone,'Country: '+details.country].join('\\n');
         const {error:answerError}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:detailText});
         if(answerError)throw answerError;
