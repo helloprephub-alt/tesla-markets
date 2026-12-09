@@ -31,7 +31,7 @@ export function VisitorIntelligence() {
       supabase.from('visitor_intelligence')
         .select('visitor_id,first_seen_at,last_seen_at,first_page,last_page,referrer_host,source,medium,campaign,device_type,browser,country_code,country_name,region,city,linked_customer_id')
         .order('last_seen_at', { ascending: false }).limit(500),
-      supabase.from('site_presence').select('visitor_id,last_seen_at')
+      supabase.from('site_presence').select('visitor_id,last_seen_at').order('last_seen_at',{ascending:false}).limit(500)
     ]);
     const queryError = visitorResult.error || presenceResult.error;
     if (queryError) setError(queryError.message);
