@@ -93,15 +93,15 @@ assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
-assert.ok(chat.includes("journey_step==='welcome'"),
+assert.ok(chat.includes("journeyStep==='welcome'"),
   "The first investment prompt must be a welcome card in the existing chat timeline.");
-assert.ok(chat.includes("journey_step==='amount'"),
+assert.ok(chat.includes("journeyStep==='amount'"),
   "The next persisted card must request the amount after the customer clicks Continue.");
-assert.ok(chat.includes("journey_step==='details'"),
+assert.ok(chat.includes("journeyStep==='details'"),
   "Customer details must be collected in a separate follow-on chat card.");
-assert.ok(chat.includes("journey_step==='review'"),
+assert.ok(chat.includes("journeyStep==='review'"),
   "The customer must review the amount and personal details before submission.");
-assert.ok(chat.includes("journey_step==='submitted'"),
+assert.ok(chat.includes("journeyStep==='submitted'"),
   "The final thank-you card must be appended only after the database insert succeeds.");
 assert.ok(chat.includes("tm-chat-investment-amount"),
   "The amount card must collect a positive numeric amount in USD.");
@@ -115,6 +115,8 @@ assert.ok(chat.includes("from('investment_enquiries').insert({customer_id:viewer
   "The submitted investment enquiry must be linked to the same customer and chat conversation.");
 assert.ok(chat.includes("investmentActionLock"),
   "The stage transition must prevent duplicate submissions.");
+assert.ok(chat.includes("expectedStage:Record<string,string>")&&chat.includes("latestStage.structured_data?.journey_step!==expectedStage[action]"),
+  "Each stage must validate the previous persisted stage to prevent retries from appending duplicate cards.");
 assert.ok(chat.includes("if(!existing){")&&chat.includes("await insertStage({journey_step:'submitted'"),
   "An existing enquiry must not be duplicated when the final submit action is retried.");
 assert.ok(chat.includes("onInvestmentStep={investmentPrompt?handleInvestmentStep:undefined}"),
