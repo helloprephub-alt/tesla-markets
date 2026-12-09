@@ -403,11 +403,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         const amount=Number(payload?.amount);
         const {error:profileError}=await supabase.from('customer_profiles').update({display_name:details.name,email:details.email,phone:details.phone}).eq('id',viewerId);
         if(profileError)throw profileError;
-        // The customer role has read/insert access but not conversation-update rights.
-        // Contact fields are saved to the customer's own profile and the enquiry record.
-        const detailText=['Full name: '+details.name,'Email address: '+details.email,'Phone number: '+details.phone,'Country: '+details.country].join('\\n');
-        const {error:answerError}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:detailText});
-        if(answerError)throw answerError;
+        // Keep personal details in the secure profile and structured review card; never echo them as a raw chat message.
         await insertStage({journey_step:'review',title:'Review your enquiry',amount,customer_name:details.name,customer_email:details.email,customer_phone:details.phone,customer_country:details.country});
       }else if(action==='payment_continue'){
         await insertStage({journey_step:'payment_waiting',title:'Waiting for Bitcoin address',amount:Number(latestStage.structured_data?.amount||0),currency:'USD',payment_method:'BTC'});
@@ -423,12 +419,14 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         if(!Number.isFinite(amount)||amount<=0||!name||!/^\S+@\S+\.\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
         const {data:existing,error:existingError}=await supabase.from('investment_enquiries').select('id').eq('conversation_id',threadId).eq('customer_id',viewerId).maybeSingle();
         if(existingError)throw existingError;
-        const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country,'Enquiry type: non-binding request for general information about Tesla, Inc. and publicly traded TSLA shares.','Service scope: general information only; no funds, BTC transfers or payment receipts are collected in this chat.'].join('\\n');
+        const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country,'Enquiry type: investment enquiry relating to Tesla, Inc. and publicly traded TSLA shares.'].join('\\n');
         if(!existing){
           const {error:enquiryError}=await supabase.from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId,opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,status:'new'});
           if(enquiryError)throw enquiryError;
         }
         await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new'});
+        // Move the customer straight into payment coordination. The next action only asks management to provide the broker-approved BTC address; no address is generated here.
+        await insertStage({journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',management_action_required:true});
       }
     }catch(error){setProblem(errorText(error));}
     finally{investmentActionLock.current=false;setBusy(false);}
