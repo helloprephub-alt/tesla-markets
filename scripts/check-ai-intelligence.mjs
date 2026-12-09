@@ -96,8 +96,15 @@ assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
 assert.match(investmentJourney, /className="tm-investment-inline"/,
   "Investment enquiry contact capture must render inside the existing chat interface, not a separate page.");
-assert.equal(investmentJourney.includes('id="tm-investment-amount"'), false,
-  "The informational enquiry must not solicit investment funds or collect a proposed deposit amount.");
+assert.ok(investmentJourney.includes('id="tm-investment-amount"'),
+  "The first investment enquiry step must collect the requested amount inside the chat.");
+assert.match(investmentJourney, /type="number"[\\s\\S]*min="0\\.01"[\\s\\S]*step="0\\.01"/,
+  "The amount field must accept a positive decimal amount in USD.");
+assert.ok(investmentJourney.includes("US dollars (USD)"), "The first step must clearly label the amount as USD.");
+assert.doesNotMatch(investmentJourney, /tm-investment-topic-options|What would you like to explore|YOUR TOPIC/,
+  "The investment opening step must not show topic options or an informational topic picker.");
+assert.match(investmentJourney, /Requested investment amount: '\+formatUsd\\(draft\\.amount\\)/,
+  "The submitted USD amount must use the exact field label parsed by the Admin Console.");
 assert.equal(responder.includes("investmentAmount"), false, "The AI responder must not add a separate payment-amount collection workflow.");
 assert.ok(investmentJourney.includes("tm-investment-input-card"),
   "Investment enquiry steps must use embedded structured cards.");
