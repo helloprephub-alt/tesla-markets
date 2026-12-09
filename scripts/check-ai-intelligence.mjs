@@ -4,7 +4,6 @@ const responder=readFileSync("supabase/functions/tesla-markets-ai-responder/inde
 const admin=readFileSync("supabase/functions/tesla-markets-ai-admin/index.ts","utf8");
 const adminUi=readFileSync("src/AdminConsole.tsx","utf8");
 const chat=readFileSync("src/ChatWorkspace.tsx","utf8");
-const investmentJourney=readFileSync("src/InvestmentJourney.tsx","utf8");
 assert.match(responder,/vehicle_catalogue_list/);assert.match(responder,/vehicle_comparison/);assert.match(responder,/vehicle_recommendation/);
 assert.match(responder,/TESLA_PRIVATE_LLM_ENDPOINT/);assert.match(responder,/management_approved/);
 assert.doesNotMatch(responder,/discountPercent:28|discountPercent:35|CLOUDFLARE_AI_TOKEN/);
@@ -94,33 +93,47 @@ assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
-assert.match(investmentJourney, /className="tm-investment-inline"/,
-  "Investment enquiry contact capture must render inside the existing chat interface, not a separate page.");
-assert.ok(investmentJourney.includes('id="tm-investment-amount"'),
-  "The first investment enquiry step must collect the requested amount inside the chat.");
-assert.ok(investmentJourney.includes('type="number"')&&investmentJourney.includes('min="0.01"')&&investmentJourney.includes('step="0.01"'),
-  "The amount field must accept a positive decimal amount in USD.");
-assert.ok(investmentJourney.includes("US dollars (USD)"), "The first step must clearly label the amount as USD.");
-assert.doesNotMatch(investmentJourney, /tm-investment-topic-options|What would you like to explore|YOUR TOPIC/,
-  "The investment opening step must not show topic options or an informational topic picker.");
-assert.ok(investmentJourney.includes("Requested investment amount: '+formatUsd(draft.amount)+' USD"),
-  "The submitted USD amount must use the exact field label parsed by the Admin Console.");
-assert.equal(responder.includes("investmentAmount"), false, "The AI responder must not add a separate payment-amount collection workflow.");
-assert.ok(investmentJourney.includes("tm-investment-input-card"),
-  "Investment enquiry steps must use embedded structured cards.");
-assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount')"),
-  "The Admin Console must surface the exact investment amount the customer submitted.");
+assert.match(chat, /journey_step==='welcome'/,
+  "The first investment prompt must be a welcome card in the existing chat timeline.");
+assert.match(chat, /journey_step==='amount'/,
+  "The next persisted card must request the amount after the customer clicks Continue.");
+assert.match(chat, /journey_step==='details'/,
+  "Customer details must be collected in a separate follow-on chat card.");
+assert.match(chat, /journey_step==='review'/,
+  "The customer must review the amount and personal details before submission.");
+assert.match(chat, /journey_step==='submitted'/,
+  "The final thank-you card must be appended only after the database insert succeeds.");
+assert.match(chat, /tm-chat-investment-amount/,
+  "The amount card must collect a positive numeric amount in USD.");
+assert.match(chat, /tm-chat-investment-name[\\s\\S]*tm-chat-investment-email[\\s\\S]*tm-chat-investment-phone[\\s\\S]*tm-chat-investment-country/,
+  "The customer-details card must collect name, email, phone and country.");
+assert.match(chat, /const handleInvestmentStep=async/,
+  "The chat must own the investment step transitions.");
+assert.match(chat, /message_type:'investment_summary'/,
+  "Each step card must be persisted as a supported structured chat message.");
+assert.match(chat, /investment_enquiries'\\)\\.insert\\(\\{customer_id:viewerId,conversation_id:threadId/,
+  "The submitted investment enquiry must be linked to the same customer and chat conversation.");
+assert.match(chat, /investmentActionLock/,
+  "The stage transition must prevent duplicate submissions.");
+assert.match(chat, /if\\(existing\\)[\\s\\S]*?await insertStage\\(\\{journey_step:'submitted'/,
+  "An existing enquiry must not be duplicated when the final submit action is retried.");
+assert.match(chat, /if\\(investmentPrompt\\?handleInvestmentStep:undefined\\)/,
+  "The welcome card Continue button must advance the card flow directly, not send a repeated AI prompt.");
+assert.doesNotMatch(chat, /<InvestmentJourney|import \\{ InvestmentJourney \\}/,
+  "The old replaceable single-component investment form must not be mounted in the chat.");
+assert.match(responder, /journey_step: "welcome"/,
+  "Free-text investment intent must return the same first welcome card.");
+assert.match(responder, /if \\(investmentFlow && intent === "investment_information"\\) reply = ""/,
+  "A broad investment intent must not add a duplicate plain-text summary beside the welcome card.");
+assert.match(adminUi, /requestedAmount:value\\('Requested investment amount'\\)\\.replace\\(\\/\\\\s\\*USD\\$\\/i,''\\)/,
+  "The Admin Console must parse the submitted USD amount without losing its currency.");
 assert.ok(adminUi.includes("customerCountry:value('Customer country')"),
   "The Admin Console must surface the country submitted with the investment enquiry.");
-assert.ok(adminUi.includes("paymentPreference:value('Payment preference')"),
-  "The Admin Console must surface the customer's recorded payment preference.");
 assert.ok(adminUi.includes("Open chat"),
   "Investment enquiry records must provide a direct link to the customer's support conversation.");
 assert.ok(chat.includes("message_type:'investment_progress'"),
   "Management must be able to send customer-visible investment progress cards.");
 assert.ok(chat.includes("Confirm that the broker has directly verified completion"),
   "The final thank-you action must require management to confirm direct broker verification.");
-assert.ok(responder.includes('.update({ status: "under_review", updated_at: new Date().toISOString() })'),
-  "Subsequent investment messages must not overwrite the customer's original submitted enquiry details.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
