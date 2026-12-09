@@ -39,6 +39,8 @@
 .tm-investment-message>div{min-width:0;padding:12px 15px;border-radius:4px 16px 16px 16px;background:#f1f2ee;border:1px solid rgba(17,24,32,.045)}
 .tm-investment-message small{display:block;margin-bottom:5px;color:#8d754e;font-size:8px;font-weight:850;letter-spacing:.14em}
 .tm-investment-message p{margin:0;color:#303c44;font-size:12px;line-height:1.65}
+.tm-investment-topic-chips{display:flex;flex-wrap:wrap;gap:7px;padding-left:39px}
+.tm-investment-topic-chips span{padding:7px 10px;border:1px solid rgba(183,149,93,.28);border-radius:999px;background:rgba(255,255,255,.68);color:#806843;font-size:9px;font-weight:750;letter-spacing:.01em}
 .tm-investment-message-avatar{flex:0 0 29px;width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#17212a;color:#e5cf9e;font:800 8px Manrope,sans-serif;letter-spacing:.04em}
 .tm-investment-message-customer{justify-self:end;max-width:78%}
 .tm-investment-message-customer>div{background:#18232c;border-color:#18232c;border-radius:16px 4px 16px 16px}
@@ -101,7 +103,7 @@
  .tm-investment-conversation{padding:0 13px 15px;border-radius:19px}
  .tm-investment-conversation-top{height:47px;font-size:7px;letter-spacing:.12em}
  .tm-investment-secure-label{font-size:7px}
- .tm-investment-chat-log{padding:16px 0 13px;gap:11px}
+ .tm-investment-chat-log{padding:16px 0 13px;gap:11px}\n .tm-investment-topic-chips{padding-left:0;gap:6px}\n .tm-investment-topic-chips span{font-size:8px;padding:6px 8px}
  .tm-investment-message{max-width:96%}
  .tm-investment-message p{font-size:11px}
  .tm-investment-input-card{padding:17px 14px;border-radius:15px}
