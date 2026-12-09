@@ -37,6 +37,7 @@ const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
 type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
 type Visit = { id: string; page: string; createdAt: number };
+type VisitorPresence = { visitor_id:string; page:string; last_seen_at:string; country_code:string|null; country_name:string|null; city:string|null; region:string|null; referrer_host:string|null; utm_source:string|null; utm_medium:string|null; utm_campaign:string|null; device_type:string|null; browser_name:string|null; os_name:string|null; is_visible:boolean; started_at:string };
 type OperationalOrder = {id:string;reference:string;item:string;status:string;amount:number;currency:string;customerId:string;conversationId:string|null;paymentUrl:string|null;createdAt:number};
 type OperationalPayment = {id:string;reference:string;orderId:string;amount:number;currency:string;method:string;providerReference:string|null;status:string;createdAt:number};
 type ShopOrderReview = {
@@ -112,6 +113,7 @@ export function AdminConsole() {
   const [updatingVehicleCatalog,setUpdatingVehicleCatalog]=useState<string|null>(null);
   const [updatingEnquiry,setUpdatingEnquiry]=useState<string|null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [visitorPresence,setVisitorPresence]=useState<VisitorPresence[]>([]);
   const [orders,setOrders]=useState<OperationalOrder[]>([]);
   const [payments,setPayments]=useState<OperationalPayment[]>([]);
   const [shopOrders,setShopOrders]=useState<ShopOrderReview[]>([]);
@@ -378,13 +380,14 @@ export function AdminConsole() {
   const load = async () => {
     setRefreshing(true);
     try {
-      const [visitCount, clickCount, conversationCount, messageCount, presenceCount, visitorLog, conversationRows, customerCount, customerProfileRows, vehicleEnquiryRows, investmentEnquiryRows, vehicleCatalogRows, orderRows, paymentRows, storeOrderRows, storeProofRows, taskRows, noticeRows, auditRows, translationIssueRows] = await Promise.all([
+      const [visitCount, clickCount, conversationCount, messageCount, presenceCount, visitorLog, presenceRows, conversationRows, customerCount, customerProfileRows, vehicleEnquiryRows, investmentEnquiryRows, vehicleCatalogRows, orderRows, paymentRows, storeOrderRows, storeProofRows, taskRows, noticeRows, auditRows, translationIssueRows] = await Promise.all([
         supabase.from('site_visits').select('id', { count:'exact', head:true }),
         supabase.from('site_clicks').select('id', { count:'exact', head:true }),
         supabase.from('support_conversations').select('id', { count:'exact', head:true }),
         supabase.from('support_messages').select('id', { count:'exact', head:true }),
         supabase.from('site_presence').select('visitor_id', { count:'exact', head:true }).gte('last_seen_at', new Date(Date.now()-90000).toISOString()),
         supabase.from('site_visits').select('id,page,created_at').order('created_at',{ascending:false}).limit(100),
+        supabase.from('site_presence').select('visitor_id,page,last_seen_at,country_code,country_name,city,region,referrer_host,utm_source,utm_medium,utm_campaign,device_type,browser_name,os_name,is_visible,started_at').order('last_seen_at',{ascending:false}).limit(500),
         supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language').order('updated_at',{ascending:false}).limit(100),
         supabase.from('customer_profiles').select('id',{count:'exact',head:true}).eq('is_admin',false),
         supabase.from('customer_profiles').select('id,display_name,email,phone,crm_stage,created_at,is_admin').order('created_at',{ascending:false}).limit(500),
@@ -400,7 +403,7 @@ export function AdminConsole() {
         supabase.from('admin_audit_logs').select('id,action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(100),
         supabase.from('translation_issues').select('id,target_language,issue_type,component,details,created_at').order('created_at',{ascending:false}).limit(100),
       ]);
-      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
+      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,presenceRows,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
       setTranslationIssues((translationIssueRows.data||[]) as any[]);
       const rows=conversationRows.data||[];
       const profiles=customerProfileRows.data||[];
@@ -418,6 +421,7 @@ export function AdminConsole() {
       setOverview({visits:visitCount.count||0,clicks:clickCount.count||0,conversations:conversationCount.count||0,messages:messageCount.count||0,generatedImages:0,onlineNow:presenceCount.count||0,updatedAt:Date.now()});
       setThreads(mapped);
       setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime()})));
+      setVisitorPresence((presenceRows.data||[]) as VisitorPresence[]);
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
       setOrderAmounts(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,String(row.agreed_amount||'')])))
@@ -928,6 +932,7 @@ export function AdminConsole() {
     { id: 'ai' as const, label: 'AI Management', icon: Activity, group:'WORKSPACE' },
     { id: 'messages' as const, label: 'Messages & Inbox', icon: MessageCircle, group:'WORKSPACE' },
     { id: 'customers' as const, label: 'Customers', icon: Users, group:'WORKSPACE' },
+    { id: 'visitors' as const, label: 'Live Visitors', icon: Eye, group:'WORKSPACE' },
     { id: 'operations' as const, label: 'Enquiries', icon: ClipboardList, group:'WORKSPACE' },
     { id: 'tasks' as const, label: 'Tasks & Follow-ups', icon: ListTodo, group:'WORKSPACE' },
     { id: 'shop' as const, label: 'Shop Catalogue', icon: ShoppingBag, group:'BUSINESS OPERATIONS' },
@@ -1006,7 +1011,21 @@ export function AdminConsole() {
             <section className="tm-dashboard-card tm-chat-dashboard"><div className="tm-card-heading"><div><h2>Customer Conversations</h2><p>Inbox, live replies and customer details.</p></div><button onClick={()=>setSection('messages')}>Open full inbox <ArrowUpRight size={13}/></button></div><p className="admin-empty-note">Your latest enquiries are listed above. Open the full inbox when you are ready to read and reply to customers.</p></section>
             <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{nav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
-          {section === 'visitors' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>{visits.length} recent page views</h2><p>Page-level activity; this is not a count of unique people.</p></div></div>{visits.slice(0,8).map(v=><div className="tm-activity-row" key={v.id}><span><Activity size={15}/></span><div><b>Page visit recorded</b><small>{v.page}</small></div><time>{new Date(v.createdAt).toLocaleTimeString()}</time></div>)}{visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{new Date(visit.createdAt).toLocaleString()}</td><td>{visit.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}</section>}
+          {section === 'visitors' && <section className="admin-console-panel">
+            <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and recorded acquisition data. A visitor ID is not a verified real-world identity.</p></div><button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div>
+            <div className="tm-kpi-grid">
+              <article className="tm-kpi-card"><div><small>Active · 2 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=120000).length}</strong></div></article>
+              <article className="tm-kpi-card"><div><small>Recently active · 10 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=600000).length}</strong></div></article>
+              <article className="tm-kpi-card"><div><small>Known countries</small><strong>{new Set(visitorPresence.map(v=>v.country_code).filter(Boolean)).size}</strong></div></article>
+              <article className="tm-kpi-card"><div><small>Tracked page views</small><strong>{overview?.visits??0}</strong></div></article>
+            </div>
+            <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Location</th><th>Current page</th><th>Traffic source</th><th>Device</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
+              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
+            </tbody></table></div>
+            {visitorPresence.length===0&&<p className="admin-empty-note">No visitor presence records are available yet. New sessions appear after the visitor-tracking migration is applied and the updated site is released.</p>}
+            <div className="admin-console-panel-head"><div><h2>Recent page views</h2><p>Page views are not unique visitor counts.</p></div></div>
+            {visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(v=><tr key={v.id}><td>{v.page}</td><td>{new Date(v.createdAt).toLocaleString()}</td><td>{v.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}
+          </section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
           {section === 'commerce' && <Suspense fallback={<p className="admin-empty-note">Loading commerce metadata…</p>}><AdminCommerceMetadata/></Suspense>}
           {section === 'reviews' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER FEEDBACK MODERATION</div><h2>{customerReviews.length} review records loaded</h2><p>Approve appropriate customer feedback for public display. Mark a purchase verified only after matching the order reference to the actual order record.</p></div><button className="btn btn-outline" onClick={()=>setSection('reviews')}>Refresh</button></div>{customerReviewsLoading?<p className="admin-empty-note">Loading customer reviews…</p>:customerReviews.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer / product</th><th>Rating & review</th><th>Order reference</th><th>Status</th><th>Actions</th></tr></thead><tbody>{customerReviews.map(item=><tr key={item.id}><td><b>{item.customer_name}</b><small>{item.product_name}</small><small>{item.source.replaceAll('_',' ')}</small></td><td><b>{'★'.repeat(item.rating)}{'☆'.repeat(5-item.rating)}</b><p>{item.review_text}</p><small>{new Date(item.review_date+'T00:00:00').toLocaleDateString()}</small></td><td>{item.order_reference||'Not supplied'}</td><td>{item.import_status==='Success'?'Import: Success · ':''}{item.status}{item.verified_purchase?' · verified purchase':''}</td><td><div className="admin-review-actions">{item.status!=='published'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'published'})}>Publish</button>}{item.status!=='rejected'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'rejected'})}>Reject</button>}<button disabled={customerReviewAction===item.id||!item.order_reference} onClick={()=>item.verified_purchase?void updateCustomerReview(item.id,{verified_purchase:false,purchase_date:null}):void verifyCustomerReviewPurchase(item)}>{item.verified_purchase?'Unverify':'Verify order'}</button></div></td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No customer review records have been submitted or imported.</p>}</section>}
