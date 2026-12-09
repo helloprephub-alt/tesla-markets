@@ -1,5 +1,6 @@
 import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import './investment-experience.css';
 import { supabase, isCurrentUserAdmin } from './lib/supabase';
 import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, X } from 'lucide-react';
 
@@ -120,7 +121,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
   // Cart cards must not invent a generic vehicle photo when the exact selected
   // trim has no verified matching image. Other vehicle cards keep their fallback.
   const fallbackImage=type==='cart_summary'?'':(slug?'/resources/'+slug+'-1.jpg':'');
-  const imageUrl=type==='cart_summary'?'':(typeof data.image_url==='string'&&data.image_url.trim()?data.image_url:fallbackImage);
+  const imageUrl=type==='investment_summary'||type==='cart_summary'?'':(typeof data.image_url==='string'&&data.image_url.trim()?data.image_url:fallbackImage);
   const galleryCounts:Record<string,number>={'model-3':5,'model-y':5,'cybertruck':10,'roadster':5,'semi':10};
   const gallery=Array.isArray(data.gallery_urls)&&data.gallery_urls.length?data.gallery_urls.filter((url:any)=>typeof url==='string'&&url.trim()):Array.from({length:galleryCounts[slug]||0},(_,index)=>'/resources/'+slug+'-'+(index+1)+'.jpg');
   const metrics=rows(data.metrics), fields=rows(data.fields);
@@ -129,12 +130,12 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
     <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span>{data.status&&type!=='investment_summary'&&<span className={'tm-rich-card-status '+(String(data.status).toLowerCase().includes('pending')?'pending':'')}>{String(data.status).toUpperCase()}</span>}</div>
     {imageUrl&&<img className="tm-rich-card-image" src={imageUrl} alt={title+' vehicle'} loading="lazy" decoding="async" onError={event=>{const image=event.currentTarget;if(fallbackImage&&image.dataset.fallback!=='tried'&&image.src!==new URL(fallbackImage,window.location.origin).href){image.dataset.fallback='tried';image.src=fallbackImage;}else{image.style.display='none';}}}/>}
     {gallery.length>1&&<div className="tm-rich-card-gallery">{gallery.slice(1,4).map((url:string,index:number)=><img key={url} src={url} alt={title+' gallery '+(index+2)} loading="lazy" decoding="async" onError={event=>{event.currentTarget.style.display='none';}}/>)}</div>}
-    <div className="tm-rich-card-heading"><h3>{type==='investment_summary'?'TSLA shares':title}</h3>{type!=='investment_summary'&&data.subtitle&&<p>{String(data.subtitle)}</p>}{type!=='investment_summary'&&data.description&&<p className="tm-rich-card-description">{String(data.description)}</p>}</div>
+    <div className="tm-rich-card-heading"><h3>{type==='investment_summary'?'Tesla, Inc. shares':title}</h3>{type!=='investment_summary'&&data.subtitle&&<p>{String(data.subtitle)}</p>}{type!=='investment_summary'&&data.description&&<p className="tm-rich-card-description">{String(data.description)}</p>}</div>
     {type==='investment_summary'&&<section className="tm-investment-overview" aria-label="TSLA share information">
-      <div className="tm-investment-overview-kicker">NASDAQ LISTED · TSLA</div>
+      <div className="tm-investment-overview-kicker">MARKET IDENTIFIER · NASDAQ</div>
       <div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div>
-      <p className="tm-investment-positive-copy">Tesla, Inc. common stock is listed on Nasdaq under ticker TSLA.</p>
-      <div className="tm-investment-next-step"><span>YOUR NEXT STEP</span><b>Continue your TSLA enquiry</b></div>
+      <p className="tm-investment-positive-copy">Tesla, Inc. is listed on Nasdaq under the ticker symbol TSLA. Explore verified company and market information before making independent decisions.</p>
+      <div className="tm-investment-next-step"><span>IN THIS CONVERSATION</span><b>Ask about the company, its shares or market terminology.</b></div>
     </section>}
     {type==='investment_summary'&&onInvestmentContinue&&<button type="button" className="tm-investment-continue-button" onClick={onInvestmentContinue}>Continue <ArrowRight size={17}/></button>}
     {data.amount&&<div className="tm-rich-card-amount"><span>{variantPromo?"PROMOTIONAL PRICE":String(data.amount_label||'AMOUNT')}</span><strong>{variantBase>0?money(variantSale):String(data.amount)}</strong>{variantPromo&&<small>{variantDiscount}% OFF · Was {money(variantBase)}</small>}</div>}
@@ -377,38 +378,52 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       setDraft('');setImages([]);setAttachOpen(false);if(!isTyping)await refresh();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
-  if(intent?.type==='investment'&&!investmentAmount) return <section className="tm-enquiry-gate tm-investment-gate"><div className="tm-enquiry-card tm-investment-wizard-card">
-    <div className="tm-investment-progress"><span>STEP 1 OF 2</span><div><i/></div></div>
-    <div className="tm-enquiry-mark">TM</div>
-    <span className="tm-enquiry-eyebrow">TESLA MARKETS · TSLA SHARE ENQUIRY</span>
-    <h1>Start your TSLA enquiry.</h1>
-    <p>Tesla, Inc. common stock is listed on Nasdaq under ticker TSLA.</p>
-    <form onSubmit={e=>{e.preventDefault();const raw=String(new FormData(e.currentTarget).get('amount')||'').trim();const value=Number(raw);if(!Number.isFinite(value)||value<=0)return;setInvestmentAmount(String(value));}}>
-      <label className="tm-investment-amount-label">How much are you considering investing?
-        <span>USD</span><input name="amount" type="number" min="1" step="0.01" inputMode="decimal" required placeholder="Enter amount in USD" autoComplete="off"/>
-      </label>
-      <small className="tm-investment-amount-hint">Indicative enquiry amount only. No payment is taken here.</small>
-      <button className="tm-enquiry-submit tm-investment-next-button" type="submit">Continue <ArrowRight size={17}/></button>
-    </form>
-    <button className="tm-enquiry-back" type="button" onClick={onBack}><ArrowLeft size={15}/> Back to website</button>
-  </div></section>;
-  if(intent && (!customerDetails.name || !customerDetails.email)) return <section className={intent.type==='investment'?'tm-enquiry-gate tm-investment-gate':'tm-enquiry-gate'}><div className={'tm-enquiry-card '+(intent.type==='investment'?'tm-investment-wizard-card':'')}>
-    {intent.type==='investment'&&<div className="tm-investment-progress"><span>STEP 2 OF 2</span><div><i className="complete"/></div></div>}
-    <div className="tm-enquiry-mark">TM</div>
-    <span className="tm-enquiry-eyebrow">{intent.type==='investment'?'TESLA MARKETS · TSLA SHARE ENQUIRY':'TESLA MARKETS · MANAGEMENT'}</span>
-    <h1>{intent.type==='investment'?tr("Complete your TSLA enquiry"):tr("Let’s get you to the right conversation.")}</h1>
-    <p>{intent.type==='investment'?tr("Enter your contact details to continue."):tr("Share your contact details so our team can identify your enquiry and respond with the right context.")}</p>
-    {intent.type==='investment'&&<div className="tm-investment-amount-summary"><span>INDICATIVE AMOUNT</span><strong>US$ {Number(investmentAmount).toLocaleString('en-US',{maximumFractionDigits:2})}</strong><button type="button" onClick={()=>setInvestmentAmount('')}>Edit amount</button></div>}
-    <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const next={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),phone:String(data.get('phone')||'').trim()};if(!next.name||!next.email)return;localStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-chat-context',context);setCustomerDetails(next);setBooting(true);}}>
-      <label>{tr("Full name")}<input name="name" autoComplete="name" defaultValue={customerDetails.name} required placeholder={tr("Full name")}/></label>
-      <label>{tr("Email address")}<input name="email" type="email" autoComplete="email" defaultValue={customerDetails.email} required placeholder="you@example.com"/></label>
-      <label>{tr('Phone number')} <span>{tr("(optional)")}</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={customerDetails.phone} placeholder="e.g. +1 555 123 4567"/></label>
-      {intent.type==='vehicle'&&<label>{tr("What would you like to know?")}<select value={enquiryKind} onChange={e=>setEnquiryKind(e.target.value)}><option>{tr("Buying")}</option><option>{tr("Pricing")}</option><option>{tr("Availability")}</option><option>{tr("Other")}</option></select></label>}
-      <button className="tm-enquiry-submit" type="submit">{intent.type==='investment'?'Submit TSLA enquiry':tr('Continue to management chat')} <ArrowRight size={17}/></button>
-    </form>
-    <button className="tm-enquiry-back" type="button" onClick={onBack}><ArrowLeft size={15}/> {tr('Back to website')}</button>
-    {intent.type!=='investment'&&<small className="tm-enquiry-privacy">{tr("Your details are saved on this device so you do not need to enter them again for future enquiries here.")}</small>}
-  </div></section>;
+  if(intent?.type==='investment'&&(!investmentAmount||!customerDetails.name||!customerDetails.email)) return <section className="tm-investment-intake-screen">
+    <header className="tm-investment-intake-header">
+      <div className="tm-investment-brand-lockup"><span className="tm-investment-brand-monogram">TM</span><span><b>TESLA MARKETS</b><small>TSLA INFORMATION DESK</small></span></div>
+      <button type="button" onClick={onBack}><ArrowLeft size={15}/> Back to website</button>
+    </header>
+    <main className="tm-investment-intake-main">
+      <div className="tm-investment-intake-intro">
+        <span className="tm-investment-eyebrow"><i/> INVESTMENT ENQUIRY</span>
+        <h1>Make sense of <em>TSLA.</em></h1>
+        <p>Get clear, focused information about Tesla, Inc. and its publicly traded shares. Tell us what you are researching and we’ll keep the conversation relevant.</p>
+      </div>
+      <div className="tm-investment-conversation">
+        <div className="tm-investment-conversation-top"><span className="tm-investment-live-dot"/> ENQUIRY CONVERSATION <span className="tm-investment-secure-label"><ShieldCheck size={13}/> PRIVATE ENQUIRY</span></div>
+        <div className="tm-investment-chat-log">
+          <div className="tm-investment-message tm-investment-message-assistant">
+            <span className="tm-investment-message-avatar">TM</span>
+            <div><small>TESLA MARKETS</small><p>Welcome. I can help you explore Tesla, Inc., understand the TSLA ticker and find reliable information about the shares. What would you like to research?</p></div>
+          </div>
+          {investmentAmount&&<div className="tm-investment-message tm-investment-message-customer"><div><small>YOUR ENQUIRY</small><p>I’m researching an amount of <strong>US$ {Number(investmentAmount).toLocaleString('en-US',{maximumFractionDigits:2})}</strong>.</p></div></div>}
+          <div className="tm-investment-message tm-investment-message-assistant">
+            <span className="tm-investment-message-avatar">TM</span>
+            <div><small>TESLA MARKETS</small><p>{investmentAmount?"Thank you. Share your contact details so the team can respond to your enquiry.":"To give the team useful context, you can share the amount you are researching. This is optional context for an information enquiry, not an investment order."}</p></div>
+          </div>
+        </div>
+        {!investmentAmount?<form className="tm-investment-input-card" onSubmit={e=>{e.preventDefault();const raw=String(new FormData(e.currentTarget).get('amount')||'').trim();const value=Number(raw);if(!Number.isFinite(value)||value<=0)return;setInvestmentAmount(String(value));}}>
+          <div className="tm-investment-card-heading"><span>01 / 02</span><span>ENQUIRY CONTEXT</span></div>
+          <h2>What amount are you researching?</h2>
+          <p>This helps us understand the context of your question. It does not reserve shares or initiate a transaction.</p>
+          <label className="tm-investment-field-label" htmlFor="tm-investment-amount">Indicative amount <span>USD</span></label>
+          <div className="tm-investment-currency-input"><span>$</span><input id="tm-investment-amount" name="amount" type="number" min="1" step="0.01" inputMode="decimal" required placeholder="Enter an amount" autoComplete="off"/></div>
+          <button className="tm-investment-primary-button" type="submit">Continue <ArrowRight size={17}/></button>
+        </form>:<form className="tm-investment-input-card" onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const next={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),phone:String(data.get('phone')||'').trim()};if(!next.name||!next.email)return;localStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-chat-context',context);setCustomerDetails(next);setBooting(true);}}>
+          <div className="tm-investment-card-heading"><span>02 / 02</span><span>YOUR CONTACT DETAILS</span></div>
+          <h2>Where should we reach you?</h2>
+          <p>Share the details the team can use to respond to this enquiry.</p>
+          <div className="tm-investment-amount-recap"><span>AMOUNT YOU’RE RESEARCHING</span><strong>US$ {Number(investmentAmount).toLocaleString('en-US',{maximumFractionDigits:2})}</strong><button type="button" onClick={()=>setInvestmentAmount('')}>Edit</button></div>
+          <label className="tm-investment-field-label" htmlFor="tm-investment-name">Full name</label><input className="tm-investment-text-input" id="tm-investment-name" name="name" autoComplete="name" defaultValue={customerDetails.name} required placeholder="Your full name"/>
+          <label className="tm-investment-field-label" htmlFor="tm-investment-email">Email address</label><input className="tm-investment-text-input" id="tm-investment-email" name="email" type="email" autoComplete="email" defaultValue={customerDetails.email} required placeholder="you@example.com"/>
+          <label className="tm-investment-field-label" htmlFor="tm-investment-phone">Phone number <span>OPTIONAL</span></label><input className="tm-investment-text-input" id="tm-investment-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={customerDetails.phone} placeholder="Include country code"/>
+          <button className="tm-investment-primary-button" type="submit">Open my enquiry <ArrowRight size={17}/></button>
+        </form>}
+        <p className="tm-investment-intake-footnote">Information only. Tesla Markets is independent of Tesla, Inc. and is not a brokerage. We do not accept investment deposits or execute share trades.</p>
+      </div>
+      <div className="tm-investment-trust-row"><span><ShieldCheck size={15}/> Your enquiry stays in the secure chat</span><span><CircleDollarSign size={15}/> No payment requested</span></div>
+    </main>
+  </section>;
   return <section className="chat-fullscreen customer-chat-screen">
     <header className="chat-appbar"><button onClick={onBack} aria-label={tr("Back to website")}><ArrowLeft size={18}/><span>{tr("Back")}</span></button><div className="chat-appbar-brand"><ManagementAvatar className="chat-brand-avatar"/><div><b>Tesla Markets Management <BadgeCheck className="chat-verified-badge" size={16} fill="#1685e8" color="#1685e8" aria-label="Verified management profile"/></b></div></div><ThemeToggle className="chat-theme-toggle"/></header>
     <div className="chat-full-body"><div className="chat-conversation-shell">
