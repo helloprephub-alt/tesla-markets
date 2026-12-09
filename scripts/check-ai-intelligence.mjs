@@ -78,6 +78,12 @@ const protectedInvestmentBlock = protectedStart >= 0 && protectedEnd > protected
 assert.ok(protectedInvestmentBlock.length > 0, "Protected intent block must remain present.");
 assert.equal(protectedInvestmentBlock.includes('"investment_information"'), false,
   "Contextual investment information replies must be eligible for the constrained private model to improve the conversation.");
+assert.ok(responder.includes("replace(/^\\s*Payment preference\\s*:\\s*.*$/gim, '')"),
+  "The structured Bitcoin preference must be excluded from the AI's payment-request detector.");
+assert.ok(responder.includes("test(normalized(investmentIntentBody))"),
+  "Investment intent classification must evaluate the form text after removing labelled preference fields.");
+assert.ok(responder.includes("test(normalized(paymentIntentBody))"),
+  "The subsequent payment-intent guard must ignore the recorded preference and next-step labels.");
 assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
