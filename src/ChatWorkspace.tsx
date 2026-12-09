@@ -275,7 +275,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
           if(existingCardError)throw existingCardError;
           if(!existingCard){
             const {error:welcomeError}=await supabase.from('support_messages').insert({
-              conversation_id:id,sender_id:user.id,sender_role:'customer',body:'',
+              conversation_id:id,sender_id:user.id,sender_role:'customer',body:'Welcome to Tesla Markets — your guided investment information enquiry starts here.',
               message_type:'investment_summary',
               structured_data:{journey_step:'welcome',title:'Tesla, Inc. shares',subtitle:'NASDAQ LISTED · TSLA'}
             });
@@ -349,7 +349,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
     investmentActionLock.current=true;setBusy(true);setProblem('');
     const insertStage=async(data:any)=>{
       const {error}=await supabase.from('support_messages').insert({
-        conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'',
+        conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:String(data?.title||data?.journey_step||'Investment enquiry'),
         message_type:'investment_summary',structured_data:data
       });
       if(error)throw error;
@@ -406,7 +406,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       if(error)throw error;
       if(startsInvestmentJourney&&!hasInvestmentJourney){
         const {error:cardError}=await supabase.from('support_messages').insert({
-          conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'',
+          conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'Welcome to Tesla Markets — your guided investment information enquiry starts here.',
           message_type:'investment_summary',
           structured_data:{journey_step:'welcome',title:'Tesla Markets investment information enquiry',subtitle:'TSLA MARKET INFORMATION',status:'Information enquiry',note:'This is an information enquiry only. No investment funds, cryptocurrency transfers or payment receipts are collected in this chat.'}
         });
@@ -504,7 +504,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
           // Open the guided welcome card immediately in the chat. This preview
           // path avoids the older production responder's generic paragraph.
           const {error:cardError}=await supabase.from('support_messages').insert({
-            conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'',
+            conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'Welcome to Tesla Markets — your guided investment information enquiry starts here.',
             message_type:'investment_summary',
             structured_data:{
               journey_step:'welcome',
