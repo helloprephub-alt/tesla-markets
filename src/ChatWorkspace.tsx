@@ -130,6 +130,19 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
     {imageUrl&&<img className="tm-rich-card-image" src={imageUrl} alt={title+' vehicle'} loading="lazy" decoding="async" onError={event=>{const image=event.currentTarget;if(fallbackImage&&image.dataset.fallback!=='tried'&&image.src!==new URL(fallbackImage,window.location.origin).href){image.dataset.fallback='tried';image.src=fallbackImage;}else{image.style.display='none';}}}/>}
     {gallery.length>1&&<div className="tm-rich-card-gallery">{gallery.slice(1,4).map((url:string,index:number)=><img key={url} src={url} alt={title+' gallery '+(index+2)} loading="lazy" decoding="async" onError={event=>{event.currentTarget.style.display='none';}}/>)}</div>}
     <div className="tm-rich-card-heading"><h3>{title}</h3>{data.subtitle&&<p>{String(data.subtitle)}</p>}{data.description&&<p className="tm-rich-card-description">{String(data.description)}</p>}</div>
+    {type==='investment_summary'&&<section className="tm-investment-overview" aria-label="TSLA public market information">
+      <div className="tm-investment-overview-kicker">PUBLIC-MARKET SECURITY</div>
+      <div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div>
+      <div className="tm-investment-info-grid">
+        <div><small>MARKET ACCESS</small><b>Regulated brokerage</b></div>
+        <div><small>RISK PROFILE</small><b>Market risk applies</b></div>
+      </div>
+      <div className="tm-investment-risk"><b>Understand the risk</b><p>Share prices can rise or fall. You may lose some or all of the money you invest. No return or profit is guaranteed.</p></div>
+      <div className="tm-investment-links">
+        <a href="https://ir.tesla.com/" target="_blank" rel="noopener noreferrer">Tesla Investor Relations</a>
+        <a href="https://www.sec.gov/edgar/browse/?CIK=1318605&owner=exclude" target="_blank" rel="noopener noreferrer">SEC company filings</a>
+      </div>
+    </section>}
     {data.amount&&<div className="tm-rich-card-amount"><span>{variantPromo?"PROMOTIONAL PRICE":String(data.amount_label||'AMOUNT')}</span><strong>{variantBase>0?money(variantSale):String(data.amount)}</strong>{variantPromo&&<small>{variantDiscount}% OFF · Was {money(variantBase)}</small>}</div>}
     {(type==='vehicle_card'||type==='vehicle_purchase_prompt')&&(colorOptions.length>0||wheelOptions.length>0)&&<section className="tm-rich-card-section tm-vehicle-customisation"><h4>Customise your vehicle</h4>{colorOptions.length>0&&<div className="tm-custom-option"><label htmlFor={'tm-color-'+slug}>Preferred exterior colour</label><select id={'tm-color-'+slug} value={selectedColor} onChange={event=>setSelectedColor(event.target.value)}><option value="">Choose a colour</option>{colorOptions.map((value:string,i:number)=><option key={i} value={value}>{value}</option>)}</select></div>}{wheelOptions.length>0&&<div className="tm-custom-option"><label htmlFor={'tm-wheel-'+slug}>Preferred wheels</label><select id={'tm-wheel-'+slug} value={selectedWheels} onChange={event=>setSelectedWheels(event.target.value)}><option value="">Choose wheels</option>{wheelOptions.map((value:string,i:number)=><option key={i} value={value}>{value}</option>)}</select></div>}<p>Preferences are subject to the selected version, market availability and management confirmation.</p></section>}
     {metrics.length>0&&<div className="tm-rich-card-metrics">{metrics.map((item:any,i:number)=><div className="tm-rich-card-metric" key={i}><strong>{String(item.value)}</strong><span>{String(item.label)}</span></div>)}</div>}
@@ -563,25 +576,25 @@ export function AdminInbox() {
         message_type:'investment_summary',
         structured_data:{
           title:'Tesla & TSLA information',
-          subtitle:'AUTHORISED BUSINESS · INVESTMENT ENQUIRY',
-          status:'Management assistance',
+          subtitle:'TSLA MARKET INFORMATION · NOT AN OFFER',
+          status:'Information only',
           fields_title:'Enquiry overview',
           fields:[
-            {label:'Topic',value:'Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA).'},
-            {label:'Business authorisation',value:'Tesla Markets operates as an authorised business within its approved scope. Management can provide further authorisation details on request.'},
-            {label:'Enquiry support',value:'Our management team can assist with your enquiry and provide information about the applicable service process.'}
+            {label:'Topic',value:'Tesla, Inc. is publicly traded on Nasdaq under ticker TSLA.'},
+            {label:'Business relationship',value:'Tesla Markets is independent and is not affiliated with Tesla, Inc.'},
+            {label:'Service scope',value:'General information only. Tesla Markets does not accept investment funds or execute share trades.'}
           ],
           sections:[
-            {title:'How to purchase TSLA shares',rows:[
+            {title:'Accessing TSLA shares',rows:[
               {label:'Where to start',value:'Use a regulated brokerage authorised to serve your country.'},
-              {label:'Before investing',value:'Review the broker, fees, custody arrangements and the official company disclosures.'}
+              {label:'Before investing',value:'Review brokerage fees, custody arrangements, company filings and the risks of share ownership.'}
             ]},
             {title:'Risk information',rows:[
-              {label:'Market risk',value:'Share prices fluctuate. You may lose some or all of the money you invest.'},
+              {label:'Market risk',value:'Share prices can rise or fall. You may lose some or all of the money you invest.'},
               {label:'Returns',value:'No return or profit is guaranteed.'}
             ]}
           ],
-          note:'Your enquiry has been recorded for management follow-up. Any service, transaction or payment arrangement is subject to the applicable approval, documentation and confirmed process.'
+          note:'This card is informational only. Tesla Markets does not accept investment deposits, execute share trades, issue cryptocurrency payment instructions or collect payment receipts. Do not send funds or payment evidence through this chat.'
         },
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
