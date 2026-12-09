@@ -149,6 +149,9 @@ console.log(JSON.stringify({
   managementPaymentMethodControls: true
 }, null, 2));
 
-assert.match(responder, /Tesla Markets is an authorised business operating within its approved scope/, "The AI system prompt must use the authorised-business positioning.");
-assert.doesNotMatch(responder, /Tesla Markets is an independent information(?:\/enquiry| and enquiry) platform/i, "Customer-facing AI guidance must not use the former independent information-site positioning.");
-assert.match(responder, /AUTHORISED BUSINESS · INVESTMENT ENQUIRY/, "Automatic investment cards must use the authorised-business presentation.");
+assert.match(responder, /Tesla Markets is independent and is not affiliated with Tesla, Inc\./, "Investment replies must distinguish Tesla Markets from Tesla, Inc.");
+assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
+assert.match(responder, /TSLA MARKET INFORMATION · NOT AN OFFER/, "Automatic investment cards must be informational and not presented as an offer.");
+assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
+assert.match(chat, /regulated brokerage/i, "The investment card must refer customers to regulated brokerages.");
+assert.match(chat, /does not accept investment deposits/i, "The investment card must not solicit deposits or payment evidence.");
