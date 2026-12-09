@@ -95,7 +95,7 @@ assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter
 assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeForModel\.filter\([\s\S]*?\) : safeKnowledgeForModel\)\.map/, "Investment enquiries must receive only approved investment-related knowledge; legacy investment FAQ content must be excluded.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
 assert.match(responder, /approved process and supporting documentation/, "Investment replies must refer to the approved service and documentation process.");
-assert.match(responder, /Do not send money or upload a payment receipt for an investment enquiry/, "Investment payment requests must explicitly block transfers and receipts.");
+assert.match(responder, /please wait for verified instructions before making any transfer or sharing proof of payment/i, "Investment payment requests must be referred to management and must not invite unverified transfers or payment proof.");
 assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only restricted path.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
 assert.match(responder, /extractedDelivery = investmentFlowMessage \? \{\} : local\.delivery/, "Investment conversations must not save volunteered contact or delivery details.");
@@ -148,3 +148,7 @@ console.log(JSON.stringify({
   staleVehicleContextBlocked: true,
   managementPaymentMethodControls: true
 }, null, 2));
+
+assert.match(responder, /Tesla Markets is an authorised business operating within its approved scope/, "The AI system prompt must use the authorised-business positioning.");
+assert.doesNotMatch(responder, /Tesla Markets is an independent information(?:\/enquiry| and enquiry) platform/i, "Customer-facing AI guidance must not use the former independent information-site positioning.");
+assert.match(responder, /AUTHORISED BUSINESS · INVESTMENT ENQUIRY/, "Automatic investment cards must use the authorised-business presentation.");
