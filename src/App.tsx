@@ -627,7 +627,22 @@ function App() {
   };
   useEffect(() => {
     const visitorId = localStorage.getItem('tesla-markets-visitor-id') || (() => { const id='visitor_'+crypto.randomUUID(); localStorage.setItem('tesla-markets-visitor-id',id); return id; })();
-    void supabase.from('site_visits').insert({ page, visitor_id:visitorId }).then(()=>undefined);
+    let firstReferrer = localStorage.getItem('tesla-markets-first-referrer') || '';
+    if (!firstReferrer && document.referrer) {
+      try {
+        const referrer = new URL(document.referrer);
+        if (referrer.origin !== window.location.origin) {
+          firstReferrer = referrer.toString();
+          localStorage.setItem('tesla-markets-first-referrer', firstReferrer);
+        }
+      } catch {}
+    }
+    void fetch('/api/track-visit', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({visitorId,page,firstReferrer,landingUrl:window.location.href}),
+      keepalive:true
+    }).catch(()=>undefined);
     const ping = () => supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
     void ping();
     const timer = window.setInterval(ping, 30000);
