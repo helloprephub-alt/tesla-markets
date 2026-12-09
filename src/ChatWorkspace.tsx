@@ -563,14 +563,13 @@ export function AdminInbox() {
         message_type:'investment_summary',
         structured_data:{
           title:'Tesla & TSLA information',
-          subtitle:'INDEPENDENT INFORMATION ENQUIRY',
-          status:'Information only',
-          fields_title:'What this enquiry covers',
+          subtitle:'AUTHORISED BUSINESS · INVESTMENT ENQUIRY',
+          status:'Management assistance',
+          fields_title:'Enquiry overview',
           fields:[
-            {label:'Topic',value:'General information about Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA).'},
-            {label:'Tesla Markets role',value:'Independent information and enquiry follow-up platform.'},
-            {label:'Share purchases',value:'Tesla Markets does not sell, allocate or execute purchases of Tesla shares.'},
-            {label:'Funds and deposits',value:'Tesla Markets does not accept investment deposits or cryptocurrency transfers.'}
+            {label:'Topic',value:'Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA).'},
+            {label:'Business authorisation',value:'Tesla Markets operates as an authorised business within its approved scope. Management can provide further authorisation details on request.'},
+            {label:'Enquiry support',value:'Our management team can assist with your enquiry and provide information about the applicable service process.'}
           ],
           sections:[
             {title:'How to purchase TSLA shares',rows:[
@@ -582,7 +581,7 @@ export function AdminInbox() {
               {label:'Returns',value:'No return or profit is guaranteed.'}
             ]}
           ],
-          note:'For general information only. This card is not an offer, solicitation, personal investment recommendation or instruction to transfer funds.'
+          note:'Your enquiry has been recorded for management follow-up. Any service, transaction or payment arrangement is subject to the applicable approval, documentation and confirmed process.'
         },
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
