@@ -1126,13 +1126,13 @@ const paymentIntentBody = customerMessage.body
       const { data: openInvestmentEnquiry, error: investmentReadError } = await admin
         .from("investment_enquiries")
         .select("id")
+        .eq("conversation_id", conversationId)
         .eq("customer_id", user.id)
-        .neq("status", "closed")
-        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (investmentReadError) throw investmentReadError;
       const investmentRecord = {
+        conversation_id: conversationId,
         customer_id: user.id,
         opportunity: "Tesla, Inc. / TSLA public-market information",
         category: "public_market_information",
