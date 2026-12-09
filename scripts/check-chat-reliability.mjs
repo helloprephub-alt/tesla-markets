@@ -78,6 +78,9 @@ assert.match(responder, /messageType = "investment_summary"/, "Investment replie
 assert.match(responder, /investmentFlow \) \{[\s\S]*?messageType = "investment_summary"/, "Investment cards must take precedence over vehicle and commerce cards.");
 assert.match(responder, /if \(cartSummary && !investmentFlow\)/, "A previous vehicle cart must never replace the current investment information card.");
 assert.match(responder, /!investmentFlow && cartIntent/, "A current investment enquiry must not enter vehicle cart variant selection.");
+assert.match(responder, /!incomingInvestmentTopic && savedPaymentLockCandidate\?\.kind === "vehicle"/, "A prior vehicle payment lock must not carry into an investment enquiry.");
+assert.match(responder, /if \(investmentFlowMessage && conversation\.vehicle_model\)[\s\S]*?vehicle_model: null/, "Investment intent must clear the stale vehicle label from the conversation.");
+
 assert.match(responder, /Tesla Markets does not accept investment funds, provide investment wallet addresses/, "Investment payment requests must never be escalated as an available payment-method request.");
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
 assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
