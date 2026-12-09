@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 type Request = IncomingMessage & { body?: unknown };
-type VisitPayload = { visitorId?: unknown; page?: unknown; firstReferrer?: unknown; landingUrl?: unknown };
+type VisitPayload = { visitorId?: unknown; page?: unknown; firstReferrer?: unknown; landingUrl?: unknown; heartbeat?: unknown };
 
 function header(request: IncomingMessage, name: string): string {
   const value = request.headers[name.toLowerCase()];
@@ -77,12 +77,14 @@ export default async function handler(request: Request, response: ServerResponse
   });
   const now = new Date().toISOString();
 
-  const { error: visitError } = await db.from('site_visits').insert({
-    page, visitor_id: visitorId, country, city, region, source, referrer_host: referrerHost
-  });
-  if (visitError) {
-    console.error('Tesla Markets visitor event could not be saved', visitError.message);
-    return send(500, { error: 'Could not save visitor activity.' });
+  if (payload.heartbeat !== true) {
+    const { error: visitError } = await db.from('site_visits').insert({
+      page, visitor_id: visitorId, country, city, region, source, referrer_host: referrerHost
+    });
+    if (visitError) {
+      console.error('Tesla Markets visitor event could not be saved', visitError.message);
+      return send(500, { error: 'Could not save visitor activity.' });
+    }
   }
 
   const { error: presenceError } = await db.from('site_presence').upsert({
