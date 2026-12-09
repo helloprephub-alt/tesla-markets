@@ -149,7 +149,7 @@ console.log(JSON.stringify({
   managementPaymentMethodControls: true
 }, null, 2));
 
-assert.match(responder, /Do not present Tesla Markets as Tesla, Inc\.'s official investor-relations channel/, "Investment replies must distinguish Tesla Markets from Tesla, Inc.");
+assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations channel or a brokerage service/, "Investment replies must not present this as Tesla, Inc. official investor-relations or brokerage channel.");
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.match(responder, /TSLA MARKET INFORMATION · NOT AN OFFER/, "Automatic investment cards must be informational and not presented as an offer.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
