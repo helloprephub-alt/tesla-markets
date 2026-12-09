@@ -69,16 +69,21 @@ assert.ok(chat.includes('>PAY NOW</button>'), "Non-empty carts must display a Pa
 assert.ok(chat.includes('REMOVE_CART_ITEM|'), "The remove action must send a deterministic cart-item identifier.");
 assert.ok(chat.includes('Pay now for my cart.'), "Pay Now must enter the existing payment approval flow.");
 
-const protectedInvestmentBlock = responder.match(/const protectedBusinessIntents = new Set\\(\\[([\\s\\S]*?)\\]\\);/)?.[1] || "";
-assert.doesNotMatch(protectedInvestmentBlock, /"investment_information"/,
+const protectedStart = responder.indexOf("const protectedBusinessIntents = new Set([");
+const protectedEnd = responder.indexOf("]);", protectedStart);
+const protectedInvestmentBlock = protectedStart >= 0 && protectedEnd > protectedStart
+  ? responder.slice(protectedStart, protectedEnd)
+  : "";
+assert.ok(protectedInvestmentBlock.length > 0, "Protected intent block must remain present.");
+assert.equal(protectedInvestmentBlock.includes('"investment_information"'), false,
   "Contextual investment information replies must be eligible for the constrained private model to improve the conversation.");
-assert.match(responder, /VOICE AND RESPONSE QUALITY/,
+assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
-assert.match(responder, /Tesla, Inc\\. trades on Nasdaq under the ticker TSLA/,
+assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
-assert.match(chat, /tm-investment-intake-screen/,
+assert.ok(chat.includes("tm-investment-intake-screen"),
   "Investment amount and contact capture must be presented in the in-conversation experience.");
-assert.match(chat, /tm-investment-input-card/,
+assert.ok(chat.includes("tm-investment-input-card"),
   "Investment enquiry steps must use embedded structured cards.");
-assert.match(chat, /imageUrl=type==='investment_summary'\\|\\|type==='cart_summary'\\?'':/,
+assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
