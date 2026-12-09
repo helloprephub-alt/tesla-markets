@@ -40,7 +40,7 @@ export function InvestmentJourney({onComplete}:{onComplete:(details:Details,cont
   setBusy(true);
   const context=[
    'Tesla investment information enquiry',
-   'Requested investment amount (USD): '+formatUsd(draft.amount),
+   'Requested investment amount: '+formatUsd(draft.amount)+' USD',
    'Customer name: '+draft.details.name.trim(),
    'Customer email: '+draft.details.email.trim(),
    'Customer phone: '+draft.details.phone.trim(),
