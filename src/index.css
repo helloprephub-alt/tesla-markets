@@ -4441,3 +4441,26 @@ html,body{margin:0!important;padding:0!important;overflow-x:hidden!important}
   .tm-investment-info-grid{grid-template-columns:1fr 1fr}
 }
 
+
+
+/* Investment-specific contact step inside the existing premium enquiry card. */
+.tm-investment-intake-note{
+  display:grid;
+  gap:7px;
+  margin:0 0 19px;
+  padding:14px 15px;
+  border:1px solid #c9b98f;
+  border-radius:12px;
+  background:linear-gradient(145deg,#171b20,#272c31);
+  color:#edf0f2;
+}
+.tm-investment-intake-note b{
+  color:#d9c18e;
+  font-size:9px;
+  letter-spacing:.15em;
+}
+.tm-investment-intake-note span{
+  color:#d7dde1;
+  font-size:11px;
+  line-height:1.65;
+}
