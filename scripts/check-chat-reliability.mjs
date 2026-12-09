@@ -184,7 +184,8 @@ assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations 
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
-assert.match(investmentJourney, /tm-investment-intake-screen/, "The initial TSLA enquiry must use its dedicated premium conversational intake component.");
+assert.match(investmentJourney, /tm-investment-inline/, "The initial TSLA enquiry must render as an inline card inside the existing customer chat.");
+assert.doesNotMatch(chat, /return <InvestmentJourney/, "Investment onboarding must never replace the customer chat screen with a separate page.");
 assert.match(investmentJourney, /tm-investment-input-card/, "Investment contact capture must be presented as an embedded card.");
 assert.match(investmentJourney, /CONTACT DETAILS/, "The investment intake must clearly label the contact-information step.");
 assert.doesNotMatch(chat, /How much are you considering investing\?|Indicative amount the customer is considering|investmentAmount/, "The investment information flow must not solicit or store proposed investment amounts.");
