@@ -83,7 +83,9 @@ assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
 assert.ok(chat.includes("tm-investment-intake-screen"),
   "Investment enquiry contact capture must be presented in the in-conversation experience.");
-assert.equal(chat.includes("investmentAmount"), false, "Investment enquiries must not solicit or retain a proposed investment amount.");\nassert.ok(chat.includes("tm-investment-input-card"),
+assert.equal(chat.includes("investmentAmount"), false, "Investment enquiries must not solicit or retain a proposed investment amount.");
+assert.ok(chat.includes("tm-investment-input-card"),
+  "Investment enquiry steps must use embedded structured cards.");
   "Investment enquiry steps must use embedded structured cards.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
