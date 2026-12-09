@@ -759,8 +759,8 @@ Deno.serve(async (req: Request) => {
       local.intent = asksToPayForInvestment ? "investment_payment_restricted" : "investment_information";
       local.requiresManagement = asksToPayForInvestment;
       local.reply = asksToPayForInvestment
-        ? "Thank you. Your investment-related payment request has been referred to Tesla Markets Management for review. A representative will confirm the applicable approved next steps and supporting documentation. For your security, please wait for verified written instructions before making any transfer or sending payment evidence."
-        : "Welcome to Tesla Markets. Our business operates within its approved authorisation scope. Our management team can assist with your Tesla and TSLA-related enquiry and confirm the relevant service process and supporting documentation. What would you like to know?";
+        ? "Tesla Markets does not accept investment deposits, BTC transfers or payment receipts, and cannot provide an investment wallet address. Do not send funds to a wallet supplied in this chat. To buy TSLA shares, use a regulated brokerage authorised to serve your country. Tesla Markets can provide general information only."
+        : "Welcome to Tesla Markets. We can provide general information about Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA). Tesla Markets is independent and is not affiliated with Tesla, Inc. We do not accept investment funds or execute share trades. To buy TSLA shares, use a regulated brokerage authorised in your country. What would you like to know?";
     }
     reply = local.reply;
     if(matchedStoreProduct&&/\b(price|prices|pricing|cost|how much|discount|christmas|sale|offer|buy|purchase|product|item)\b/i.test(customerMessage.body)){
