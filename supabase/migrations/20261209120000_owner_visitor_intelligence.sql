@@ -108,23 +108,8 @@ create policy "visitor_intelligence_owner_read"
 on public.visitor_intelligence for select to authenticated
 using (public.has_admin_permission('visitors.read'));
 
-drop policy if exists "visitor_intelligence_public_first_touch_insert" on public.visitor_intelligence;
-create policy "visitor_intelligence_public_first_touch_insert"
-on public.visitor_intelligence for insert to anon, authenticated
-with check (
-  length(visitor_id) between 8 and 100
-  and (country_code is null or length(country_code) = 2)
-  and (city is null or length(city) <= 120)
-  and (region is null or length(region) <= 120)
-  and (first_page is null or length(first_page) <= 300)
-  and (last_page is null or length(last_page) <= 300)
-  and (referrer_host is null or length(referrer_host) <= 180)
-  and (source is null or length(source) <= 120)
-  and (medium is null or length(medium) <= 120)
-  and (campaign is null or length(campaign) <= 180)
-  and (device_type is null or device_type in ('mobile','tablet','desktop','unknown'))
-  and (browser is null or length(browser) <= 80)
-);
+-- Visitor writes are performed only by the server-side Edge Function using its service role.
+-- No direct anonymous INSERT/UPDATE access is granted to this table.
 
 drop policy if exists "admin_login_events_owner_read" on public.admin_login_events;
 create policy "admin_login_events_owner_read"
@@ -185,4 +170,3 @@ revoke all on function public.notify_admins_of_investment_enquiry() from public,
 revoke all on function public.notify_admins_of_new_visitor() from public, anon, authenticated;
 
 grant select on public.admin_memberships, public.visitor_intelligence, public.admin_login_events to authenticated;
-grant insert on public.visitor_intelligence to anon, authenticated;
