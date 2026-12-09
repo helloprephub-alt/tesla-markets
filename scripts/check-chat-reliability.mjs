@@ -16,10 +16,12 @@ import {
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const chat = read("src/ChatWorkspace.tsx");
+const app = read("src/App.tsx");
 const admin = read("src/AdminConsole.tsx");
 const responder = read("supabase/functions/tesla-markets-ai-responder/index.ts");
 const takeoverMigration = read("supabase/migrations/20261123120000_block_ai_replies_during_human_takeover.sql");
 const orderMigration = read("supabase/migrations/20261123133000_atomic_vehicle_draft_order_idempotency.sql");
+const investmentLinkMigration = read("supabase/migrations/20261209175954_link_investment_enquiries_to_conversations_20261209.sql");
 
 assert.equal(isConversationalReply("How are you doing?"), true);
 assert.equal(looksLikePersonName("How are you doing", true), false);
@@ -47,6 +49,13 @@ assert.equal(isValidPhoneNumber("How are you doing"), false);
 assert.equal(isInvestmentTopic("I want to invest in Tesla"), true);
 assert.equal(isInvestmentTopic("What is the TSLA stock price?"), true);
 assert.equal(isInvestmentTopic("I want to buy Tesla stock"), true);
+assert.ok(app.includes("storage.removeItem('tesla-markets-chat-context')") && app.includes("storage.removeItem('tesla-markets-customer-details')") && app.includes("storage.removeItem('tesla-markets-enquiry-id')"),
+  "A new investment enquiry must not inherit stale customer details or a previous chat context.");
+assert.ok(app.includes("localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent)"),
+  "The investment intent must survive both page navigation and email-verification reloads.");
+assert.ok(app.includes("localStorage.getItem('tesla-markets-enquiry-intent')") && app.includes("sessionStorage.getItem('tesla-markets-enquiry-intent')") && app.includes("go('chat')"),
+  "Email verification and existing-account login must return an investment enquiry to customer chat.");
+
 assert.equal(isInvestmentTopic("I want to buy Tesla shares"), true);
 assert.equal(isInvestmentTopic("I want to invest in a Model Y"), true, "Investment intent must take priority even when a vehicle name appears in the same sentence.");
 assert.equal(isInvestmentTopic("Is the Model Y in stock?"), false);
@@ -67,13 +76,17 @@ assert.match(responder, /\.eq\("is_published",true\)[\s\S]*?\.in\("verification_
 assert.match(chat, /\.eq\('is_published',true\)\.in\('verification_status',\['verified','verified_official','verified_independent','management_approved'\]\)/, "Management chat cards must only show published and approved vehicles.");
 assert.match(responder, /isSmallTalkMessage\(customerMessage\.body\) \|\| isGreetingMessage\(customerMessage\.body\)/, "Greetings and small talk must not inherit stale vehicle context.");
 assert.match(responder, /"investment_payment_restricted"/, "Investment payment requests must be rejected as payment workflows.");
-assert.match(responder, /const investmentFlow = intent\.startsWith\("investment"\) \|\| incomingInvestmentTopic;/, "Investment intent must be based on the current message, not stale vehicle or identity context.");
+assert.match(responder, /const investmentFlow = investmentConversation \|\| intent\.startsWith\("investment"\) \|\| incomingInvestmentTopic;/, "A saved investment conversation must remain investment-only on follow-up messages.");
 assert.match(responder, /const incomingInvestmentTopic = isInvestmentTopic\(customerMessage\.body\);/, "Vehicle inventory phrases such as Model Y in stock must not be misclassified as TSLA investment intent.");
 assert.match(responder, /if \(incomingInvestmentTopic\)[\s\S]*?local\.intent = asksToPayForInvestment/, "An explicit investment request must override vehicle and commerce intent.");
 assert.match(responder, /history: topicScopedHistory/, "The language model must receive only history from the active enquiry topic.");
 assert.match(responder, /vehicles: investmentFlow \? \[\] :/, "Vehicle catalogue context must be withheld during investment enquiries.");
 assert.match(responder, /current_cart: investmentFlow \? \[\] :/, "Vehicle cart context must be withheld during investment enquiries.");
 assert.match(responder, /from\("investment_enquiries"\)/, "Investment questions must be recorded in the separate investment enquiry pipeline.");
+assert.ok(responder.includes('.eq("conversation_id", conversationId)') && responder.includes("conversation_id: conversationId"), "Each investment enquiry must be persisted against its exact support conversation.");
+assert.ok(chat.includes(".eq('conversation_id',selected)") && chat.includes(".is('conversation_id',null)"), "Management progress updates must resolve the exact conversation and safely claim only an unambiguous legacy enquiry.");
+assert.ok(admin.includes("conversation_id,opportunity") && admin.includes("row.conversation_id?"), "The Admin Console must open the exact linked investment conversation and avoid guessing when legacy links are ambiguous.");
+assert.ok(investmentLinkMigration.includes("ADD COLUMN conversation_id uuid") && investmentLinkMigration.includes("CREATE UNIQUE INDEX investment_enquiries_conversation_id_uidx"), "The additive migration must enforce one investment enquiry per support conversation.");
 assert.match(responder, /messageType = "investment_summary"/, "Investment replies must render their own structured information card.");
 assert.match(responder, /if \(investmentFlow\) \{[\s\S]*?messageType = "investment_summary"/, "Investment cards must take precedence over vehicle and commerce cards.");
 assert.match(responder, /if \(cartSummary && !investmentFlow\)/, "A previous vehicle cart must never replace the current investment information card.");
@@ -139,6 +152,22 @@ assert.match(admin, /Wallet address \/ account number/, "Management must be able
 assert.match(admin, /Logo image URL/, "Management must be able to configure a payment-method logo.");
 assert.match(admin, /Save payment method settings/, "Management must be able to save the payment method configuration.");
 
+assert.match(admin, /requestedAmount:value\('Requested investment amount'\)/, "Admin must show the customer's submitted investment amount separately.");
+assert.match(admin, /customerCountry:value\('Customer country'\)/, "Admin must show the customer's submitted country separately.");
+assert.match(admin, /paymentPreference:value\('Payment preference'\)/, "Admin must show the customer's preferred payment method separately.");
+assert.match(admin, /Open chat/, "Each investment enquiry must link directly to its customer conversation.");
+assert.match(chat, /new URLSearchParams\(window.location.search\)\.get\('conversation'\)/, "The inbox must open a conversation linked from the investment enquiry table.");
+assert.match(chat, /message_type:'investment_progress'/, "Management must be able to send structured investment progress cards.");
+assert.match(chat, /tm-chat-investment-phone/, "Investment chat must collect the customer's phone number inside the conversation.");
+assert.match(chat, /journey_step:'review'/, "The customer must receive a persisted review card before submission.");
+assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must be appended only after successful enquiry persistence.");
+assert.match(chat, /responder_paused:investmentProgressStage==='under_review'\?\(activeThread\.responderPaused===true\):true/, "Routine investment review must keep AI available unless a human has already paused it.");
+assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
+assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
+assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
+assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
+assert.match(chat, /referred_for_verification/, "The broker follow-up stage must be persisted in the investment enquiry.");
+assert.match(chat, /Your broker remains the source for your official account and transaction records/, "The final thank-you must leave official transaction records with the broker.");
 console.log(JSON.stringify({
   status: "passed",
   identityValidationCases: 5,
@@ -154,11 +183,16 @@ assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations 
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
-assert.match(chat, /tm-investment-intake-screen/, "The initial TSLA enquiry must use its dedicated premium conversational intake.");
-assert.match(chat, /tm-investment-input-card/, "Investment contact capture must be presented as an embedded card.");
-assert.match(chat, /CONTACT DETAILS/, "The investment intake must clearly label the contact-information step.");
-assert.doesNotMatch(chat, /How much are you considering investing\?|Indicative amount the customer is considering|investmentAmount/, "The investment information flow must not solicit or store proposed investment amounts.");
-assert.match(chat, /onInvestmentContinue/, "The management TSLA card must expose a working next-step action.");
+assert.doesNotMatch(chat, /return <InvestmentJourney|<InvestmentJourney/, "Investment onboarding must not render as a replaceable single form outside the chat timeline.");
+assert.match(chat, /journey_step:'welcome'/, "The welcome card must be persisted as the first investment chat message.");
+assert.match(chat, /journey_step:'amount'/, "The USD amount step must be a separate persisted chat card.");
+assert.ok(chat.includes("onInvestmentStep={investmentPrompt?handleInvestmentStep:undefined}"), "Continue actions must advance the persisted chat-card journey instead of invoking the AI responder.");
+assert.match(chat, /message_type:'investment_summary'/, "Each investment stage must be stored in support_messages.");
+assert.ok(chat.includes("from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId"), "The final enquiry must be saved against the same customer and conversation.");
+assert.match(chat, /investmentActionLock/, "Investment stage submissions must be protected against duplicate taps.");
+assert.match(chat, /tm-chat-investment-amount/, "The amount card must collect a positive USD amount inside the chat.");
+assert.match(chat, /tm-chat-investment-country/, "The details card must collect the customer's country inside the chat.");
+assert.match(chat, /journeyStep==='submitted'/, "The final thank-you card must only render from a persisted submitted stage.");
 assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy investment cards must not keep rendering old static detail lists.");
 assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investment cards must not render old static sections.");
 assert.match(chat, /data.note&&type!=='investment_summary'/, "Legacy investment cards must not show the old lengthy note.");
@@ -169,4 +203,4 @@ assert.equal((responder.match(/cannot accept investment deposits, BTC transfers 
 assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
 assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
 assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
-assert.match(chat, /No payment requested/i, "The informational enquiry must make clear that it does not request payment.");
+assert.match(chat, /No funds or payment receipts are collected in this chat/, "Investment enquiries must not collect payment or receipts.");

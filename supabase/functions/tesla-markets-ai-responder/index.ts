@@ -406,7 +406,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: conversation, error: conversationError } = await admin
       .from("support_conversations")
-      .select("id,customer_id,status,responder_paused,vehicle_model,visitor_email,contact_phone,delivery_details,preferred_language")
+      .select("id,customer_id,status,responder_paused,enquiry_type,vehicle_model,visitor_email,contact_phone,delivery_details,preferred_language")
       .eq("id", conversationId)
       .maybeSingle();
     if (conversationError) throw conversationError;
@@ -755,7 +755,10 @@ Deno.serve(async (req: Request) => {
     // any vehicle context, catalogue match, cart state or sales intent. Keep the
     // investment response informational; this platform must never solicit or accept funds.
     if (incomingInvestmentTopic) {
-      const asksToPayForInvestment = /\b(pay|payment|transfer|deposit|send money|wallet|bitcoin|\bbtc\b|ethereum|\beth\b|usdt|receipt|proof of payment)\b/i.test(normalized(customerMessage.body));
+const investmentIntentBody = customerMessage.body
+        .replace(/^\s*Payment preference\s*:\s*.*$/gim, '')
+        .replace(/^\s*Next step\s*:\s*.*$/gim, '');
+      const asksToPayForInvestment = /\b(pay|payment|transfer|deposit|send money|wallet|bitcoin|\bbtc\b|ethereum|\beth\b|usdt|receipt|proof of payment)\b/i.test(normalized(investmentIntentBody));
       local.intent = asksToPayForInvestment ? "investment_payment_restricted" : "investment_information";
       local.requiresManagement = asksToPayForInvestment;
       local.reply = asksToPayForInvestment
@@ -774,7 +777,8 @@ Deno.serve(async (req: Request) => {
     // investment amount or estimate a share purchase through Tesla Markets.
     intent = local.intent;
     requiresManagement = local.requiresManagement;
-    const investmentFlowMessage = incomingInvestmentTopic || intent.startsWith("investment");
+    const investmentConversation = String(conversation.enquiry_type || "") === "investment";
+    const investmentFlowMessage = investmentConversation || incomingInvestmentTopic || intent.startsWith("investment");
     // Investment conversations must not inherit vehicle checkout details or
     // capture contact/delivery fields, even if a customer volunteers them.
     extractedDelivery = investmentFlowMessage ? {} : local.delivery;
@@ -820,7 +824,10 @@ Deno.serve(async (req: Request) => {
       delete mergedDetails.selected_variant;
     }
     if (selectedVehicle && !mergedDetails.selected_variant && variants.length === 1) mergedDetails.selected_variant = cleanString(variants[0].name,100);
-    const hasPaymentIntent = /\b(payment|payment method|payment options|how do i pay|where do i pay|pay now|transfer|bank details|paiement|pago|zahlung)\b/i.test(normalized(customerMessage.body));
+const paymentIntentBody = customerMessage.body
+      .replace(/^\s*Payment preference\s*:\s*.*$/gim, '')
+      .replace(/^\s*Next step\s*:\s*.*$/gim, '');
+    const hasPaymentIntent = /\b(payment|payment method|payment options|payment details|how do i pay|where do i pay|pay now|send (?:the )?payment|transfer|bank details|paiement|pago|zahlung)\b/i.test(normalized(paymentIntentBody));
     const hasName = !!cleanString(mergedDetails.full_name,100);
     const hasEmail = !!cleanString(mergedDetails.email,200);
     const hasPhone = !!cleanString(mergedDetails.phone,60);
@@ -909,7 +916,7 @@ Deno.serve(async (req: Request) => {
       const {error:cartSaveError}=await admin.from("support_conversations").update(cartUpdate).eq("id",conversationId);
       if(cartSaveError)throw cartSaveError;
     }
-    const investmentFlow = intent.startsWith("investment") || incomingInvestmentTopic;
+    const investmentFlow = investmentConversation || intent.startsWith("investment") || incomingInvestmentTopic;
     if (paymentChoice) {
       const selectedMethod = paymentChoice[1];
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
@@ -1065,7 +1072,12 @@ Deno.serve(async (req: Request) => {
     // Do not suppress identical wording across different customer messages.
 
 
-    if (investmentFlowMessage && conversation.vehicle_model) {
+    if (incomingInvestmentTopic && conversation.enquiry_type !== "investment") {
+      const { error: investmentIntentError } = await admin.from("support_conversations")
+        .update({ enquiry_type: "investment", vehicle_model: null, updated_at: new Date().toISOString() })
+        .eq("id", conversationId);
+      if (investmentIntentError) throw investmentIntentError;
+    } else if (investmentFlowMessage && conversation.vehicle_model) {
       const { error: clearVehicleContextError } = await admin.from("support_conversations")
         .update({ vehicle_model: null, updated_at: new Date().toISOString() })
         .eq("id", conversationId);
@@ -1115,17 +1127,17 @@ Deno.serve(async (req: Request) => {
     // Persist investment enquiries separately from vehicle enquiries and orders.
     // Only the customer's information question is recorded; no investment amount,
     // payment method, wallet address or receipt is collected by this workflow.
-    if (investmentFlowMessage) {
+    if (investmentFlowMessage && intent !== "investment_information") {
       const { data: openInvestmentEnquiry, error: investmentReadError } = await admin
         .from("investment_enquiries")
         .select("id")
+        .eq("conversation_id", conversationId)
         .eq("customer_id", user.id)
-        .neq("status", "closed")
-        .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (investmentReadError) throw investmentReadError;
       const investmentRecord = {
+        conversation_id: conversationId,
         customer_id: user.id,
         opportunity: "Tesla, Inc. / TSLA public-market information",
         category: "public_market_information",
@@ -1136,7 +1148,7 @@ Deno.serve(async (req: Request) => {
       if (openInvestmentEnquiry?.id) {
         const { error: investmentUpdateError } = await admin
           .from("investment_enquiries")
-          .update({ ...investmentRecord, status: "under_review" })
+          .update({ status: "under_review", updated_at: new Date().toISOString() })
           .eq("id", openInvestmentEnquiry.id);
         if (investmentUpdateError) throw investmentUpdateError;
       } else {
@@ -1282,9 +1294,10 @@ Deno.serve(async (req: Request) => {
 
     let messageType = "text";
     let structuredData: Record<string, any> | null = null;
-    if (investmentFlow) {
+    if (investmentFlow && !investmentConversation && intent === "investment_information") {
       messageType = "investment_summary";
       structuredData = {
+        journey_step: "welcome",
         title: "Tesla investment enquiry",
         subtitle: "TSLA MARKET INFORMATION · NOT AN OFFER",
         status: "Management follow-up",
@@ -1306,6 +1319,11 @@ Deno.serve(async (req: Request) => {
         ],
         note: "This card is informational only. Tesla Markets does not accept investment deposits, execute share trades, issue cryptocurrency payment instructions or collect payment receipts. Do not send funds or payment evidence through this chat."
       };
+    } else if (investmentFlow) {
+      // Existing investment conversations keep normal informational replies;
+      // they must not receive another copy of the welcome card on follow-up.
+      messageType = "text";
+      structuredData = null;
     } else if(matchedStoreProduct&&intent==="store_product_price"){
       const original=Number(matchedStoreProduct.original_price),percent=Number(matchedStoreProduct.discount_percent),sale=discountedUsd(original,percent);
       messageType="store_product_card";
@@ -1608,6 +1626,11 @@ Deno.serve(async (req: Request) => {
       });
       if (notificationError) console.error("Could not create AI fallback notification:", notificationError.message);
     }
+
+    // A broad investment-intent trigger should open the first persistent
+    // onboarding card without adding a second generic text bubble. Follow-up
+    // educational questions retain their normal informational reply.
+    if (investmentFlow && !investmentConversation && intent === "investment_information") reply = "";
 
     const { data: responseMessage, error: responseInsertError } = await admin
       .from("support_messages")
