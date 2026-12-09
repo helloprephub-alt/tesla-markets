@@ -749,8 +749,8 @@ export function AdminInbox() {
   const sendInvestmentProgressCard=async()=>{
     if(!selected||!user||busy)return;
     const activeThread=threads.find(thread=>thread.id===selected);
-    if(activeThread?.enquiryType!=='investment'||!activeThread.customerId){
-      setProblem('Open a customer investment conversation before sending an investment status update.');
+    if(!activeThread?.customerId){
+      setProblem('Open the customer conversation linked to the submitted investment enquiry before sending a status update.');
       return;
     }
     if(investmentProgressStage==='completed'&&!window.confirm('Confirm that the broker has directly verified completion? This sends the final thank-you card and closes the investment enquiry.'))return;
