@@ -903,8 +903,8 @@ Deno.serve(async (req: Request) => {
       const selectedMethod = paymentChoice[1];
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
         intent = "investment_payment_restricted";
-        requiresManagement = false;
-        reply = "Tesla Markets does not accept or process payments for TSLA shares. To purchase TSLA shares, use a regulated brokerage. I can refer any further questions to Tesla Markets Management.";
+        requiresManagement = true;
+        reply = "Please hold on while Tesla Markets Management confirms the available payment options for your enquiry. Management will reply here in this chat.";
       } else if (!configuredPaymentMethods.includes(selectedMethod)) {
         intent = "payment_method_unavailable";
         requiresManagement = false;
