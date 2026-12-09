@@ -106,7 +106,6 @@ $$;
 
 revoke all on function public.has_admin_permission(text) from public;
 revoke all on function public.is_site_owner() from public;
-revoke all on function public.audit_admin_table_change() from public;
 grant execute on function public.has_admin_permission(text) to anon, authenticated;
 grant execute on function public.is_site_owner() to authenticated;
 
@@ -645,7 +644,9 @@ begin
 
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
-$$;
+$;
+
+revoke all on function public.audit_admin_table_change() from public;
 
 drop trigger if exists trg_audit_admin_admin_notifications on public.admin_notifications;
 create trigger trg_audit_admin_admin_notifications
