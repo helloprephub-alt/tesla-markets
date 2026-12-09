@@ -186,9 +186,9 @@ assert.match(chat, /tm-investment-overview/, "Investment information must use th
 assert.doesNotMatch(chat, /return <InvestmentJourney|<InvestmentJourney/, "Investment onboarding must not render as a replaceable single form outside the chat timeline.");
 assert.match(chat, /journey_step:'welcome'/, "The welcome card must be persisted as the first investment chat message.");
 assert.match(chat, /journey_step:'amount'/, "The USD amount step must be a separate persisted chat card.");
-assert.match(chat, /onInvestmentStep=\\{investmentPrompt\\?handleInvestmentStep:undefined\\}/, "Continue actions must advance the persisted chat-card journey instead of invoking the AI responder.");
+assert.ok(chat.includes("onInvestmentStep={investmentPrompt?handleInvestmentStep:undefined}"), "Continue actions must advance the persisted chat-card journey instead of invoking the AI responder.");
 assert.match(chat, /message_type:'investment_summary'/, "Each investment stage must be stored in support_messages.");
-assert.match(chat, /investment_enquiries'\\)\\.insert\\(\\{customer_id:viewerId,conversation_id:threadId/, "The final enquiry must be saved against the same customer and conversation.");
+assert.ok(chat.includes("from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId"), "The final enquiry must be saved against the same customer and conversation.");
 assert.match(chat, /investmentActionLock/, "Investment stage submissions must be protected against duplicate taps.");
 assert.match(chat, /tm-chat-investment-amount/, "The amount card must collect a positive USD amount inside the chat.");
 assert.match(chat, /tm-chat-investment-country/, "The details card must collect the customer's country inside the chat.");
