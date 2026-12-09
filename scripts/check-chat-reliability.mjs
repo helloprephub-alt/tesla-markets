@@ -81,7 +81,7 @@ assert.match(responder, /!investmentFlow && cartIntent/, "A current investment e
 assert.match(responder, /!incomingInvestmentTopic && savedPaymentLockCandidate\?\.kind === "vehicle"/, "A prior vehicle payment lock must not carry into an investment enquiry.");
 assert.match(responder, /if \(investmentFlowMessage && conversation\.vehicle_model\)[\s\S]*?vehicle_model: null/, "Investment intent must clear the stale vehicle label from the conversation.");
 
-assert.match(responder, /investmentFlow\) \{[\s\S]*?approved process and supporting documentation/, "Investment enquiries must receive the authorised-business response and remain within approved process controls.");
+assert.match(responder, /investmentFlow\) \{[\s\S]*?Tesla Markets does not accept investment funds or execute share trades/, "Investment enquiries must remain information-only and distinguish Tesla Markets from Tesla, Inc.");
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
 assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
@@ -94,7 +94,7 @@ assert.doesNotMatch(responder, /tell me the amount you are considering|Tesla Mar
 assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter/, "The model must use a filtered, current knowledge set.");
 assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeForModel\.filter\([\s\S]*?\) : safeKnowledgeForModel\)\.map/, "Investment enquiries must receive only approved investment-related knowledge; legacy investment FAQ content must be excluded.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
-assert.match(responder, /approved process and supporting documentation/, "Investment replies must refer to the approved service and documentation process.");
+assert.match(responder, /regulated brokerage authorised in your country/, "Investment replies must direct customers to a regulated brokerage.");
 assert.match(responder, /please wait for verified instructions before making any transfer or sharing proof of payment/i, "Investment payment requests must be referred to management and must not invite unverified transfers or payment proof.");
 assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only restricted path.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
