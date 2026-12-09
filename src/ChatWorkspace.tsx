@@ -158,7 +158,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
       </>}
       {journeyStep==='submitted'&&<>
         <div className="tm-rich-card-heading"><h3>Thank you</h3><p>Your enquiry has been received. Management will coordinate the next step in this conversation.</p></div>
-        <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Submitted · Awaiting management coordination</b></div>
+        <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Submitted · Conversation open</b></div>
       </>}
       {journeyStep==='payment_info'&&<>
         <div className="tm-rich-card-heading"><h3>Bitcoin payment information</h3><p>Your selected payment method is Bitcoin. Review the exact amount below before continuing.</p></div>
