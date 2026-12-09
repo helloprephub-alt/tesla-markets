@@ -208,6 +208,16 @@ assert.match(chat, /Submitted · Conversation open/, "The submission confirmatio
 assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
 assert.match(chat, /Manual investment journey control/, "The admin inbox must expose the manual investment journey composer.");
 assert.match(chat, /manual_investment_journey_card_sent/, "Manual investment stage sends must be recorded in the admin audit log.");
+assert.match(chat, /const recordAdminAction=async/, "Admin inbox actions must use the shared audit logger.");
+assert.match(chat, /admin_chat_reply_sent/, "Manual customer replies must be audited.");
+assert.match(chat, /admin_formatted_card_sent/, "Formatted management cards must be audited.");
+assert.match(chat, /admin_vehicle_payment_account_card_sent/, "Vehicle payment instruction cards must be audited.");
+assert.match(chat, /admin_investment_information_card_sent/, "Investment information cards must be audited.");
+assert.match(chat, /admin_investment_progress_card_sent/, "Investment progress cards must be audited.");
+assert.match(chat, /admin_payment_receipt_acknowledged/, "Receipt acknowledgements must be audited.");
+assert.match(chat, /admin_vehicle_information_card_sent/, "Vehicle information cards must be audited.");
+assert.match(chat, /admin_ai_paused_for_conversation/, "Human takeover actions must be audited.");
+assert.match(chat, /admin_ai_resumed_for_conversation/, "AI resume actions must be audited.");
 assert.match(admin, /supabase\.auth\.mfa\.enroll\(\{factorType:'totp'/, "The owner security panel must support TOTP authenticator enrollment.");
 assert.match(admin, /supabase\.auth\.mfa\.challenge\(\{factorId/, "Authenticator removal must require a fresh factor challenge.");
 assert.match(admin, /supabase\.auth\.mfa\.verify\(/, "Authenticator enrollment and removal must verify a current code.");
