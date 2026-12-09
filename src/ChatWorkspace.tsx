@@ -386,10 +386,13 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         if(!Number.isFinite(amount)||amount<=0||!name||!/^\\S+@\\S+\\.\\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
         const {data:existing,error:existingError}=await supabase.from('investment_enquiries').select('id').eq('conversation_id',threadId).eq('customer_id',viewerId).maybeSingle();
         if(existingError)throw existingError;
+        const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country,'Enquiry type: non-binding request for general information about Tesla, Inc. and publicly traded TSLA shares.','Service scope: general information only; no funds, BTC transfers or payment receipts are collected in this chat.'].join('\\n');
         if(!existing){
-          const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country,'Enquiry type: non-binding request for general information about Tesla, Inc. and publicly traded TSLA shares.','Service scope: general information only; no funds, BTC transfers or payment receipts are collected in this chat.'].join('\\n');
           const {error:enquiryError}=await supabase.from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId,opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,status:'new'});
           if(enquiryError)throw enquiryError;
+        }else{
+          const {error:enquiryUpdateError}=await supabase.from('investment_enquiries').update({opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,updated_at:new Date().toISOString()}).eq('id',existing.id).eq('customer_id',viewerId);
+          if(enquiryUpdateError)throw enquiryUpdateError;
         }
         await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new'});
       }
