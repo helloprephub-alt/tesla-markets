@@ -22,6 +22,7 @@ const admin = read("src/AdminConsole.tsx");
 const responder = read("supabase/functions/tesla-markets-ai-responder/index.ts");
 const takeoverMigration = read("supabase/migrations/20261123120000_block_ai_replies_during_human_takeover.sql");
 const orderMigration = read("supabase/migrations/20261123133000_atomic_vehicle_draft_order_idempotency.sql");
+const investmentLinkMigration = read("supabase/migrations/20261209175954_link_investment_enquiries_to_conversations_20261209.sql");
 
 assert.equal(isConversationalReply("How are you doing?"), true);
 assert.equal(looksLikePersonName("How are you doing", true), false);
@@ -83,6 +84,10 @@ assert.match(responder, /history: topicScopedHistory/, "The language model must 
 assert.match(responder, /vehicles: investmentFlow \? \[\] :/, "Vehicle catalogue context must be withheld during investment enquiries.");
 assert.match(responder, /current_cart: investmentFlow \? \[\] :/, "Vehicle cart context must be withheld during investment enquiries.");
 assert.match(responder, /from\("investment_enquiries"\)/, "Investment questions must be recorded in the separate investment enquiry pipeline.");
+assert.ok(responder.includes('.eq("conversation_id", conversationId)') && responder.includes("conversation_id: conversationId"), "Each investment enquiry must be persisted against its exact support conversation.");
+assert.ok(chat.includes(".eq('conversation_id',selected)") && chat.includes(".is('conversation_id',null)"), "Management progress updates must resolve the exact conversation and safely claim only an unambiguous legacy enquiry.");
+assert.ok(admin.includes("conversation_id,opportunity") && admin.includes("row.conversation_id?"), "The Admin Console must open the exact linked investment conversation and avoid guessing when legacy links are ambiguous.");
+assert.ok(investmentLinkMigration.includes("ADD COLUMN conversation_id uuid") && investmentLinkMigration.includes("CREATE UNIQUE INDEX investment_enquiries_conversation_id_uidx"), "The additive migration must enforce one investment enquiry per support conversation.");
 assert.match(responder, /messageType = "investment_summary"/, "Investment replies must render their own structured information card.");
 assert.match(responder, /if \(investmentFlow\) \{[\s\S]*?messageType = "investment_summary"/, "Investment cards must take precedence over vehicle and commerce cards.");
 assert.match(responder, /if \(cartSummary && !investmentFlow\)/, "A previous vehicle cart must never replace the current investment information card.");
