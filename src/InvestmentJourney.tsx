@@ -83,7 +83,7 @@ export function InvestmentJourney({onComplete}:{onComplete:(details:Details,cont
       <div className="tm-investment-card-heading"><span>REVIEW YOUR ENQUIRY</span><span>STEP 03</span></div>
       <h2>Investment enquiry summary</h2>
       <div className="tm-investment-summary-review"><b>Enquiry details</b><span>Requested amount (USD): {formatUsd(draft.amount)}</span><span>Full name: {draft.details.name}</span><span>Email: {draft.details.email}</span><span>Phone: {draft.details.phone}</span><span>Country: {draft.country}</span></div>
-      <p className="tm-investment-no-payment-note">This is a non-binding information enquiry. No payment is requested or collected in this chat. Share purchases, if desired, must be handled through a regulated brokerage authorised in your country.</p>
+      <p className="tm-investment-no-payment-note">This is a non-binding information enquiry. No payment requested or collected in this chat. Share purchases, if desired, must be handled through a regulated brokerage authorised in your country.</p>
       <button className="tm-investment-primary-button" type="submit" disabled={busy||!validAmount}>{busy?'Submitting…':'Submit information enquiry'} <ArrowRight size={17}/></button>
     </form>}
     {draft.step>0&&<button type="button" className="tm-investment-back-step" onClick={()=>update({step:draft.step-1})}>Back</button>}
