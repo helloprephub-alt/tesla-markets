@@ -36,7 +36,8 @@ const isStandaloneDisplay = () => {
 const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
 type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
-type Visit = { id: string; page: string; createdAt: number };
+type Visit = { id: string; page: string; createdAt: number; visitorId:string|null };
+type VisitorPresence = { visitor_id:string; page:string; last_seen_at:string; country_code:string|null; country_name:string|null; city:string|null; region:string|null; referrer_host:string|null; utm_source:string|null; utm_medium:string|null; utm_campaign:string|null; device_type:string|null; browser_name:string|null; os_name:string|null; is_visible:boolean; started_at:string; associated_enquiry?:string|null };
 type OperationalOrder = {id:string;reference:string;item:string;status:string;amount:number;currency:string;customerId:string;conversationId:string|null;paymentUrl:string|null;createdAt:number};
 type OperationalPayment = {id:string;reference:string;orderId:string;amount:number;currency:string;method:string;providerReference:string|null;status:string;createdAt:number};
 type ShopOrderReview = {
@@ -55,6 +56,8 @@ type AdminTask = {id:string;title:string;description:string;status:string;priori
 type AdminNotice = {id:string;title:string;body:string;type:string;is_read:boolean;created_at:string};
 type AuditEntry = {id:number;action:string;entity_type:string;entity_id:string|null;details:any;created_at:string};
 type CustomerProfileRecord = {id:string;display_name:string;email:string;phone:string;crm_stage:string;created_at:string;is_admin:boolean};
+type AdminRoleRecord = {user_id:string;role:'owner'|'admin'|'analyst'|'support';permissions:string[];created_at:string};
+type AdminLoginEvent = {id:string;email:string|null;event_type:string;user_agent:string|null;device_type:string|null;browser_name:string|null;os_name:string|null;created_at:string};
 type VehicleEnquiryRecord = {id:string;customer_id:string;vehicle_model:string;configuration:any;customer_note:string;status:string;created_at:string;customerName:string;customerEmail:string;customerPhone:string};
 type InvestmentEnquiryRecord = {id:string;customer_id:string;opportunity:string;category:string;customer_question:string;status:string;created_at:string;customerName:string;customerEmail:string;customerPhone:string};
 type VehicleCatalogRecord = {id:string;name:string;model:string;slug:string;price_usd:string;availability:string;is_published:boolean;verification_status:string;source_type:string|null;source_url:string|null;last_verified_at:string|null;images:string[]};
@@ -87,7 +90,7 @@ const getTeslaPushApplicationServerKey = async () => {
   return applicationServerKey;
 };
 export function AdminConsole() {
-  const [user, setUser] = useState<{ email?: string } | null>(null);
+  const [user, setUser] = useState<{ id?: string; email?: string } | null>(null);
   const [checking, setChecking] = useState(true);
   const [authStep,setAuthStep]=useState<'setup'|'login'|'enroll'|'verify'|'ready'>('setup');
   const [setupToken,setSetupToken]=useState(()=>new URLSearchParams(window.location.search).get('admin_setup')||'');
@@ -106,12 +109,19 @@ export function AdminConsole() {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [translationIssues,setTranslationIssues]=useState<Array<{id:string;target_language:string;issue_type:string;component:string|null;details:any;created_at:string}>>([]);
   const [customerProfiles,setCustomerProfiles]=useState<CustomerProfileRecord[]>([]);
+  const [teamProfiles,setTeamProfiles]=useState<CustomerProfileRecord[]>([]);
+  const [adminRoles,setAdminRoles]=useState<AdminRoleRecord[]>([]);
+  const [teamRoleDrafts,setTeamRoleDrafts]=useState<Record<string,string>>({});
+  const [savingTeamRole,setSavingTeamRole]=useState<string|null>(null);
+  const [adminLoginEvents,setAdminLoginEvents]=useState<AdminLoginEvent[]>([]);
+  const [isOwner,setIsOwner]=useState(false);
   const [vehicleEnquiries,setVehicleEnquiries]=useState<VehicleEnquiryRecord[]>([]);
   const [investmentEnquiries,setInvestmentEnquiries]=useState<InvestmentEnquiryRecord[]>([]);
   const [vehicleCatalog,setVehicleCatalog]=useState<VehicleCatalogRecord[]>([]);
   const [updatingVehicleCatalog,setUpdatingVehicleCatalog]=useState<string|null>(null);
   const [updatingEnquiry,setUpdatingEnquiry]=useState<string|null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [visitorPresence,setVisitorPresence]=useState<VisitorPresence[]>([]);
   const [orders,setOrders]=useState<OperationalOrder[]>([]);
   const [payments,setPayments]=useState<OperationalPayment[]>([]);
   const [shopOrders,setShopOrders]=useState<ShopOrderReview[]>([]);
@@ -378,16 +388,18 @@ export function AdminConsole() {
   const load = async () => {
     setRefreshing(true);
     try {
-      const [visitCount, clickCount, conversationCount, messageCount, presenceCount, visitorLog, conversationRows, customerCount, customerProfileRows, vehicleEnquiryRows, investmentEnquiryRows, vehicleCatalogRows, orderRows, paymentRows, storeOrderRows, storeProofRows, taskRows, noticeRows, auditRows, translationIssueRows] = await Promise.all([
+      const [visitCount, clickCount, conversationCount, messageCount, presenceCount, visitorLog, presenceRows, conversationRows, customerCount, customerProfileRows, adminRoleRows, vehicleEnquiryRows, investmentEnquiryRows, vehicleCatalogRows, orderRows, paymentRows, storeOrderRows, storeProofRows, taskRows, noticeRows, auditRows, translationIssueRows] = await Promise.all([
         supabase.from('site_visits').select('id', { count:'exact', head:true }),
         supabase.from('site_clicks').select('id', { count:'exact', head:true }),
         supabase.from('support_conversations').select('id', { count:'exact', head:true }),
         supabase.from('support_messages').select('id', { count:'exact', head:true }),
         supabase.from('site_presence').select('visitor_id', { count:'exact', head:true }).gte('last_seen_at', new Date(Date.now()-90000).toISOString()),
-        supabase.from('site_visits').select('id,page,created_at').order('created_at',{ascending:false}).limit(100),
-        supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language').order('updated_at',{ascending:false}).limit(100),
+        supabase.from('site_visits').select('id,page,created_at,visitor_id').order('created_at',{ascending:false}).limit(100),
+        supabase.from('site_presence').select('visitor_id,page,last_seen_at,country_code,country_name,city,region,referrer_host,utm_source,utm_medium,utm_campaign,device_type,browser_name,os_name,is_visible,started_at').order('last_seen_at',{ascending:false}).limit(500),
+        supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language,visitor_id').order('updated_at',{ascending:false}).limit(100),
         supabase.from('customer_profiles').select('id',{count:'exact',head:true}).eq('is_admin',false),
         supabase.from('customer_profiles').select('id,display_name,email,phone,crm_stage,created_at,is_admin').order('created_at',{ascending:false}).limit(500),
+        supabase.from('admin_user_roles').select('user_id,role,permissions,created_at').order('created_at',{ascending:false}),
         supabase.from('vehicle_enquiries').select('id,customer_id,vehicle_model,configuration,customer_note,status,created_at,updated_at').order('created_at',{ascending:false}).limit(200),
         supabase.from('investment_enquiries').select('id,customer_id,opportunity,category,customer_question,status,created_at,updated_at').order('created_at',{ascending:false}).limit(200),
         supabase.from('vehicle_catalog').select('id,name,model,slug,price_usd,availability,is_published,verification_status,source_type,source_url,last_verified_at,images').order('name'),
@@ -400,12 +412,15 @@ export function AdminConsole() {
         supabase.from('admin_audit_logs').select('id,action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(100),
         supabase.from('translation_issues').select('id,target_language,issue_type,component,details,created_at').order('created_at',{ascending:false}).limit(100),
       ]);
-      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
+      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,presenceRows,conversationRows,customerCount,customerProfileRows,adminRoleRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
       setTranslationIssues((translationIssueRows.data||[]) as any[]);
       const rows=conversationRows.data||[];
       const profiles=customerProfileRows.data||[];
       const names=new Map(profiles.map(profile=>[profile.id,profile]));
       setCustomerProfiles(profiles.filter(profile=>!profile.is_admin));
+      setTeamProfiles(profiles);
+      setAdminRoles((adminRoleRows.data||[]) as AdminRoleRecord[]);
+      setTeamRoleDrafts(Object.fromEntries((adminRoleRows.data||[]).map((role:any)=>[role.user_id,role.role])));
       setRegisteredCustomerCount(customerCount.count??profiles.filter(profile=>!profile.is_admin).length);
       setVehicleEnquiries((vehicleEnquiryRows.data||[]).map(row=>{const profile=names.get(row.customer_id);const delivery=row.configuration?.delivery||{};return {id:row.id,customer_id:row.customer_id,vehicle_model:row.vehicle_model,configuration:row.configuration||{},customer_note:row.customer_note||'',status:row.status||'new',created_at:row.created_at,customerName:profile?.display_name||delivery.full_name||'Customer',customerEmail:profile?.email||delivery.email||'',customerPhone:profile?.phone||delivery.phone||''};}));
       setInvestmentEnquiries((investmentEnquiryRows.data||[]).map(row=>{const profile=names.get(row.customer_id);return {id:row.id,customer_id:row.customer_id,opportunity:row.opportunity||'Investment information',category:row.category||'public_market_information',customer_question:row.customer_question||'',status:row.status||'new',created_at:row.created_at,customerName:profile?.display_name||'Customer',customerEmail:profile?.email||'',customerPhone:profile?.phone||''};}));
@@ -417,7 +432,8 @@ export function AdminConsole() {
       }));
       setOverview({visits:visitCount.count||0,clicks:clickCount.count||0,conversations:conversationCount.count||0,messages:messageCount.count||0,generatedImages:0,onlineNow:presenceCount.count||0,updatedAt:Date.now()});
       setThreads(mapped);
-      setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime()})));
+      setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime(),visitorId:row.visitor_id||null})));
+      setVisitorPresence((presenceRows.data||[]).map((visitor:any)=>({...visitor,associated_enquiry:rows.find((thread:any)=>thread.visitor_id===visitor.visitor_id)?.subject||null})) as VisitorPresence[]);
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
       setOrderAmounts(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,String(row.agreed_amount||'')])))
