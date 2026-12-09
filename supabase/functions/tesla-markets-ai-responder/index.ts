@@ -914,8 +914,8 @@ Deno.serve(async (req: Request) => {
       const selectedMethod = paymentChoice[1];
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
         intent = "investment_payment_restricted";
-        requiresManagement = true;
-        reply = "Please hold on while Tesla Markets Management confirms the available payment options for your enquiry. Management will reply here in this chat.";
+        requiresManagement = false;
+        reply = "Tesla Markets does not accept investment funds, provide investment wallet addresses or execute TSLA share trades. Do not transfer money or upload a payment receipt for an investment enquiry. To purchase TSLA shares, use a regulated brokerage authorised in your country.";
       } else if (!configuredPaymentMethods.includes(selectedMethod)) {
         intent = "payment_method_unavailable";
         requiresManagement = false;
@@ -975,7 +975,10 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
-    if (cartSummary) {
+    // An investment intent always wins over any previous vehicle cart state.
+    // Never render a vehicle cart, vehicle checkout prompt or vehicle payment flow
+    // while the current customer message is an investment enquiry.
+    if (cartSummary && !investmentFlow) {
       intent = "cart_updated";
       requiresManagement = false;
       if(cartRemovalRequested){
@@ -983,7 +986,7 @@ Deno.serve(async (req: Request) => {
       }else{
         reply = "Your vehicle cart has been updated. You can remove any item or add another vehicle. Your saved customer details are retained.";
       }
-    } else if (cartIntent && selectedVehicle && variants.length > 1 && !cleanString(mergedDetails.selected_variant,100)) {
+    } else if (!investmentFlow && cartIntent && selectedVehicle && variants.length > 1 && !cleanString(mergedDetails.selected_variant,100)) {
       intent = "vehicle_variant_required";
       requiresManagement = false;
       reply = "I have identified the " + cleanString(selectedVehicle.name,100) + ". Please select the exact vehicle version below before I add it to your cart. I will use that version's current catalogue price and discount.";
