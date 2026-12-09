@@ -1136,7 +1136,7 @@ Deno.serve(async (req: Request) => {
       if (openInvestmentEnquiry?.id) {
         const { error: investmentUpdateError } = await admin
           .from("investment_enquiries")
-          .update({ ...investmentRecord, status: "under_review" })
+          .update({ status: "under_review", updated_at: new Date().toISOString() })
           .eq("id", openInvestmentEnquiry.id);
         if (investmentUpdateError) throw investmentUpdateError;
       } else {
