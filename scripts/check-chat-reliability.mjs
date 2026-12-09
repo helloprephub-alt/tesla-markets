@@ -92,7 +92,7 @@ assert.doesNotMatch(responder, /investmentAmountMatch|investmentDetailsComplete|
 assert.doesNotMatch(responder, /query1\.finance\.yahoo\.com\/v8\/finance\/chart\/TSLA/, "The customer chat must not estimate TSLA share purchases from a requested investment amount.");
 assert.doesNotMatch(responder, /tell me the amount you are considering|Tesla Markets collects investment enquiries/i, "The customer chat must not solicit investment amounts or imply investment lead collection.");
 assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter/, "The model must use a filtered, current knowledge set.");
-assert.match(responder, /approved_documents: safeKnowledgeForModel\.map/, "Deprecated investment FAQ content must not reach the AI model.");
+assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeForModel\.filter\([\s\S]*?\) : safeKnowledgeForModel\)\.map/, "Investment enquiries must receive only approved investment-related knowledge; legacy investment FAQ content must be excluded.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
 assert.match(responder, /approved process and supporting documentation/, "Investment replies must refer to the approved service and documentation process.");
 assert.match(responder, /Do not send money or upload a payment receipt for an investment enquiry/, "Investment payment requests must explicitly block transfers and receipts.");
