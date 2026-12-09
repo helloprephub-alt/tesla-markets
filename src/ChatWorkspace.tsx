@@ -2,7 +2,7 @@ import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './investment-experience.css';
 import { supabase, isCurrentUserAdmin } from './lib/supabase';
-import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, CircleDollarSign, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, X } from 'lucide-react';
 
 type Message = { id: string; sender: 'visitor'|'admin'; text: string; attachmentUrl?: string|null; messageType?: string; structuredData?: any; createdAt: number };
 type Thread = { id: string; visitorName: string; visitorEmail: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; updatedAt: number; lastMessage: string; status?: string; responderPaused?: boolean };
