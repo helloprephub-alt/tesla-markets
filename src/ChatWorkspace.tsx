@@ -421,7 +421,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         if(!file)throw new Error('Choose a receipt image to upload.');
         const attachmentPath=await uploadAttachment(file,viewerId,threadId);
         const amount=Number(latestStage.structured_data?.amount||0);
-        const {error:receiptError}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'Bitcoin payment receipt uploaded for management verification.',attachment_path:attachmentPath,attachment_name:file.name,attachment_mime:file.type,message_type:'investment_payment_receipt',structured_data:{payment_method:'BTC',amount,verification_status:'awaiting_management'}});
+        const {error:receiptError}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'Bitcoin payment receipt uploaded for management verification.',attachment_path:attachmentPath,attachment_name:file.name,attachment_mime:file.type,message_type:'text',structured_data:null});
         if(receiptError)throw receiptError;
         await insertStage({journey_step:'payment_reported',title:'Receipt submitted',amount,currency:'USD',payment_method:'BTC',verification_status:'awaiting_management',receipt_uploaded:true});
       }else if(action==='submit'){
@@ -857,10 +857,11 @@ export function AdminInbox() {
     if(activeThread?.enquiryType!=='investment'){setProblem('Open an investment conversation first.');return;}
     setBusy(true);setProblem('');
     try{
-      const {data:latest,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1).maybeSingle();
+      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(12);
       if(latestError)throw latestError;
-      const amount=Number(latest?.structured_data?.amount||0);
-      if(latest?.structured_data?.journey_step!=='submitted'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must complete the investment enquiry before payment coordination can begin.');
+      const latest=stages?.[0]?.structured_data;
+      const amount=Number((stages||[]).map(row=>row.structured_data?.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
+      if(latest?.journey_step!=='submitted'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must complete the investment enquiry before payment coordination can begin.');
       const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
       if(pauseError)throw pauseError;
       const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment coordination · exact amount '+amount.toFixed(2)+' USD',message_type:'investment_summary',structured_data:{journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',logo:'bitcoin',status:'awaiting_customer_continue'}});
