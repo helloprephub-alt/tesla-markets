@@ -356,6 +356,10 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       await refresh();
     };
     try{
+      const expectedStage:Record<string,string>={continue:'welcome',amount:'amount',details:'details',submit:'review'};
+      const {data:latestStage,error:latestStageError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',threadId).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1).maybeSingle();
+      if(latestStageError)throw latestStageError;
+      if(!latestStage||latestStage.structured_data?.journey_step!==expectedStage[action])return;
       if(action==='continue'){
         await insertStage({journey_step:'amount',title:'Investment amount',currency:'USD'});
       }else if(action==='amount'){
