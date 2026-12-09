@@ -1,6 +1,7 @@
 import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './investment-experience.css';
+import { InvestmentJourney } from './InvestmentJourney';
 import { supabase, isCurrentUserAdmin } from './lib/supabase';
 import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, CircleDollarSign, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, X } from 'lucide-react';
 
@@ -159,7 +160,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
   const [problem,setProblem] = useState('');
   const [images,setImages] = useState<File[]>([]);
   const [attachOpen,setAttachOpen] = useState(false);
-  const [context] = useState(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-enquiry-intent')||sessionStorage.getItem('tesla-markets-enquiry-intent')||'null')?.context||localStorage.getItem('tesla-markets-chat-context')||sessionStorage.getItem('tesla-markets-chat-context')||'';}catch{return localStorage.getItem('tesla-markets-chat-context')||sessionStorage.getItem('tesla-markets-chat-context')||'';}});
+  const [context,setContext] = useState(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-enquiry-intent')||sessionStorage.getItem('tesla-markets-enquiry-intent')||'null')?.context||localStorage.getItem('tesla-markets-chat-context')||sessionStorage.getItem('tesla-markets-chat-context')||'';}catch{return localStorage.getItem('tesla-markets-chat-context')||sessionStorage.getItem('tesla-markets-chat-context')||'';}});
   const [intent] = useState<any>(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-enquiry-intent')||sessionStorage.getItem('tesla-markets-enquiry-intent')||'null');}catch{return null;}});
   const [customerDetails,setCustomerDetails] = useState<{name:string;email:string;phone:string}>(()=>{try{return JSON.parse(localStorage.getItem('tesla-markets-customer-details')||'null')||JSON.parse(sessionStorage.getItem('tesla-markets-customer-details')||'null')||{name:'',email:'',phone:''};}catch{return {name:'',email:'',phone:''};}});
   const [vehicleCheckout,setVehicleCheckout]=useState<VehicleCheckoutDraft|null>(null);
@@ -377,47 +378,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       setDraft('');setImages([]);setAttachOpen(false);if(!isTyping)await refresh();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
   };
-  if(intent?.type==='investment'&&(!customerDetails.name||!customerDetails.email)) return <section className="tm-investment-intake-screen">
-    <header className="tm-investment-intake-header">
-      <div className="tm-investment-brand-lockup"><span className="tm-investment-brand-monogram">TM</span><span><b>TESLA MARKETS</b><small>TSLA INFORMATION DESK</small></span></div>
-      <button type="button" onClick={onBack}><ArrowLeft size={15}/> Back to website</button>
-    </header>
-    <main className="tm-investment-intake-main">
-      <div className="tm-investment-intake-intro">
-        <span className="tm-investment-eyebrow"><i/> INVESTMENT INFORMATION</span>
-        <h1>Make sense of <em>TSLA.</em></h1>
-        <p>A focused conversation about Tesla, Inc., its publicly traded shares and the language of the stock market — without mixing in vehicle enquiries.</p>
-      </div>
-      <div className="tm-investment-conversation">
-        <div className="tm-investment-conversation-top"><span className="tm-investment-live-dot"/> INFORMATION CONVERSATION <span className="tm-investment-secure-label"><ShieldCheck size={13}/> PRIVATE ENQUIRY</span></div>
-        <div className="tm-investment-chat-log">
-          <div className="tm-investment-message tm-investment-message-assistant">
-            <span className="tm-investment-message-avatar">TM</span>
-            <div><small>TESLA MARKETS</small><p>I can help explain what TSLA represents, how Tesla, Inc. shares are traded, company information and where to find official investor resources. What would you like to understand?</p></div>
-          </div>
-          <div className="tm-investment-topic-chips"><span>Company overview</span><span>TSLA ticker</span><span>Share-market basics</span><span>Investor resources</span></div>
-          <div className="tm-investment-message tm-investment-message-assistant">
-            <span className="tm-investment-message-avatar">TM</span>
-            <div><small>BEFORE WE BEGIN</small><p>Add your contact details if you would like the team to follow up on this enquiry. You can then ask your question directly in the chat.</p></div>
-          </div>
-        </div>
-        <form className="tm-investment-input-card" onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const next={name:String(data.get('name')||'').trim(),email:String(data.get('email')||'').trim(),phone:String(data.get('phone')||'').trim()};if(!next.name||!next.email)return;localStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(next));sessionStorage.setItem('tesla-markets-chat-context',context);setCustomerDetails(next);setBooting(true);}}>
-          <div className="tm-investment-card-heading"><span>YOUR ENQUIRY</span><span>CONTACT DETAILS</span></div>
-          <h2>Let’s start the conversation.</h2>
-          <p>These details help the team identify your enquiry and respond if a follow-up is needed.</p>
-          <label className="tm-investment-field-label" htmlFor="tm-investment-name">Full name</label>
-          <input className="tm-investment-text-input" id="tm-investment-name" name="name" autoComplete="name" defaultValue={customerDetails.name} required placeholder="Your full name"/>
-          <label className="tm-investment-field-label" htmlFor="tm-investment-email">Email address</label>
-          <input className="tm-investment-text-input" id="tm-investment-email" name="email" type="email" autoComplete="email" defaultValue={customerDetails.email} required placeholder="you@example.com"/>
-          <label className="tm-investment-field-label" htmlFor="tm-investment-phone">Phone number <span>OPTIONAL</span></label>
-          <input className="tm-investment-text-input" id="tm-investment-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={customerDetails.phone} placeholder="Include country code"/>
-          <button className="tm-investment-primary-button" type="submit">Open conversation <ArrowRight size={17}/></button>
-        </form>
-        <p className="tm-investment-intake-footnote">Tesla Markets is independent of Tesla, Inc. and is not a brokerage. This chat provides general information only; it does not accept investment funds or execute share trades.</p>
-      </div>
-      <div className="tm-investment-trust-row"><span><ShieldCheck size={15}/> Enquiry stays in the secure chat</span><span><CircleDollarSign size={15}/> No payment requested</span></div>
-    </main>
-  </section>;
+  if(intent?.type==='investment'&&(!customerDetails.name||!customerDetails.email)) return <InvestmentJourney onBack={onBack} onComplete={(details,nextContext)=>{setContext(nextContext);setCustomerDetails(details);setBooting(true);}}/>;
   return <section className="chat-fullscreen customer-chat-screen">
     <header className="chat-appbar"><button onClick={onBack} aria-label={tr("Back to website")}><ArrowLeft size={18}/><span>{tr("Back")}</span></button><div className="chat-appbar-brand"><ManagementAvatar className="chat-brand-avatar"/><div><b>Tesla Markets Management <BadgeCheck className="chat-verified-badge" size={16} fill="#1685e8" color="#1685e8" aria-label="Verified management profile"/></b></div></div><ThemeToggle className="chat-theme-toggle"/></header>
     <div className="chat-full-body"><div className="chat-conversation-shell">
