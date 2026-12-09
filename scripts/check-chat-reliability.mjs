@@ -170,4 +170,4 @@ assert.equal((responder.match(/cannot accept investment deposits, BTC transfers 
 assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
 assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
 assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
-assert.match(chat, /No payment requested/i, "The informational enquiry must make clear that it does not request payment.");
+assert.match(investmentJourney, /No payment requested/i, "The informational enquiry must make clear that it does not request payment.");
