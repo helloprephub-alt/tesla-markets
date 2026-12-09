@@ -55,10 +55,14 @@ Deno.serve(async (req: Request) => {
     if (!url || !serviceKey) throw new Error("Server configuration unavailable.");
 
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: previous, error: lookupError } = await admin.from("visitor_intelligence")
+      .select("first_seen_at,first_page").eq("visitor_id", visitorId).maybeSingle();
+    if (lookupError) throw lookupError;
     const { error } = await admin.from("visitor_intelligence").upsert({
       visitor_id: visitorId,
+      first_seen_at: previous?.first_seen_at || now,
       last_seen_at: now,
-      first_page: page,
+      first_page: previous?.first_page || page,
       last_page: page,
       referrer_host: referrerHost,
       source,
