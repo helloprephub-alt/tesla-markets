@@ -76,7 +76,7 @@ assert.match(responder, /\.eq\("is_published",true\)[\s\S]*?\.in\("verification_
 assert.match(chat, /\.eq\('is_published',true\)\.in\('verification_status',\['verified','verified_official','verified_independent','management_approved'\]\)/, "Management chat cards must only show published and approved vehicles.");
 assert.match(responder, /isSmallTalkMessage\(customerMessage\.body\) \|\| isGreetingMessage\(customerMessage\.body\)/, "Greetings and small talk must not inherit stale vehicle context.");
 assert.match(responder, /"investment_payment_restricted"/, "Investment payment requests must be rejected as payment workflows.");
-assert.match(responder, /const investmentFlow = intent\.startsWith\("investment"\) \|\| incomingInvestmentTopic;/, "Investment intent must be based on the current message, not stale vehicle or identity context.");
+assert.match(responder, /const investmentFlow = investmentConversation \|\| intent\.startsWith\("investment"\) \|\| incomingInvestmentTopic;/, "A saved investment conversation must remain investment-only on follow-up messages.");
 assert.match(responder, /const incomingInvestmentTopic = isInvestmentTopic\(customerMessage\.body\);/, "Vehicle inventory phrases such as Model Y in stock must not be misclassified as TSLA investment intent.");
 assert.match(responder, /if \(incomingInvestmentTopic\)[\s\S]*?local\.intent = asksToPayForInvestment/, "An explicit investment request must override vehicle and commerce intent.");
 assert.match(responder, /history: topicScopedHistory/, "The language model must receive only history from the active enquiry topic.");
