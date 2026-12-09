@@ -98,7 +98,7 @@ assert.match(investmentJourney, /className="tm-investment-inline"/,
   "Investment enquiry contact capture must render inside the existing chat interface, not a separate page.");
 assert.ok(investmentJourney.includes('id="tm-investment-amount"'),
   "The first investment enquiry step must collect the requested amount inside the chat.");
-assert.match(investmentJourney, /type="number"[\\s\\S]*min="0\\.01"[\\s\\S]*step="0\\.01"/,
+assert.ok(investmentJourney.includes('type="number"')&&investmentJourney.includes('min="0.01"')&&investmentJourney.includes('step="0.01"'),
   "The amount field must accept a positive decimal amount in USD.");
 assert.ok(investmentJourney.includes("US dollars (USD)"), "The first step must clearly label the amount as USD.");
 assert.doesNotMatch(investmentJourney, /tm-investment-topic-options|What would you like to explore|YOUR TOPIC/,
