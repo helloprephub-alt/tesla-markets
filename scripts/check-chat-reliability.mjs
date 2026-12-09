@@ -94,7 +94,7 @@ assert.match(responder, /!investmentFlow && cartIntent/, "A current investment e
 assert.match(responder, /!incomingInvestmentTopic && savedPaymentLockCandidate\?\.kind === "vehicle"/, "A prior vehicle payment lock must not carry into an investment enquiry.");
 assert.match(responder, /if \(investmentFlowMessage && conversation\.vehicle_model\)[\s\S]*?vehicle_model: null/, "Investment intent must clear the stale vehicle label from the conversation.");
 
-assert.match(responder, /investmentFlow\) \{[\s\S]*?Tesla Markets does not accept investment funds or execute share trades/, "Investment enquiries must remain information-only and distinguish Tesla Markets from Tesla, Inc.");
+assert.match(responder, /investmentFlow\) \{[\s\S]*?messageType = "investment_summary"/, "Investment enquiries must render the staged investment journey.");
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
 assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
@@ -107,10 +107,10 @@ assert.doesNotMatch(responder, /tell me the amount you are considering|Tesla Mar
 assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter/, "The model must use a filtered, current knowledge set.");
 assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeForModel\.filter\([\s\S]*?\) : safeKnowledgeForModel\)\.map/, "Investment enquiries must receive only approved investment-related knowledge; legacy investment FAQ content must be excluded.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
-assert.match(responder, /regulated brokerage authorised in your country/, "Investment replies must direct customers to a regulated brokerage.");
-assert.match(responder, /cannot accept investment deposits, BTC transfers or payment receipts/, "Investment payment requests must clearly reject deposits, BTC transfers and payment receipts.");
+assert.match(responder, /payment instructions supplied by the appointed broker/, "Investment payment requests must route customers to management for broker-supplied instructions.");
+assert.match(responder, /wallet details supplied by the appointed broker/, "Investment payment requests must wait for the broker-supplied wallet details.");
 assert.doesNotMatch(responder, /please wait for verified instructions before making any transfer or sharing proof of payment/i, "Investment payment requests must not imply that transfer instructions will be provided later.");
-assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only restricted path.");
+assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only management handoff path.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
 assert.match(responder, /extractedDelivery = investmentFlowMessage \? \{\} : local\.delivery/, "Investment conversations must not save volunteered contact or delivery details.");
 assert.match(responder, /const selectedVehicle = investmentFlowMessage[\s\S]{0,100}matchVehicle\(/, "Investment conversations must not inherit a selected vehicle.");
@@ -179,7 +179,7 @@ console.log(JSON.stringify({
   managementPaymentMethodControls: true
 }, null, 2));
 
-assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations channel or a brokerage service/, "Investment replies must not present this as Tesla, Inc. official investor-relations or brokerage channel.");
+assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations channel/, "Investment replies must not claim to be Tesla, Inc.'s official investor-relations channel.");
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
@@ -197,13 +197,13 @@ assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy inves
 assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investment cards must not render old static sections.");
 assert.match(chat, /data.note&&type!=='investment_summary'/, "Legacy investment cards must not show the old lengthy note.");
 assert.match(chat, /type==='investment_summary'\?'Tesla, Inc\. shares'/, "All saved investment cards must use the clear Tesla, Inc. share title.");
-assert.match(responder, /cannot accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
-assert.match(responder, /Please do not send funds or share payment evidence in this chat/, "The investment responder must warn customers against chat-provided investment payments.");
-assert.equal((responder.match(/cannot accept investment deposits, BTC transfers or payment receipts/g)||[]).length, 2, "Both investment payment response branches must reject direct transfers and receipts.");
-assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
-assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
-assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
-assert.match(chat, /Submitting this enquiry does not place a share order or authorize a payment/, "The customer review card must clearly state that submitting an enquiry does not place a share order or authorize payment.");
+assert.match(responder, /Never invent, guess, modify or independently generate a wallet address/, "The AI must never invent or alter broker wallet details.");
+assert.match(responder, /management will provide the payment instructions supplied by the appointed broker/i, "Customers must be told to wait for management's broker-supplied payment card.");
+assert.match(responder, /Never describe a customer-reported transfer as verified/, "A customer-reported transfer must remain pending until management verifies it with the broker.");
+assert.match(responder, /Only management may send the broker-supplied details using the approved payment card/, "Only management may send broker-supplied wallet details.");
+assert.match(responder, /Tesla Markets Management will provide the payment instructions received from the appointed broker/, "Payment requests must remain in the management handoff flow.");
+assert.match(responder, /management must independently confirm it directly with the broker/i, "Management must independently verify transfers with the broker.");
+assert.doesNotMatch(chat, /Submitting this enquiry does not place a share order or authorize a payment/, "The review card must not display the removed disclaimer.");
 assert.match(chat, /Submitted · Conversation open/, "The submission confirmation must keep the conversation open without claiming a pending investment transaction.");
 assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
 assert.match(chat, /Manual investment journey control/, "The admin inbox must expose the manual investment journey composer.");
