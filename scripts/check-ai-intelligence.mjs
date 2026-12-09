@@ -84,6 +84,12 @@ assert.ok(responder.includes("test(normalized(investmentIntentBody))"),
   "Investment intent classification must evaluate the form text after removing labelled preference fields.");
 assert.ok(responder.includes("test(normalized(paymentIntentBody))"),
   "The subsequent payment-intent guard must ignore the recorded preference and next-step labels.");
+assert.match(responder, /select\("id,customer_id,status,responder_paused,enquiry_type,vehicle_model/,
+  "The responder must load the saved conversation intent from Supabase.");
+assert.match(responder, /const investmentConversation = String\(conversation\.enquiry_type \|\| ""\) === "investment"/,
+  "A saved investment conversation must remain classified as investment on follow-up messages.");
+assert.match(responder, /investmentFlowMessage = investmentConversation \|\| incomingInvestmentTopic/,
+  "Investment follow-ups must not inherit unrelated vehicle context.");
 assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
