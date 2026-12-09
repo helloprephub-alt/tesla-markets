@@ -1079,14 +1079,13 @@ export function AdminConsole() {
         ? ['overview','visitors','analytics']
         : ['overview','messages','customers','operations','vehicleEnquiries','investment'];
   const visibleNav = nav.filter(item=>allowedSections===null||allowedSections.includes(item.id));
-;
 
   return (
     <div className={`admin-console admin-console-standalone admin-console-premium admin-theme-${adminTheme==='auto'?systemTheme:adminTheme} ${desktopView?'admin-desktop-view':''}`}>
       {installedAppMode&&<nav className="admin-app-bottom-nav" aria-label="App navigation">
         <button type="button" className={section==='overview'?'active':''} onClick={()=>{setSection('overview');setMoreOpen(false);}}><Home size={21}/><span>Home</span></button>
-        <button type="button" className={section==='messages'?'active':''} onClick={()=>{setSection('messages');setMoreOpen(false);}}><MessageCircle size={21}/><span>Inbox</span></button>
-        <button type="button" className={section==='customers'?'active':''} onClick={()=>{setSection('customers');setMoreOpen(false);}}><Users size={21}/><span>Customers</span></button>
+        {visibleNav.some(item=>item.id==='messages')&&<button type="button" className={section==='messages'?'active':''} onClick={()=>{setSection('messages');setMoreOpen(false);}}><MessageCircle size={21}/><span>Inbox</span></button>}
+        {visibleNav.some(item=>item.id==='customers')&&<button type="button" className={section==='customers'?'active':''} onClick={()=>{setSection('customers');setMoreOpen(false);}}><Users size={21}/><span>Customers</span></button>}
         <button type="button" className={moreOpen?'active':''} onClick={()=>setMoreOpen(value=>!value)}><Grid2X2 size={21}/><span>More</span></button>
       </nav>}
       {installedAppMode&&moreOpen&&<div className="admin-app-more-backdrop" onClick={()=>setMoreOpen(false)}>
