@@ -85,3 +85,31 @@
  .tm-admin-compose-tools{grid-template-columns:1fr 1fr!important;}
  .tm-admin-investment-workspace{padding:14px!important;}
 }
+
+/* Investment management workspace — single, ordered admin action surface. */
+.tm-admin-workspace-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.tm-admin-workspace-heading>div{display:grid;gap:5px;min-width:0;}
+.tm-admin-workspace-heading>div>b{color:#f1ddb0;font-size:14px;font-weight:850;letter-spacing:.04em;}
+.tm-admin-workspace-heading>div>small{color:#c4d0d5;font-size:11px;line-height:1.5;}
+.tm-admin-workspace-mode{flex:0 0 auto;padding:7px 10px;border:1px solid rgba(218,190,128,.28);border-radius:999px;background:rgba(218,190,128,.1);color:#ead7a8;font-size:9px;font-weight:900;letter-spacing:.12em;}
+.tm-admin-workspace-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.tm-admin-workspace-status>div{display:grid;gap:6px;min-width:0;padding:11px 12px;border:1px solid rgba(218,190,128,.16);border-radius:12px;background:rgba(255,255,255,.045);}
+.tm-admin-workspace-status span{color:#bfae86;font-size:9px;font-weight:850;letter-spacing:.13em;}
+.tm-admin-workspace-status strong{color:#fff;font-size:12px;line-height:1.4;text-transform:capitalize;overflow-wrap:anywhere;}
+.tm-admin-workspace-group{display:grid;gap:10px;padding:13px;border:1px solid rgba(218,190,128,.18);border-radius:14px;background:rgba(255,255,255,.045);}
+.tm-admin-workspace-group-heading{display:grid;gap:5px;}
+.tm-admin-workspace-group-heading>b{color:#f2dfb2;font-size:11px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;}
+.tm-admin-workspace-group-heading>small,.tm-admin-workspace-note{color:#c4d0d5;font-size:11px;line-height:1.55;}
+.tm-admin-workspace-group button{width:100%;min-height:44px;padding:11px 13px;border:1px solid #d6bd82;border-radius:10px;background:linear-gradient(110deg,#f0dfb2,#cba96a);color:#18242b;font-size:11px;font-weight:850;cursor:pointer;}
+.tm-admin-workspace-group button:disabled{opacity:.48;cursor:not-allowed;}
+.tm-admin-workspace-group .tm-admin-verify-action{border-color:rgba(229,207,157,.35);background:#263943;color:#f0dfb5;}
+.tm-admin-workspace-group label{display:grid;gap:7px;color:#e5d3a5;font-size:10px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;}
+.tm-admin-workspace-group input,.tm-admin-workspace-group select{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid rgba(226,205,160,.3);border-radius:10px;background:#263943;color:#fff;font:inherit;font-size:12px;letter-spacing:normal;text-transform:none;}
+.tm-admin-workspace-group input::placeholder{color:#aab7bd;}
+.tm-admin-workspace-note{display:block;}
+@media(max-width:520px){
+ .tm-admin-workspace-heading{flex-direction:column;align-items:stretch;}
+ .tm-admin-workspace-mode{justify-self:start;}
+ .tm-admin-workspace-status{grid-template-columns:1fr 1fr;}
+ .tm-admin-workspace-group{padding:11px;}
+}
