@@ -260,7 +260,7 @@ function independentReply(text: string, history: any[], catalogue: any[], vehicl
     reply = "Tesla, Inc. is publicly traded on Nasdaq under ticker TSLA. " + rateSection + "\n\n" + riskSection + "\n\n" + sourceLine;
   } else if(has(/\b(invest|investment|investing|shares|stock|portfolio|profit|return|roi|investissement|inversion|acciones|anlage|aktien|rendite)\b/)){
     intent="investment"; requiresManagement=false;
-    reply="I can explain general information about Tesla, Inc. and TSLA shares, including market risks. Tesla Markets does not collect investment funds, open brokerage accounts or execute share trades. To buy TSLA shares, use a regulated brokerage. What would you like to know?";
+    reply="I can explain general information about Tesla, Inc. and TSLA shares, including market risks. Tesla Markets does not hold customer funds or execute share trades. If your appointed broker has supplied payment instructions, management can relay them through this conversation. The AI never creates wallet addresses, and management verifies any reported transfer directly with the broker. What would you like to know?";
   } else if(has(/\b(payment|payment method|payment options|paid|pay|transfer|receipt|refund|charge|paiement|remboursement|pago|zahlung)\b/)){
     intent="payment"; requiresManagement=false;
     reply="For an approved order, payment options are presented after the final amount and order are approved. No payment is due from this enquiry.";
@@ -763,7 +763,7 @@ const investmentIntentBody = customerMessage.body
       local.requiresManagement = asksToPayForInvestment;
       local.reply = asksToPayForInvestment
         ? "I have noted your payment request. Tesla Markets Management will provide the payment instructions received from the appointed broker. Please wait for the official payment card before making any transfer."
-        : "Tesla, Inc. trades on Nasdaq under the ticker TSLA. I can help explain the company, its shares, market terminology and where to find official investor information. Tesla Markets is an independent information service, not Tesla, Inc. or a brokerage; it does not accept investment funds or execute share trades. What would you like to understand first?";
+        : "Tesla, Inc. trades on Nasdaq under the ticker TSLA. I can help explain the company, its shares, market terminology and where to find official investor information. Tesla Markets is an independent information service, not Tesla, Inc. or a brokerage. Management can relay payment instructions supplied directly by your appointed broker; the AI never generates wallet details, and management verifies reported transfers with the broker. What would you like to understand first?";
     }
     reply = local.reply;
     if(matchedStoreProduct&&/\b(price|prices|pricing|cost|how much|discount|christmas|sale|offer|buy|purchase|product|item)\b/i.test(customerMessage.body)){
