@@ -935,9 +935,9 @@ const paymentIntentBody = customerMessage.body
           .eq("message_id", messageId);
         return json({ ok: true, silent: true, investment_journey_active: true, stage: activeInvestmentStage.structured_data.journey_step }, 200, headers);
       }
-      if (!investmentConversation && incomingInvestmentTopic) {
+      if (incomingInvestmentTopic) {
         const { error: classifyError } = await admin.from("support_conversations")
-          .update({ enquiry_type: "investment", updated_at: new Date().toISOString() })
+          .update({ enquiry_type: "investment", vehicle_model: null, updated_at: new Date().toISOString() })
           .eq("id", conversationId);
         if (classifyError) throw classifyError;
       }
