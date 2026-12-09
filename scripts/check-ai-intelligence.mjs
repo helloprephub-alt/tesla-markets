@@ -135,6 +135,10 @@ assert.ok(responder.includes('if (investmentFlow && intent === "investment_infor
   "The responder welcome card must retain a non-empty message body so database content constraints do not reject the structured card.");
 assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(startsInvestmentJourney&&!hasInvestmentJourney)"),
   "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
+assert.ok(chat.includes(String.raw`/\\b(invest(?:ment|ing)?|tsla`)&&chat.includes(String.raw`stock\\s+(?:market|price|ticker)`),
+  "Investment intent matching must use real regex word boundaries and whitespace tokens.");
+assert.ok(chat.includes(String.raw`/^\\S+@\\S+\\.\\S+$/`),
+  "The customer email field must validate a real email address rather than a literal backslash sequence.");
 assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
   "Quick-action investment prompts must enter the same guided welcome-card journey as manually typed messages.");
 assert.ok(!chat.includes("sender_role:'customer',body:''"),
