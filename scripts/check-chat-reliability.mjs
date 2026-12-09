@@ -219,3 +219,5 @@ assert.match(chat, /value="welcome">Welcome card/, "Management must be able to r
 assert.match(chat, /value="amount">Investment amount card/, "Management must be able to send the amount stage.");
 assert.match(chat, /value="details">Contact details card/, "Management must be able to send the contact-details stage.");
 assert.match(chat, /value="review">Review card/, "Management must be able to resend the review stage after details have been collected.");
+assert.match(chat, /value="submitted">Submission confirmation/, "Management must be able to send the submission confirmation after the customer reaches review.");
+assert.match(chat, /journey_step:'submitted',title:'Enquiry submitted'/, "Manual submission confirmation must use the customer-facing submitted card.");
