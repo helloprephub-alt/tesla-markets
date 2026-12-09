@@ -633,7 +633,12 @@ export function AdminInbox() {
       const {error:statusError}=await supabase.from('investment_enquiries')
         .update({status:update.status,assigned_to:user.id,updated_at:new Date().toISOString()})
         .eq('id',enquiry.id);
-      if(statusError)throw statusError;
+      if(statusError){
+        await supabase.from('support_conversations')
+          .update({responder_paused:activeThread.responderPaused===true,status:activeThread.status||'open',updated_at:new Date().toISOString()})
+          .eq('id',selected);
+        throw statusError;
+      }
       const {error:messageError}=await supabase.from('support_messages').insert({
         conversation_id:selected,sender_id:user.id,sender_role:'management',
         body:update.body,
