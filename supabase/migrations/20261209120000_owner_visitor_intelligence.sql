@@ -127,6 +127,68 @@ begin
   end if;
 end $$;
 
+create or replace function public.owner_set_admin_role(
+  p_user_id uuid,
+  p_role text,
+  p_permissions text[] default '{}'
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+begin
+  if not public.is_site_owner() then
+    raise exception 'Only the site owner can manage administrator roles';
+  end if;
+  if p_role not in ('admin','analyst','support') then
+    raise exception 'Unsupported staff role';
+  end if;
+  if p_user_id = (select auth.uid()) then
+    raise exception 'The owner cannot change their own role';
+  end if;
+  if not exists (select 1 from public.customer_profiles where id = p_user_id) then
+    raise exception 'The selected customer profile does not exist';
+  end if;
+  update public.customer_profiles set is_admin = true, updated_at = now() where id = p_user_id;
+  insert into public.admin_user_roles (user_id, role, permissions, created_by, updated_at)
+  values (p_user_id, p_role, coalesce(p_permissions,'{}'), (select auth.uid()), now())
+  on conflict (user_id) do update set
+    role = excluded.role, permissions = excluded.permissions, updated_at = now();
+  insert into public.admin_audit_logs (actor_id, action, entity_type, entity_id, details)
+  values ((select auth.uid()), 'admin_role_assigned', 'customer_profile', p_user_id::text,
+    jsonb_build_object('role',p_role,'permissions',coalesce(p_permissions,'{}')));
+end;
+$;
+
+create or replace function public.owner_revoke_admin_role(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+begin
+  if not public.is_site_owner() then
+    raise exception 'Only the site owner can manage administrator roles';
+  end if;
+  if p_user_id = (select auth.uid()) then
+    raise exception 'The owner cannot revoke their own access';
+  end if;
+  if exists (select 1 from public.admin_user_roles where user_id = p_user_id and role = 'owner') then
+    raise exception 'The owner role cannot be revoked through staff management';
+  end if;
+  delete from public.admin_user_roles where user_id = p_user_id;
+  update public.customer_profiles set is_admin = false, updated_at = now() where id = p_user_id;
+  insert into public.admin_audit_logs (actor_id, action, entity_type, entity_id, details)
+  values ((select auth.uid()), 'admin_role_revoked', 'customer_profile', p_user_id::text, '{}'::jsonb);
+end;
+$;
+
+revoke all on function public.owner_set_admin_role(uuid,text,text[]) from public;
+revoke all on function public.owner_revoke_admin_role(uuid) from public;
+grant execute on function public.owner_set_admin_role(uuid,text,text[]) to authenticated;
+grant execute on function public.owner_revoke_admin_role(uuid) to authenticated;
+
 create or replace function public.record_site_presence_intelligence(
   p_visitor_id text,
   p_page text,
