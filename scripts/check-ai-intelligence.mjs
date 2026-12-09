@@ -141,6 +141,8 @@ assert.ok(chat.includes('/^\\S+@\\S+\\.\\S+$/'),
   "The customer email field must validate a real email address rather than a literal backslash sequence.");
 assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
   "Quick-action investment prompts must enter the same guided welcome-card journey as manually typed messages.");
+assert.ok(chat.includes("await refresh();\n      return true;"),
+  "Quick-action investment cards must refresh into the visible chat immediately after insertion.");
 assert.ok(!chat.includes("sender_role:'customer',body:''"),
   "Every structured investment card must satisfy the support_messages non-empty-content constraint.");
 assert.ok(chat.includes("if(!hasInvestmentJourney){")&&chat.includes("message_type:'investment_summary'"),
