@@ -140,6 +140,16 @@ assert.match(admin, /Wallet address \/ account number/, "Management must be able
 assert.match(admin, /Logo image URL/, "Management must be able to configure a payment-method logo.");
 assert.match(admin, /Save payment method settings/, "Management must be able to save the payment method configuration.");
 
+assert.match(admin, /requestedAmount:value\('Requested investment amount'\)/, "Admin must show the customer's submitted investment amount separately.");
+assert.match(admin, /customerCountry:value\('Customer country'\)/, "Admin must show the customer's submitted country separately.");
+assert.match(admin, /paymentPreference:value\('Payment preference'\)/, "Admin must show the customer's preferred payment method separately.");
+assert.match(admin, /Open chat/, "Each investment enquiry must link directly to its customer conversation.");
+assert.match(chat, /new URLSearchParams\(window.location.search\)\.get\('conversation'\)/, "The inbox must open a conversation linked from the investment enquiry table.");
+assert.match(chat, /message_type:'investment_progress'/, "Management must be able to send structured investment progress cards.");
+assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
+assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
+assert.match(chat, /referred_for_verification/, "The broker follow-up stage must be persisted in the investment enquiry.");
+assert.match(chat, /Your broker remains the source for your official account and transaction records/, "The final thank-you must leave official transaction records with the broker.");
 console.log(JSON.stringify({
   status: "passed",
   identityValidationCases: 5,
