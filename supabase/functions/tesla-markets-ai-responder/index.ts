@@ -755,7 +755,7 @@ Deno.serve(async (req: Request) => {
     // any vehicle context, catalogue match, cart state or sales intent. Keep the
     // investment response informational; this platform must never solicit or accept funds.
     if (incomingInvestmentTopic) {
-      const asksToPayForInvestment = /\\b(pay|payment|transfer|deposit|send money|wallet|bitcoin|\\bbtc\\b|ethereum|\\beth\\b|usdt|receipt|proof of payment)\\b/i.test(normalized(customerMessage.body));
+      const asksToPayForInvestment = /\b(pay|payment|transfer|deposit|send money|wallet|bitcoin|\bbtc\b|ethereum|\beth\b|usdt|receipt|proof of payment)\b/i.test(normalized(customerMessage.body));
       local.intent = asksToPayForInvestment ? "investment_payment_restricted" : "investment_information";
       local.requiresManagement = false;
       local.reply = asksToPayForInvestment
