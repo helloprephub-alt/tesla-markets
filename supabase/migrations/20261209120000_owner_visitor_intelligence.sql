@@ -599,7 +599,7 @@ declare
   v_key text;
 begin
   if (select auth.uid()) is null
-     or (select auth.jwt()->>'aal') <> 'aal2'
+     or coalesce((select auth.jwt()->>'aal'),'aal1') <> 'aal2'
      or not exists (
        select 1 from public.admin_user_roles r
        join public.customer_profiles p on p.id = r.user_id
