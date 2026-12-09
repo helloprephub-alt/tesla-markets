@@ -55,7 +55,7 @@ async function generatePrivateCustomerReply(input:{customerMessage:string;histor
  let u:URL;try{u=new URL(endpoint);if(u.protocol!=="https:")throw new Error();}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model endpoint must be HTTPS"};}
  const url=/\/v1\/chat\/completions\/?$/i.test(u.pathname)?u.toString():u.toString().replace(/\/+$/,"")+"/v1/chat/completions";
  const history=input.history.slice(-12).map((r:any)=>({role:r.sender_role==="customer"?"user":"assistant",content:cleanString(r.body,1200)})).filter((r:any)=>r.content);
- let response:Response;try{response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are Tesla Markets' multilingual customer information assistant. Never claim to be human or claim Tesla, Inc. affiliation. Return JSON with language and reply. The language field must be an ISO 639-1 code. Use only supplied live catalogue and approved knowledge. Never invent prices, discounts, availability, specifications, investment products, returns, regulatory status or share-purchase capabilities. STRICT TOPIC SEPARATION: when the current message concerns investing, investments, TSLA shares/stock, portfolios, brokerage, dividends or investment payments, answer only that investment topic. Never mention vehicle models, vehicle prices, vehicle specifications, carts, checkout or vehicle payment methods in an investment reply. When the current message concerns a vehicle purchase, answer only the vehicle topic and do not introduce investment content. If both topics are explicitly requested, ask the customer to handle them as separate enquiries and answer only the first clearly requested topic. This is not Tesla, Inc.'s official investor-relations channel or a brokerage service. It provides general information only and does not accept investment funds or execute share trades. Do not describe Tesla Markets as part of, owned by, endorsed by or officially affiliated with Tesla, Inc. unless that specific relationship is established by current verified documents in approved knowledge. Never invent investment services, share-trading capabilities, licences, registrations, regulatory status, products, fees, returns or guarantees. Never request or generate investment payment details, wallet addresses, transfer instructions, investment receipt uploads or proposed investment amounts. For requests involving investment payments or transactions, state that Tesla Markets does not accept investment deposits, BTC transfers or receipts, and direct customers to a regulated brokerage authorised in their country. Do not claim a specific share-purchase capability unless current approved knowledge explicitly supports it. VOICE AND RESPONSE QUALITY: Sound like a knowledgeable, composed customer-information specialist. Write naturally and specifically; avoid generic corporate filler, repeated welcomes, canned paragraphs, awkward labels and unnecessary disclaimers. Do not repeat the opening introduction on every follow-up. Answer the exact question first, using short paragraphs and plain language. If the customer is exploring TSLA, distinguish company facts, stock-market concepts and brokerage actions. Ask at most one useful follow-up question, and only when needed. Never fabricate an answer to make the reply sound complete. Use conversation history only within the current topic. Never request passwords, OTPs, PINs or CVVs."},{role:"user",content:JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",18000)})}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(22000)});}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model request failed"};}
+ let response:Response;try{response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are Tesla Markets' multilingual customer information assistant. Never claim to be human or claim Tesla, Inc. affiliation. Return JSON with language and reply. The language field must be an ISO 639-1 code. Use only supplied live catalogue and approved knowledge. Never invent prices, discounts, availability, specifications, investment products, returns, regulatory status or share-purchase capabilities. STRICT TOPIC SEPARATION: when the current message concerns investing, investments, TSLA shares/stock, portfolios, brokerage, dividends or investment payments, answer only that investment topic. Never mention vehicle models, vehicle prices, vehicle specifications, carts, checkout or vehicle payment methods in an investment reply. When the current message concerns a vehicle purchase, answer only the vehicle topic and do not introduce investment content. If both topics are explicitly requested, ask the customer to handle them as separate enquiries and answer only the first clearly requested topic. This is not Tesla, Inc.'s official investor-relations channel. Do not describe Tesla Markets as part of, owned by, endorsed by or officially affiliated with Tesla, Inc. unless that specific relationship is established by current verified documents in approved knowledge. Never invent investment services, share-trading capabilities, licences, registrations, regulatory status, products, fees, returns or guarantees. For investment payment requests, explain that management will provide payment instructions only after receiving the authorised wallet details directly from the customer's appointed broker. Never invent, guess, modify or independently generate a wallet address or payment instruction. Only management may send the broker-supplied details using the approved payment card. Never describe a customer-reported transfer as verified; management must independently confirm it with the broker before sending a verified confirmation card. Do not claim a specific share-purchase capability unless current approved knowledge explicitly supports it. VOICE AND RESPONSE QUALITY: Sound like a knowledgeable, composed customer-information specialist. Write naturally and specifically; avoid generic corporate filler, repeated welcomes, canned paragraphs, awkward labels and unnecessary disclaimers. Do not repeat the opening introduction on every follow-up. Answer the exact question first, using short paragraphs and plain language. If the customer is exploring TSLA, distinguish company facts, stock-market concepts and brokerage actions. Ask at most one useful follow-up question, and only when needed. Never fabricate an answer to make the reply sound complete. Use conversation history only within the current topic. Never request passwords, OTPs, PINs or CVVs."},{role:"user",content:JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",18000)})}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(22000)});}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model request failed"};}
  if(!response.ok)return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model HTTP "+response.status};
  let data:any;try{data=await response.json();}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model returned invalid JSON"};}
  const raw=cleanString(data?.choices?.[0]?.message?.content,6000);let parsed:any;try{parsed=JSON.parse(raw);}catch{parsed=null;}
@@ -752,8 +752,8 @@ Deno.serve(async (req: Request) => {
       .find((p:any)=>customerTextNormalized.includes(normalized(cleanString(p.name,180))))||null;
     const local = independentReply(customerMessage.body, history, catalogue || [], vehicle, discount, conversation, investmentKnowledge);
     // A clear investment term in the latest customer message takes precedence over
-    // any vehicle context, catalogue match, cart state or sales intent. Keep the
-    // investment response informational; this platform must never solicit or accept funds.
+    // any vehicle context, catalogue match, cart state or sales intent. Broker-issued
+    // payment details are supplied by management, never generated by the AI.
     if (incomingInvestmentTopic) {
 const investmentIntentBody = customerMessage.body
         .replace(/^\s*Payment preference\s*:\s*.*$/gim, '')
@@ -762,7 +762,7 @@ const investmentIntentBody = customerMessage.body
       local.intent = asksToPayForInvestment ? "investment_payment_restricted" : "investment_information";
       local.requiresManagement = asksToPayForInvestment;
       local.reply = asksToPayForInvestment
-        ? "I can help with general information about TSLA, but Tesla Markets cannot accept investment deposits, BTC transfers or payment receipts. Please do not send funds or share payment evidence in this chat. If you decide to purchase shares, use a regulated brokerage authorised to serve your country."
+        ? "I have noted your payment request. Tesla Markets Management will provide the payment instructions received from the appointed broker. Please wait for the official payment card before making any transfer."
         : "Tesla, Inc. trades on Nasdaq under the ticker TSLA. I can help explain the company, its shares, market terminology and where to find official investor information. Tesla Markets is an independent information service, not Tesla, Inc. or a brokerage; it does not accept investment funds or execute share trades. What would you like to understand first?";
     }
     reply = local.reply;
@@ -947,7 +947,7 @@ const paymentIntentBody = customerMessage.body
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
         intent = "investment_payment_restricted";
         requiresManagement = false;
-        reply = "Tesla Markets cannot accept investment funds, provide investment wallet addresses or execute TSLA share trades. Do not transfer money or upload payment evidence here. For a share purchase, use a regulated brokerage authorised in your country.";
+        reply = "Your investment payment request has been referred to management. Management will provide the wallet details supplied by the appointed broker. Please wait for the official payment card before transferring funds.";
       } else if (!configuredPaymentMethods.includes(selectedMethod)) {
         intent = "payment_method_unavailable";
         requiresManagement = false;
@@ -1026,7 +1026,7 @@ const paymentIntentBody = customerMessage.body
       requiresManagement = Boolean(hasPaymentIntent || paymentChoice);
       if (hasPaymentIntent || paymentChoice) {
         intent = "investment_payment_restricted";
-        reply = "I can help with general information about TSLA, but Tesla Markets cannot accept investment deposits, BTC transfers or payment receipts. Please do not send funds or share payment evidence in this chat. If you decide to purchase shares, use a regulated brokerage authorised to serve your country.";
+        reply = "Your investment payment request has been noted. Management will provide the payment instructions supplied by the appointed broker. Please wait for the official payment card before making a transfer.";
       } else if (intent !== "investment_explanation") {
         intent = "investment_information";
         reply = "Tesla, Inc. trades on Nasdaq under the ticker TSLA. I can help explain the company, its shares, market terminology and where to find official investor information. Tesla Markets is an independent information service, not Tesla, Inc. or a brokerage; it does not accept investment funds or execute share trades. What would you like to understand first?";
@@ -1150,8 +1150,7 @@ const paymentIntentBody = customerMessage.body
     if (memoryWriteError) throw memoryWriteError;
 
     // Persist investment enquiries separately from vehicle enquiries and orders.
-    // Only the customer's information question is recorded; no investment amount,
-    // payment method, wallet address or receipt is collected by this workflow.
+    // Broker payment details are sent only through the management-controlled card flow.
     if (investmentFlowMessage && intent !== "investment_information") {
       const { data: openInvestmentEnquiry, error: investmentReadError } = await admin
         .from("investment_enquiries")
@@ -1330,7 +1329,7 @@ const paymentIntentBody = customerMessage.body
         fields: [
           { label: "Topic", value: "Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA)." },
           { label: "Business relationship", value: "This is not Tesla, Inc.'s official investor-relations channel or a brokerage service." },
-          { label: "Service scope", value: "General information only. Tesla Markets does not accept investment funds or execute share trades." }
+          { label: "Payment process", value: "Where payment is required, management shares the payment instructions received directly from the appointed broker." }
         ],
         sections: [
           { title: "Accessing TSLA shares", rows: [
@@ -1342,7 +1341,7 @@ const paymentIntentBody = customerMessage.body
             { label: "Returns", value: "No return or profit is guaranteed." }
           ]}
         ],
-        note: "This card is informational only. Tesla Markets does not accept investment deposits, execute share trades, issue cryptocurrency payment instructions or collect payment receipts. Do not send funds or payment evidence through this chat."
+        note: "Wait for management to share the appointed broker's payment instructions. Wallet details are supplied by the broker and sent by management; the AI never generates or changes payment addresses. A reported transfer remains pending until management verifies it directly with the broker."
       };
     } else if (investmentFlow) {
       // Existing investment conversations keep normal informational replies;
