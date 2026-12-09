@@ -618,14 +618,45 @@ export function AdminInbox() {
     const update=updates[investmentProgressStage];
     setBusy(true);setProblem('');
     try{
-      const {data:enquiry,error:enquiryReadError}=await supabase.from('investment_enquiries')
+      let enquiry:any=null;
+      const {data:linkedEnquiry,error:enquiryReadError}=await supabase.from('investment_enquiries')
         .select('id,status,assigned_to')
+        .eq('conversation_id',selected)
         .eq('customer_id',activeThread.customerId)
-        .order('created_at',{ascending:false})
-        .limit(1)
         .maybeSingle();
       if(enquiryReadError)throw enquiryReadError;
-      if(!enquiry)throw new Error('No saved investment enquiry is linked to this customer yet. Refresh the inbox and try again.');
+      enquiry=linkedEnquiry;
+      if(!enquiry){
+        const {data:legacyEnquiries,error:legacyReadError}=await supabase.from('investment_enquiries')
+          .select('id,status,assigned_to')
+          .eq('customer_id',activeThread.customerId)
+          .is('conversation_id',null)
+          .order('created_at',{ascending:false})
+          .limit(2);
+        if(legacyReadError)throw legacyReadError;
+        if((legacyEnquiries||[]).length===1){
+          const {data:claimedEnquiry,error:claimError}=await supabase.from('investment_enquiries')
+            .update({conversation_id:selected})
+            .eq('id',legacyEnquiries[0].id)
+            .is('conversation_id',null)
+            .select('id,status,assigned_to')
+            .maybeSingle();
+          if(claimError)throw claimError;
+          enquiry=claimedEnquiry;
+          if(!enquiry){
+            const {data:retryEnquiry,error:retryError}=await supabase.from('investment_enquiries')
+              .select('id,status,assigned_to')
+              .eq('conversation_id',selected)
+              .eq('customer_id',activeThread.customerId)
+              .maybeSingle();
+            if(retryError)throw retryError;
+            enquiry=retryEnquiry;
+          }
+        }else if((legacyEnquiries||[]).length>1){
+          throw new Error('Multiple older investment enquiries exist for this customer. The system refused to attach this update to the wrong conversation.');
+        }
+      }
+      if(!enquiry)throw new Error('No saved investment enquiry is linked to this conversation yet. Refresh the inbox and try again.');
       const {error:pauseError}=await supabase.from('support_conversations')
         .update({responder_paused:investmentProgressStage==='under_review'?(activeThread.responderPaused===true):true,status:investmentProgressStage==='completed'?'closed':investmentProgressStage==='broker_follow_up'?'pending':'open',updated_at:new Date().toISOString()})
         .eq('id',selected);
