@@ -159,6 +159,10 @@ assert.match(chat, /How much are you considering investing\?/, "The first invest
 assert.match(chat, /STEP 1 OF 2/, "The investment enquiry must show progress through its steps.");
 assert.match(chat, /Indicative amount the customer is considering/, "The indicative amount must be attached to the management-facing opening enquiry.");
 assert.match(chat, /onInvestmentContinue/, "The management TSLA card must expose a working next-step action.");
+assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy investment cards must not keep rendering old static detail lists.");
+assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investment cards must not render old static sections.");
+assert.match(chat, /data.note&&type!=='investment_summary'/, "Legacy investment cards must not show the old lengthy note.");
+assert.match(chat, /type==='investment_summary'\?'TSLA shares'/, "All saved investment cards must use the concise TSLA title.");
 assert.match(responder, /Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
 assert.match(responder, /Do not send funds to a wallet supplied in this chat/, "The investment responder must warn customers against chat-provided wallet transfers.");
 assert.equal((responder.match(/Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/g)||[]).length, 2, "Both investment payment response branches must reject direct transfers and receipts.");
