@@ -574,7 +574,18 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const requireVerifiedAction = async (intent: { source: string; type: string; context: string; vehicleModel?: string }) => {
-    try { const savedIntent=JSON.stringify(intent);localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent); } catch {}
+    try {
+      if(intent.type==='investment'){
+        for(const storage of [localStorage,sessionStorage]){
+          storage.removeItem('tesla-markets-chat-context');
+          storage.removeItem('tesla-markets-customer-details');
+          storage.removeItem('tesla-markets-enquiry-id');
+        }
+      }
+      const savedIntent=JSON.stringify(intent);
+      localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);
+      sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent);
+    } catch {}
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user || !data.user.email_confirmed_at) {
       go('signup');
@@ -1000,7 +1011,7 @@ function App() {
           <h1>{publicContent.investmentHeading}</h1>
           <p className="investment-description">{publicContent.investmentDescription}</p>
           <div className="investment-info-grid"><article><b>Tesla, Inc.</b><span>NASDAQ: TSLA</span><small>{t('Publicly traded company information')}</small></article><article><b>{t('Direct management contact')}</b><span>{t('Enquiry support')}</span><small>{t('Discuss your questions with management')}</small></article></div>
-          <button className="btn btn-dark investment-cta" onClick={()=>{const intent={source:'Invest Now',type:'investment',context:'Tesla investment enquiry — I would like to speak directly with Tesla Markets Management.'};const savedIntent=JSON.stringify(intent);try{localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent);}catch{}go('signup')}}>{t('INVEST NOW')} <ArrowUpRight size={17}/></button>
+          <button className="btn btn-dark investment-cta" onClick={()=>{const intent={source:'Invest Now',type:'investment',context:'Tesla investment enquiry — I would like to speak directly with Tesla Markets Management.'};try{for(const storage of [localStorage,sessionStorage]){storage.removeItem('tesla-markets-chat-context');storage.removeItem('tesla-markets-customer-details');storage.removeItem('tesla-markets-enquiry-id');}const savedIntent=JSON.stringify(intent);localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent);}catch{}go('signup')}}>{t('INVEST NOW')} <ArrowUpRight size={17}/></button>
         </div>
       </section>
       <section className="investment-trust-note"><span>{t('Direct management contact')}. Contact management to discuss your Tesla investment enquiry and the available next steps.</span></section>
