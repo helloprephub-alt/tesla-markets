@@ -37,7 +37,7 @@ const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
 type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
 type Visit = { id: string; page: string; createdAt: number };
-type VisitorPresence = { visitor_id:string; page:string; last_seen_at:string; country_code:string|null; country_name:string|null; city:string|null; region:string|null; referrer_host:string|null; utm_source:string|null; utm_medium:string|null; utm_campaign:string|null; device_type:string|null; browser_name:string|null; os_name:string|null; is_visible:boolean; started_at:string };
+type VisitorPresence = { visitor_id:string; page:string; last_seen_at:string; country_code:string|null; country_name:string|null; city:string|null; region:string|null; referrer_host:string|null; utm_source:string|null; utm_medium:string|null; utm_campaign:string|null; device_type:string|null; browser_name:string|null; os_name:string|null; is_visible:boolean; started_at:string; associated_enquiry?:string|null };
 type OperationalOrder = {id:string;reference:string;item:string;status:string;amount:number;currency:string;customerId:string;conversationId:string|null;paymentUrl:string|null;createdAt:number};
 type OperationalPayment = {id:string;reference:string;orderId:string;amount:number;currency:string;method:string;providerReference:string|null;status:string;createdAt:number};
 type ShopOrderReview = {
@@ -396,7 +396,7 @@ export function AdminConsole() {
         supabase.from('site_presence').select('visitor_id', { count:'exact', head:true }).gte('last_seen_at', new Date(Date.now()-90000).toISOString()),
         supabase.from('site_visits').select('id,page,created_at').order('created_at',{ascending:false}).limit(100),
         supabase.from('site_presence').select('visitor_id,page,last_seen_at,country_code,country_name,city,region,referrer_host,utm_source,utm_medium,utm_campaign,device_type,browser_name,os_name,is_visible,started_at').order('last_seen_at',{ascending:false}).limit(500),
-        supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language').order('updated_at',{ascending:false}).limit(100),
+        supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language,visitor_id').order('updated_at',{ascending:false}).limit(100),
         supabase.from('customer_profiles').select('id',{count:'exact',head:true}).eq('is_admin',false),
         supabase.from('customer_profiles').select('id,display_name,email,phone,crm_stage,created_at,is_admin').order('created_at',{ascending:false}).limit(500),
         supabase.from('admin_user_roles').select('user_id,role,permissions,created_at').order('created_at',{ascending:false}),
@@ -433,7 +433,7 @@ export function AdminConsole() {
       setOverview({visits:visitCount.count||0,clicks:clickCount.count||0,conversations:conversationCount.count||0,messages:messageCount.count||0,generatedImages:0,onlineNow:presenceCount.count||0,updatedAt:Date.now()});
       setThreads(mapped);
       setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime()})));
-      setVisitorPresence((presenceRows.data||[]) as VisitorPresence[]);
+      setVisitorPresence((presenceRows.data||[]).map((visitor:any)=>({...visitor,associated_enquiry:rows.find((thread:any)=>thread.visitor_id===visitor.visitor_id)?.subject||null})) as VisitorPresence[]);
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
       setOrderAmounts(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,String(row.agreed_amount||'')])))
@@ -1141,8 +1141,8 @@ export function AdminConsole() {
               <article className="tm-kpi-card"><div><small>Known countries</small><strong>{new Set(visitorPresence.map(v=>v.country_code).filter(Boolean)).size}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Tracked page views</small><strong>{overview?.visits??0}</strong></div></article>
             </div>
-            <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Location</th><th>Current page</th><th>Traffic source</th><th>Device</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
-              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
+            <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Location</th><th>Current page</th><th>Chat / enquiry</th><th>Traffic source</th><th>Device</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
+              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.associated_enquiry||'No linked enquiry yet'}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
             </tbody></table></div>
             {visitorPresence.length===0&&<p className="admin-empty-note">No visitor presence records are available yet. New sessions appear after the visitor-tracking migration is applied and the updated site is released.</p>}
             <div className="admin-console-panel-head"><div><h2>Recent page views</h2><p>Page views are not unique visitor counts.</p></div></div>
