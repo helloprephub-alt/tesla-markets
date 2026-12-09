@@ -153,6 +153,8 @@ assert.ok(adminUi.includes("Open chat"),
   "Investment enquiry records must provide a direct link to the customer's support conversation.");
 assert.ok(chat.includes("investmentConversationIds")&&chat.includes("investmentRows"),
   "Admin inbox must identify linked investment enquiries even when the conversation classification was not set by the old responder.");
+assert.ok(chat.includes("investmentStageRows")&&chat.includes("hasInvestmentEnquiry"),
+  "Admin inbox must classify active investment card conversations while only enabling progress actions after submission.");
 assert.ok(chat.includes("message_type:'investment_progress'"),
   "Management must be able to send customer-visible investment progress cards.");
 assert.ok(chat.includes("Confirm that the broker has directly verified completion"),
