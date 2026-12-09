@@ -94,7 +94,7 @@ assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
-assert.ok(investmentJourney.includes("tm-investment-inline"),
+assert.match(investmentJourney, /className="tm-investment-inline"/,
   "Investment enquiry contact capture must render inside the existing chat interface, not a separate page.");
 assert.equal(investmentJourney.includes('id="tm-investment-amount"'), false,
   "The informational enquiry must not solicit investment funds or collect a proposed deposit amount.");
