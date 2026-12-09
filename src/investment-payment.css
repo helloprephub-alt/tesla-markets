@@ -23,3 +23,65 @@
 .tm-btc-admin-composer>button{min-height:40px;padding:9px 13px;border:1px solid #b69b61;border-radius:9px;background:#172630;color:#f1d99f;font-size:12px;font-weight:800;cursor:pointer;}
 .tm-btc-admin-composer>button:disabled{opacity:.5;cursor:not-allowed;}
 @media(prefers-reduced-motion:reduce){.tm-btc-spinner{animation:none;}}
+
+
+/* Management console — premium, grouped controls matching customer-facing cards. */
+.tm-admin-action-drawer{
+  display:grid;gap:14px;padding:16px!important;
+  background:linear-gradient(180deg,#101a21 0%,#172630 100%)!important;
+  border:1px solid rgba(218,190,128,.25);border-radius:20px 20px 0 0;
+  box-shadow:0 -12px 36px rgba(7,16,22,.22);
+}
+.tm-admin-action-drawer-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:4px 2px 12px;border-bottom:1px solid rgba(218,190,128,.2);
+  color:#f2dfb2;letter-spacing:.12em;text-transform:uppercase;font-size:11px;
+}
+.tm-admin-action-drawer-head button{
+  border:1px solid rgba(218,190,128,.25)!important;border-radius:999px!important;
+  background:#243640!important;color:#e9d7aa!important;padding:8px 13px!important;
+}
+.tm-admin-investment-workspace{
+  display:grid;gap:12px;padding:16px!important;margin:0!important;
+  border:1px solid rgba(224,194,132,.35)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#1d2d36,#101b22 72%)!important;
+  color:#f5f2e9!important;box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.tm-admin-investment-workspace>b{
+  color:#e8d19a!important;font-size:12px!important;font-weight:850!important;
+  letter-spacing:.13em;text-transform:uppercase;
+}
+.tm-admin-investment-workspace>small{
+  color:#c4d0d5!important;font-size:12px!important;line-height:1.6!important;
+}
+.tm-admin-investment-workspace select,
+.tm-admin-investment-workspace input{
+  width:100%;min-height:45px;padding:11px 13px!important;
+  border:1px solid rgba(226,205,160,.3)!important;border-radius:11px!important;
+  background:#263943!important;color:#fff!important;font:inherit;
+}
+.tm-admin-investment-workspace button{
+  min-height:46px;padding:12px 15px!important;border:1px solid #d6bd82!important;
+  border-radius:11px!important;background:linear-gradient(110deg,#f0dfb2,#cba96a)!important;
+  color:#18242b!important;font-size:12px!important;font-weight:850!important;
+  letter-spacing:.015em;box-shadow:0 5px 14px rgba(0,0,0,.16);
+}
+.tm-admin-investment-workspace button:disabled{opacity:.48;box-shadow:none;}
+.tm-admin-investment-workspace label{display:grid;gap:8px;color:#e5d3a5!important;font-size:11px!important;font-weight:800!important;letter-spacing:.04em;}
+.tm-admin-compose-tools{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;
+  padding:13px!important;border:1px solid rgba(218,190,128,.18);border-radius:16px;
+  background:rgba(255,255,255,.045);
+}
+.tm-admin-compose-tools select{grid-column:1/-1;min-height:44px;border-radius:10px!important;}
+.tm-admin-compose-tools button{
+  min-height:43px!important;border-radius:10px!important;font-size:11px!important;
+  font-weight:750!important;
+}
+.tm-admin-compose-tools button:first-of-type,
+.tm-admin-compose-tools button:nth-of-type(2){background:#263943!important;color:#f0dfb5!important;border:1px solid rgba(218,190,128,.28)!important;}
+@media(max-width:520px){
+ .tm-admin-action-drawer{padding:12px!important;gap:12px;}
+ .tm-admin-compose-tools{grid-template-columns:1fr 1fr!important;}
+ .tm-admin-investment-workspace{padding:14px!important;}
+}
