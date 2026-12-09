@@ -154,6 +154,7 @@ assert.match(admin, /paymentPreference:value\('Payment preference'\)/, "Admin mu
 assert.match(admin, /Open chat/, "Each investment enquiry must link directly to its customer conversation.");
 assert.match(chat, /new URLSearchParams\(window.location.search\)\.get\('conversation'\)/, "The inbox must open a conversation linked from the investment enquiry table.");
 assert.match(chat, /message_type:'investment_progress'/, "Management must be able to send structured investment progress cards.");
+assert.match(investmentJourney, /id="tm-investment-phone" type="tel" required/, "Investment enquiries must capture a phone contact as part of the customer details.");
 assert.match(investmentJourney, /sessionStorage\\.setItem\\(INVESTMENT_DRAFT_KEY/, "Investment enquiry progress must survive a page refresh.");
 assert.match(investmentJourney, /sessionStorage\\.removeItem\\(INVESTMENT_DRAFT_KEY\\)/, "A submitted investment enquiry must clear its saved draft.");
 assert.match(chat, /responder_paused:investmentProgressStage==='under_review'\?\(activeThread\.responderPaused===true\):true/, "Routine investment review must keep AI available unless a human has already paused it.");
