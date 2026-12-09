@@ -175,7 +175,7 @@ function independentReply(text: string, history: any[], catalogue: any[], vehicl
   const priorModel=[...history].reverse().filter((row:any)=>row.sender_role==="customer").map((row:any)=>String(row.body||"").match(modelPattern)?.[0]).find(Boolean);
   const vehicleFollowUp = isVehicleFollowUpMessage(text);
   const rawModel=explicitModel||(!smallTalk&&vehicleFollowUp?(conversation.vehicle_model||priorModel):null)||null;
-  const mentionedModel=rawModel ? (/cyber\s*truck/i.test(rawModel)?"Cybertruck":/roadster/i.test(rawModel)?"Roadster":/semi/i.test(rawModel)?"Tesla Semi":rawModel.replace(/\s+/g," ").replace(/\bmodel\s*([3ysx])\b/i,(_,v)=>"Model "+String(v).toUpperCase())) : undefined;
+  const mentionedModel=rawModel ? (/cyber\s*truck/i.test(rawModel)?"Cybertruck":/roadster/i.test(rawModel)?"Roadster":/semi/i.test(rawModel)?"Tesla Semi":rawModel.replace(/\s+/g," ").replace(/\bmodel\s*([3ysx])\b/i,(_match: string,v: string)=>"Model "+String(v).toUpperCase())) : undefined;
   const name=vehicle?.name||vehicle?.model||mentionedModel||"your selected vehicle";
   const specsForVariant = vehicle?.specifications && typeof vehicle.specifications === "object" ? vehicle.specifications : {};
   const listedVariants = Array.isArray(specsForVariant.variants) ? specsForVariant.variants : [];
@@ -195,7 +195,7 @@ function independentReply(text: string, history: any[], catalogue: any[], vehicl
       const prices=variants.map((x:any)=>{
         const p=SHOP_VEHICLE_PROMOS[String(v.slug||"").toLowerCase()]?.variants.find((item:any)=>normalized(item.name)===normalized(cleanString(x.name,100)));
         const base=parseUsd(x.price),pct=Number(p?.discountPercent||0),sale=base&&pct>=25&&pct<=70?discountedUsd(base,pct):null;
-        return cleanString(x.name,80)+": "+(sale!==null?formatUsd(sale)+" ("+pct+"% off; save "+formatUsd(base-sale)+")":cleanString(x.price,80));
+        return cleanString(x.name,80)+": "+(base!==null&&sale!==null?formatUsd(sale)+" ("+pct+"% off; save "+formatUsd(base-sale)+")":cleanString(x.price,80));
       });
       return v.name+"\nConfigurations and prices: "+(prices.join("; ")||"Not published")+
         "\nRange: "+(cleanString(sp.range,180)||"Not verified in the catalogue")+
@@ -224,7 +224,7 @@ function independentReply(text: string, history: any[], catalogue: any[], vehicl
       const rows=variants.map((x:any)=>{
         const p=SHOP_VEHICLE_PROMOS[String(v.slug||"").toLowerCase()]?.variants.find((item:any)=>normalized(item.name)===normalized(cleanString(x.name,100)));
         const base=parseUsd(x.price),pct=Number(p?.discountPercent||0),sale=base&&pct>=25&&pct<=70?discountedUsd(base,pct):null;
-        return "• "+cleanString(x.name,80)+": "+(sale!==null?formatUsd(sale)+" · "+pct+"% off (was "+formatUsd(base)+", save "+formatUsd(base-sale)+")":cleanString(x.price,80));
+        return "• "+cleanString(x.name,80)+": "+(base!==null&&sale!==null?formatUsd(sale)+" · "+pct+"% off (was "+formatUsd(base)+", save "+formatUsd(base-sale)+")":cleanString(x.price,80));
       });
       return v.name+"\n"+(rows.join("\n")||"Price not published");
     }).join("\n\n"):"No vehicles are currently published as available.";
@@ -406,7 +406,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: conversation, error: conversationError } = await admin
       .from("support_conversations")
-      .select("id,customer_id,status,responder_paused,vehicle_model,visitor_email,contact_phone,delivery_details")
+      .select("id,customer_id,status,responder_paused,vehicle_model,visitor_email,contact_phone,delivery_details,preferred_language")
       .eq("id", conversationId)
       .maybeSingle();
     if (conversationError) throw conversationError;
@@ -666,7 +666,7 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (memoryError) throw memoryError;
     const aiMemory = memoryRow?.memory && typeof memoryRow.memory === "object" ? memoryRow.memory : {};
-    conversation.ai_memory = aiMemory;
+    (conversation as any).ai_memory = aiMemory;
 
 
     // Do not suppress this customer message merely because a management reply
@@ -750,7 +750,7 @@ Deno.serve(async (req: Request) => {
     const matchedStoreProduct=(activeProducts||[]).filter((p:any)=>cleanString(p.name,180).length>=4)
       .sort((a:any,b:any)=>cleanString(b.name,180).length-cleanString(a.name,180).length)
       .find((p:any)=>customerTextNormalized.includes(normalized(cleanString(p.name,180))))||null;
-    const local = independentReply(customerMessage.body, history, catalogue || [], vehicle, discount, conversation, investmentKnowledge, configuredPaymentMethods);
+    const local = independentReply(customerMessage.body, history, catalogue || [], vehicle, discount, conversation, investmentKnowledge);
     // A clear investment term in the latest customer message takes precedence over
     // any vehicle context, catalogue match, cart state or sales intent. Keep the
     // investment response informational; this platform must never solicit or accept funds.
