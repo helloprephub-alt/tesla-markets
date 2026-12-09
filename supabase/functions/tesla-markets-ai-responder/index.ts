@@ -604,7 +604,7 @@ Deno.serve(async (req: Request) => {
     const savedPaymentLockCandidate = conversation.delivery_details && typeof conversation.delivery_details === "object" ? (conversation.delivery_details as any).payment_lock : null;
     const incomingInvestmentTopic = isInvestmentTopic(customerMessage.body);
     let savedPaymentLock: any = null;
-    if (savedPaymentLockCandidate?.kind === "vehicle" && savedPaymentLockCandidate?.order_id &&
+    if (!incomingInvestmentTopic && savedPaymentLockCandidate?.kind === "vehicle" && savedPaymentLockCandidate?.order_id &&
         ["pending", "awaiting_proof", "proof_submitted"].includes(String(savedPaymentLockCandidate.status || ""))) {
       const { data: lockedOrder, error: lockedOrderError } = await admin.from("business_orders")
         .select("id,order_reference,agreed_amount,item_description,status")
@@ -1065,7 +1065,12 @@ Deno.serve(async (req: Request) => {
     // Do not suppress identical wording across different customer messages.
 
 
-    if (!investmentFlowMessage && local.vehicleModel && local.vehicleModel !== conversation.vehicle_model) {
+    if (investmentFlowMessage && conversation.vehicle_model) {
+      const { error: clearVehicleContextError } = await admin.from("support_conversations")
+        .update({ vehicle_model: null, updated_at: new Date().toISOString() })
+        .eq("id", conversationId);
+      if (clearVehicleContextError) throw clearVehicleContextError;
+    } else if (!investmentFlowMessage && local.vehicleModel && local.vehicleModel !== conversation.vehicle_model) {
       const { error: vehicleContextError } = await admin.from("support_conversations")
         .update({ vehicle_model: local.vehicleModel, updated_at: new Date().toISOString() })
         .eq("id", conversationId);
