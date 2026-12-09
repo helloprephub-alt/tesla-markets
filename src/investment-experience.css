@@ -126,3 +126,19 @@
 .tm-investment-input-card .tm-investment-currency-input{margin-top:7px}
 .tm-investment-input-card .tm-investment-currency-input input{appearance:textfield;-moz-appearance:textfield}
 .tm-investment-input-card .tm-investment-currency-input input::-webkit-outer-spin-button,.tm-investment-input-card .tm-investment-currency-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+
+.tm-investment-stage-card .tm-investment-stage-step{color:#dfc38e;font-size:8px;font-weight:900;letter-spacing:.15em}
+.tm-investment-stage-form{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.tm-investment-stage-form label{margin-top:5px;color:#dfc38e;font-size:8px;font-weight:900;letter-spacing:.16em}
+.tm-investment-stage-form input{width:100%;min-width:0;padding:13px 14px;border:1px solid rgba(221,194,143,.28);border-radius:10px;background:rgba(255,255,255,.07);color:#fff;font:500 13px Manrope,sans-serif;outline:none}
+.tm-investment-stage-form input:focus{border-color:#dfc18a;box-shadow:0 0 0 3px rgba(223,193,138,.12)}
+.tm-investment-stage-form input::placeholder{color:#aeb8bd}
+.tm-investment-stage-form small{color:#c5cdd0;font-size:9px}
+.tm-investment-stage-form .tm-investment-currency-input{display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid rgba(221,194,143,.3);border-radius:11px;background:rgba(255,255,255,.07)}
+.tm-investment-stage-form .tm-investment-currency-input span{color:#e5d1a8;font-size:20px;font-weight:800}
+.tm-investment-stage-form .tm-investment-currency-input input{border:0;background:transparent;box-shadow:none;padding-left:0}
+.tm-investment-stage-form .tm-investment-continue-button{margin-top:10px}
+.tm-investment-stage-card .tm-rich-card-section dl div{border-bottom:1px solid rgba(255,255,255,.1);padding:8px 0}
+.tm-investment-stage-card .tm-rich-card-section dt{color:#dfc38e}
+.tm-investment-stage-card .tm-rich-card-section dd{color:#fff}
