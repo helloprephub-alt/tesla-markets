@@ -106,6 +106,7 @@ $$;
 
 revoke all on function public.has_admin_permission(text) from public;
 revoke all on function public.is_site_owner() from public;
+revoke all on function public.audit_admin_table_change() from public;
 grant execute on function public.has_admin_permission(text) to anon, authenticated;
 grant execute on function public.is_site_owner() to authenticated;
 
@@ -122,7 +123,14 @@ create policy "Owner can read admin login events" on public.admin_login_events
 drop policy if exists "Admins can record own login events" on public.admin_login_events;
 create policy "Admins can record own login events" on public.admin_login_events
   for insert to authenticated
-  with check (user_id = (select auth.uid()) and public.has_admin_permission('security.view'));
+  with check (
+    user_id = (select auth.uid())
+    and (
+      public.has_admin_permission('customers.view')
+      or public.has_admin_permission('analytics.view')
+      or public.has_admin_permission('messages.view')
+    )
+  );
 
 -- Preserve the existing single administrator as the owner only when the database
 -- contains exactly one admin profile. If that invariant is not true, do not guess.
@@ -612,7 +620,10 @@ begin
     v_new->>'id', v_old->>'id',
     v_new->>'key', v_old->>'key',
     v_new->>'order_reference', v_old->>'order_reference',
-    v_new->>'visitor_id', v_old->>'visitor_id'
+    v_new->>'visitor_id', v_old->>'visitor_id',
+    v_new->>'product_id', v_old->>'product_id',
+    v_new->>'customer_id', v_old->>'customer_id',
+    v_new->>'user_id', v_old->>'user_id'
   );
 
   foreach v_key in array array['status','is_read','is_published','availability','crm_stage','responder_paused','role','permissions','assigned_to','tracking_number','tracking_url'] loop
@@ -694,6 +705,11 @@ create trigger trg_audit_admin_store_orders
 drop trigger if exists trg_audit_admin_store_payment_submissions on public.store_payment_submissions;
 create trigger trg_audit_admin_store_payment_submissions
   after insert or update or delete on public.store_payment_submissions
+  for each row execute function public.audit_admin_table_change();
+
+drop trigger if exists trg_audit_admin_support_messages on public.support_messages;
+create trigger trg_audit_admin_support_messages
+  after insert or update or delete on public.support_messages
   for each row execute function public.audit_admin_table_change();
 
 drop trigger if exists trg_audit_admin_support_conversations on public.support_conversations;
