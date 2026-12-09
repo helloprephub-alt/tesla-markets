@@ -76,6 +76,13 @@ assert.match(responder, /current_cart: investmentFlow \? \[\] :/, "Vehicle cart 
 assert.match(responder, /from\("investment_enquiries"\)/, "Investment questions must be recorded in the separate investment enquiry pipeline.");
 assert.match(responder, /messageType = "investment_summary"/, "Investment replies must render their own structured information card.");
 assert.match(responder, /investmentFlow \) \{[\s\S]*?messageType = "investment_summary"/, "Investment cards must take precedence over vehicle and commerce cards.");
+assert.match(responder, /if \(cartSummary && !investmentFlow\)/, "A previous vehicle cart must never replace the current investment information card.");
+assert.match(responder, /!investmentFlow && cartIntent/, "A current investment enquiry must not enter vehicle cart variant selection.");
+assert.match(responder, /Tesla Markets does not accept investment funds, provide investment wallet addresses/, "Investment payment requests must never be escalated as an available payment-method request.");
+assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
+assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
+assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
+
 assert.doesNotMatch(responder, /investmentAmountMatch|investmentDetailsComplete|investment_wallet_address|investment_receipt_upload/, "Investment enquiries must not become a money-collection or receipt-upload workflow.");
 assert.doesNotMatch(responder, /query1\.finance\.yahoo\.com\/v8\/finance\/chart\/TSLA/, "The customer chat must not estimate TSLA share purchases from a requested investment amount.");
 assert.doesNotMatch(responder, /tell me the amount you are considering|Tesla Markets collects investment enquiries/i, "The customer chat must not solicit investment amounts or imply investment lead collection.");
