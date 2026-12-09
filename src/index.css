@@ -4328,139 +4328,47 @@ html,body{margin:0!important;padding:0!important;overflow-x:hidden!important}
 }
 
 
-/* Premium TSLA information card — informational only, no investment checkout. */
-.tm-rich-card-investment_summary{
-  border:1px solid #c9ced2;
-  background:linear-gradient(150deg,#fff 0%,#f7f8f9 58%,#edf0f2 100%);
-  box-shadow:0 16px 38px rgba(12,18,24,.12);
-}
-.tm-rich-card-investment_summary .tm-rich-card-top{
-  border-bottom-color:#d9dde0;
-}
-.tm-rich-card-investment_summary .tm-rich-card-brand{
-  color:#202830;
-  letter-spacing:.18em;
-}
-.tm-investment-overview{
-  margin:10px 0 14px;
-  padding:17px;
-  border-radius:14px;
-  color:#f7f8f9;
-  background:linear-gradient(145deg,#10151a,#252d34 72%,#151b20);
-  border:1px solid #3c454c;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
-}
-.tm-investment-overview-kicker{
-  color:#c3cbd1;
-  font-size:9px;
-  font-weight:800;
-  letter-spacing:.19em;
-}
-.tm-investment-symbol-row{
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:12px;
-  padding:14px 0;
-  border-bottom:1px solid #48525a;
-}
-.tm-investment-symbol-row strong{
-  color:#fff;
-  font:800 34px/1 Manrope,sans-serif;
-  letter-spacing:-.06em;
-}
-.tm-investment-symbol-row span{
-  color:#bac3c9;
-  font-size:9px;
-  font-weight:700;
-  letter-spacing:.1em;
-  text-align:right;
-}
-.tm-investment-info-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:9px;
-  padding:13px 0;
-}
-.tm-investment-info-grid>div{
-  min-width:0;
-  padding:11px;
-  border:1px solid #465159;
-  border-radius:10px;
-  background:rgba(255,255,255,.045);
-}
-.tm-investment-info-grid small,
-.tm-investment-info-grid b{display:block}
-.tm-investment-info-grid small{
-  color:#aeb9c1;
-  font-size:8px;
-  font-weight:800;
-  letter-spacing:.12em;
-}
-.tm-investment-info-grid b{
-  margin-top:6px;
-  color:#fff;
-  font-size:12px;
-  line-height:1.35;
-}
-.tm-investment-risk{
-  padding:12px;
-  border:1px solid #66543a;
-  border-radius:10px;
-  background:rgba(199,151,76,.11);
-}
-.tm-investment-risk b{
-  display:block;
-  color:#f0d8ad;
-  font-size:11px;
-  letter-spacing:.04em;
-}
-.tm-investment-risk p{
-  margin:6px 0 0;
-  color:#e0e4e7;
-  font-size:10px;
-  line-height:1.6;
-}
-.tm-investment-links{
-  display:flex;
-  flex-wrap:wrap;
-  gap:9px 16px;
-  padding-top:12px;
-}
-.tm-investment-links a{
-  color:#e7edf1;
-  font-size:10px;
-  font-weight:700;
-  text-decoration:underline;
-  text-decoration-color:#84919a;
-  text-underline-offset:3px;
-}
-@media(max-width:480px){
-  .tm-investment-overview{padding:13px}
-  .tm-investment-symbol-row strong{font-size:30px}
-  .tm-investment-info-grid{grid-template-columns:1fr 1fr}
-}
-
-
-
-/* Investment-specific contact step inside the existing premium enquiry card. */
-.tm-investment-intake-note{
-  display:grid;
-  gap:7px;
-  margin:0 0 19px;
-  padding:14px 15px;
-  border:1px solid #c9b98f;
-  border-radius:12px;
-  background:linear-gradient(145deg,#171b20,#272c31);
-  color:#edf0f2;
-}
-.tm-investment-intake-note b{
-  color:#d9c18e;
-  font-size:9px;
-  letter-spacing:.15em;
-}
-.tm-investment-intake-note span{
-  color:#d7dde1;
-  font-size:11px;
-  line-height:1.65;
-}
+/* Premium TSLA enquiry flow — one clear step at a time. */
+.tm-rich-card-investment_summary{border:1px solid #c7a66a!important;background:linear-gradient(145deg,#090d12 0%,#141c25 52%,#202a34 100%)!important;color:#f7f5ef!important;box-shadow:0 18px 42px rgba(5,10,16,.24),inset 0 1px 0 rgba(255,255,255,.05)!important}
+.tm-rich-card-investment_summary .tm-rich-card-top{border-bottom-color:rgba(215,185,125,.26)!important}
+.tm-rich-card-investment_summary .tm-rich-card-brand{color:#e0c58f!important;letter-spacing:.2em}
+.tm-rich-card-investment_summary .tm-rich-card-status{background:rgba(224,197,143,.12)!important;color:#f0d9ac!important;border:1px solid rgba(224,197,143,.32)!important}
+.tm-rich-card-investment_summary .tm-rich-card-heading h3{color:#fff!important}
+.tm-rich-card-investment_summary .tm-rich-card-heading p,.tm-rich-card-investment_summary .tm-rich-card-description{color:#c7d0d8!important}
+.tm-investment-overview{margin:12px 0 8px;padding:16px;border:1px solid rgba(217,188,132,.25);border-radius:15px;background:linear-gradient(145deg,#121a23,#1b2732);color:#f7f5ef;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.tm-investment-overview-kicker{color:#d9bd86;font-size:9px;font-weight:800;letter-spacing:.2em}
+.tm-investment-symbol-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.13)}
+.tm-investment-symbol-row strong{color:#fff;font:800 42px/1 Manrope,sans-serif;letter-spacing:-.06em}
+.tm-investment-symbol-row span{color:#bfc8d0;font-size:9px;font-weight:700;letter-spacing:.1em;text-align:right}
+.tm-investment-positive-copy{margin:13px 0 0;color:#f0f2f4;font-size:13px;line-height:1.6}
+.tm-investment-next-step{display:flex;flex-direction:column;gap:5px;margin-top:15px;padding:12px;border:1px solid rgba(220,190,132,.27);border-radius:11px;background:rgba(220,190,132,.08)}
+.tm-investment-next-step span{color:#d8bc85;font-size:8px;font-weight:800;letter-spacing:.18em}
+.tm-investment-next-step b{color:#fff;font-size:12px}
+.tm-investment-continue-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px 0 2px;padding:14px 16px;border:1px solid #e2c78f;border-radius:11px;background:linear-gradient(135deg,#e4cb99,#bd9655);color:#121820;font-size:13px;font-weight:850;letter-spacing:.02em;cursor:pointer;box-shadow:0 7px 18px rgba(190,151,83,.19)}
+.tm-investment-continue-button:active,.tm-investment-next-button:active{transform:translateY(1px)}
+.tm-enquiry-gate.tm-investment-gate{background:radial-gradient(ellipse at 50% 0%,rgba(176,139,74,.14),transparent 48%),#0a0f14}
+.tm-enquiry-card.tm-investment-wizard-card{width:min(100% - 28px,510px);padding:clamp(22px,5vw,34px);border:1px solid #a9854b;border-radius:22px;background:linear-gradient(150deg,#0b1118 0%,#151e28 55%,#1d2731 100%);color:#f8f6f0;box-shadow:0 22px 65px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.06)}
+.tm-investment-wizard-card .tm-investment-progress{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;margin-bottom:24px}
+.tm-investment-wizard-card .tm-investment-progress>span{color:#dfc18a;font-size:9px;font-weight:850;letter-spacing:.17em;white-space:nowrap}
+.tm-investment-wizard-card .tm-investment-progress>div{height:4px;overflow:hidden;border-radius:999px;background:#38434e}
+.tm-investment-wizard-card .tm-investment-progress i{display:block;width:50%;height:100%;border-radius:999px;background:linear-gradient(90deg,#b88e4f,#f0d9a9)}
+.tm-investment-wizard-card .tm-investment-progress i.complete{width:100%}
+.tm-investment-wizard-card .tm-enquiry-mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:18px;border:1px solid #c5a36a;border-radius:12px;background:rgba(218,187,128,.1);color:#e5c98f;font-weight:900;letter-spacing:.06em}
+.tm-investment-wizard-card .tm-enquiry-eyebrow{color:#d9bc84;font-size:9px;font-weight:850;letter-spacing:.17em}
+.tm-investment-wizard-card h1{margin:12px 0 9px;color:#fff;font-size:clamp(25px,6vw,34px);line-height:1.12;letter-spacing:-.035em}
+.tm-investment-wizard-card>p{margin:0 0 22px;color:#c8d0d7;font-size:13px;line-height:1.6}
+.tm-investment-wizard-card form{display:grid;gap:15px}
+.tm-investment-wizard-card form label{display:grid;gap:8px;color:#f3f2ed;font-size:12px;font-weight:750}
+.tm-investment-amount-label>span{color:#dfc18a;font-size:9px;font-weight:850;letter-spacing:.15em}
+.tm-investment-wizard-card input{width:100%;min-height:54px;padding:14px 15px;border:1px solid #5d6873;border-radius:11px;background:#0c131a;color:#fff;font:inherit;font-size:16px;outline:none}
+.tm-investment-wizard-card input::placeholder{color:#7f8b96}
+.tm-investment-wizard-card input:focus{border-color:#e0c18a;box-shadow:0 0 0 3px rgba(224,193,138,.15)}
+.tm-investment-amount-hint{color:#aeb9c2;font-size:10px;line-height:1.5}
+.tm-investment-wizard-card .tm-enquiry-submit,.tm-investment-next-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:2px;border:1px solid #e3c991;border-radius:11px;background:linear-gradient(135deg,#e7d1a4,#bd9657);color:#111820;font-size:13px;font-weight:850;letter-spacing:.02em;box-shadow:0 8px 20px rgba(189,150,87,.18)}
+.tm-investment-wizard-card .tm-enquiry-back{display:flex;align-items:center;gap:8px;margin:17px 0 0;padding:7px 0;border:0;background:none;color:#c2cbd2;font-size:11px}
+.tm-investment-amount-summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 12px;margin:0 0 20px;padding:13px;border:1px solid rgba(220,190,132,.32);border-radius:12px;background:rgba(220,190,132,.08)}
+.tm-investment-amount-summary span{grid-column:1/-1;color:#d9bc84;font-size:8px;font-weight:850;letter-spacing:.16em}
+.tm-investment-amount-summary strong{color:#fff;font-size:22px;font-variant-numeric:tabular-nums}
+.tm-investment-amount-summary button{border:1px solid rgba(220,190,132,.4);border-radius:8px;padding:7px 9px;background:rgba(220,190,132,.08);color:#f0d9ac;font-size:10px;font-weight:750}
+.tm-investment-wizard-card form label span{color:#aeb9c2;font-size:10px;font-weight:500}
+@media(max-width:480px){.tm-rich-card-investment_summary{padding:14px!important;border-radius:17px!important}.tm-investment-overview{padding:14px}.tm-investment-symbol-row strong{font-size:36px}.tm-investment-symbol-row span{font-size:8px}.tm-enquiry-card.tm-investment-wizard-card{width:calc(100% - 24px);padding:22px 19px;border-radius:18px}}
