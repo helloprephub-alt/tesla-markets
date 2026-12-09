@@ -134,20 +134,20 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
       </>}
       {journeyStep==='amount'&&<>
         <div className="tm-rich-card-heading"><h3>How much would you like to invest?</h3><p>Enter your intended amount in US dollars.</p></div>
-        <form className="tm-investment-stage-form" onSubmit={event=>{event.preventDefault();if(amountValid)onInvestmentStep?.('amount',{amount:Number(investmentAmount)});}}>
+        {onInvestmentStep?<form className="tm-investment-stage-form" onSubmit={event=>{event.preventDefault();if(amountValid)onInvestmentStep('amount',{amount:Number(investmentAmount)});}}>
           <label htmlFor="tm-chat-investment-amount">AMOUNT (USD)</label><div className="tm-investment-currency-input"><span>$</span><input id="tm-chat-investment-amount" type="number" inputMode="decimal" min="0.01" max="1000000000000" step="0.01" required value={investmentAmount} onChange={event=>setInvestmentAmount(event.target.value)} placeholder="Enter amount in USD"/></div>
           <small>Currency: USD · US dollars only</small><button className="tm-investment-continue-button" type="submit" disabled={!amountValid}>Continue <ArrowRight size={17}/></button>
-        </form>
+        </form>:<p className="tm-rich-card-note">The customer is entering an amount in USD.</p>}
       </>}
       {journeyStep==='details'&&<>
         <div className="tm-rich-card-heading"><h3>Your contact information</h3><p>Provide the details management can use to respond to your enquiry.</p></div>
-        <form className="tm-investment-stage-form" onSubmit={event=>{event.preventDefault();if(detailsValid)onInvestmentStep?.('details',{name:investmentName.trim(),email:investmentEmail.trim(),phone:investmentPhone.trim(),country:investmentCountry.trim(),amount:data.amount});}}>
+        {onInvestmentStep?<form className="tm-investment-stage-form" onSubmit={event=>{event.preventDefault();if(detailsValid)onInvestmentStep('details',{name:investmentName.trim(),email:investmentEmail.trim(),phone:investmentPhone.trim(),country:investmentCountry.trim(),amount:data.amount});}}>
           <label htmlFor="tm-chat-investment-name">FULL NAME</label><input id="tm-chat-investment-name" required maxLength={120} value={investmentName} onChange={event=>setInvestmentName(event.target.value)} placeholder="Your full name"/>
           <label htmlFor="tm-chat-investment-email">EMAIL ADDRESS</label><input id="tm-chat-investment-email" type="email" required maxLength={254} value={investmentEmail} onChange={event=>setInvestmentEmail(event.target.value)} placeholder="you@example.com"/>
           <label htmlFor="tm-chat-investment-phone">PHONE NUMBER</label><input id="tm-chat-investment-phone" type="tel" required maxLength={40} value={investmentPhone} onChange={event=>setInvestmentPhone(event.target.value)} placeholder="Include country code"/>
           <label htmlFor="tm-chat-investment-country">COUNTRY</label><input id="tm-chat-investment-country" required maxLength={80} value={investmentCountry} onChange={event=>setInvestmentCountry(event.target.value)} placeholder="Your country"/>
           <button className="tm-investment-continue-button" type="submit" disabled={!detailsValid}>Review enquiry <ArrowRight size={17}/></button>
-        </form>
+        </form>:<p className="tm-rich-card-note">Investment amount: {usd(String(data.amount||''))} USD. Customer contact details are being collected in the conversation.</p>}
       </>}
       {journeyStep==='review'&&<>
         <div className="tm-rich-card-heading"><h3>Review your enquiry</h3><p>Check the information below before submitting it to management.</p></div>
