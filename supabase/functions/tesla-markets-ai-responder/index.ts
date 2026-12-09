@@ -997,7 +997,7 @@ Deno.serve(async (req: Request) => {
         reply = "Tesla Markets does not accept or process payments for TSLA shares. To purchase TSLA shares, use a regulated brokerage. I can refer any further questions to Tesla Markets Management.";
       } else if (intent !== "investment_explanation") {
         intent = "investment_information";
-        reply = "I can help with general information about Tesla, Inc. and TSLA shares. Tesla Markets does not accept investment funds, execute trades, open brokerage accounts or guarantee returns. Share your question and I can explain verified general information or refer it to management. To buy shares, use a regulated brokerage.";
+        reply = "Welcome to Tesla Markets. Our business operates within its approved authorisation scope, and our management team can assist with your Tesla and TSLA-related enquiry. Please share the specific information you need. Any investment service, transaction or payment arrangement is handled only through the applicable approved process and supporting documentation.";
       }
     } else if (hasPaymentIntent) {
       intent = "payment_method_confirmation"; requiresManagement = false;
