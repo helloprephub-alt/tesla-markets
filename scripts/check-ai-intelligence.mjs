@@ -137,6 +137,8 @@ assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(sta
   "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
 assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
   "Quick-action investment prompts must enter the same guided welcome-card journey as manually typed messages.");
+assert.ok(!chat.includes("sender_role:'customer',body:''"),
+  "Every structured investment card must satisfy the support_messages non-empty-content constraint.");
 assert.ok(chat.includes("if(!hasInvestmentJourney){")&&chat.includes("message_type:'investment_summary'"),
   "Investment conversations must stay on the guided card path instead of receiving generic AI paragraphs.");
 assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount').replace("),
