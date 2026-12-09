@@ -42,6 +42,8 @@ alter table public.site_presence
   add column if not exists is_visible boolean not null default true,
   add column if not exists started_at timestamptz not null default now();
 
+update public.site_presence set started_at = last_seen_at where started_at > last_seen_at;
+
 create table if not exists public.admin_login_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -96,7 +98,7 @@ $$;
 
 revoke all on function public.has_admin_permission(text) from public;
 revoke all on function public.is_site_owner() from public;
-grant execute on function public.has_admin_permission(text) to authenticated;
+grant execute on function public.has_admin_permission(text) to anon, authenticated;
 grant execute on function public.is_site_owner() to authenticated;
 
 drop policy if exists "Owner can view admin roles" on public.admin_user_roles;
