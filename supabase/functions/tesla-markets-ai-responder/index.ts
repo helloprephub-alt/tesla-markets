@@ -1292,6 +1292,7 @@ const paymentIntentBody = customerMessage.body
     if (investmentFlow) {
       messageType = "investment_summary";
       structuredData = {
+        journey_step: "welcome",
         title: "Tesla investment enquiry",
         subtitle: "TSLA MARKET INFORMATION · NOT AN OFFER",
         status: "Management follow-up",
@@ -1615,6 +1616,11 @@ const paymentIntentBody = customerMessage.body
       });
       if (notificationError) console.error("Could not create AI fallback notification:", notificationError.message);
     }
+
+    // A broad investment-intent trigger should open the first persistent
+    // onboarding card without adding a second generic text bubble. Follow-up
+    // educational questions retain their normal informational reply.
+    if (investmentFlow && intent === "investment_information") reply = "";
 
     const { data: responseMessage, error: responseInsertError } = await admin
       .from("support_messages")
