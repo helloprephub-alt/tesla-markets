@@ -375,7 +375,7 @@ Deno.serve(async (req: Request) => {
 
   let runMessageId = "";
   let runConversationId = "";
-  let admin: ReturnType<typeof createClient> | null = null;
+  let admin: ReturnType<typeof createClient<any>> | null = null;
 
   try {
     const authorization = req.headers.get("authorization") || "";
