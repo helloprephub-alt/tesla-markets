@@ -129,6 +129,8 @@ assert.ok(responder.includes('if (investmentFlow && !investmentConversation && i
   "Only the first investment-intent message may create the welcome card; follow-ups must not repeat it.");
 assert.ok(responder.includes('update({ enquiry_type: "investment", vehicle_model: null'),
   "A free-text investment intent must persist the investment conversation type and clear stale vehicle context.");
+assert.ok(responder.includes('if (investmentFlowMessage && intent !== "investment_information")'),
+  "The initial investment welcome message must not create an incomplete enquiry record before the customer submits the chat journey.");
 assert.ok(responder.includes('if (investmentFlow && !investmentConversation && intent === "investment_information") reply = "";'),
   "A broad investment intent must not add a duplicate plain-text summary beside the welcome card.");
 assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount').replace("),
