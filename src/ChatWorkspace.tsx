@@ -124,7 +124,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
   if(journeyStep){
     const usd=(value:string)=>{const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n):'—';};
     const amountValid=investmentAmount.trim()!==''&&Number.isFinite(Number(investmentAmount))&&Number(investmentAmount)>0&&Number(investmentAmount)<=1000000000000;
-    const detailsValid=investmentName.trim().length>=2&&/^\\S+@\\S+\\.\\S+$/.test(investmentEmail.trim())&&investmentPhone.trim().length>=5&&investmentCountry.trim().length>=2;
+    const detailsValid=investmentName.trim().length>=2&&/^\S+@\S+\.\S+$/.test(investmentEmail.trim())&&investmentPhone.trim().length>=5&&investmentCountry.trim().length>=2;
     return <article className="tm-rich-card tm-rich-card-investment_summary tm-investment-stage-card">
       <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span><span className="tm-investment-stage-step">{journeyStep==='welcome'?'WELCOME':journeyStep==='amount'?'STEP 01 OF 04':journeyStep==='details'?'STEP 02 OF 04':journeyStep==='review'?'STEP 03 OF 04':'CONFIRMATION'}</span></div>
       {journeyStep==='welcome'&&<>
@@ -371,7 +371,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         await insertStage({journey_step:'details',title:'Customer information',amount});
       }else if(action==='details'){
         const details={name:String(payload?.name||'').trim(),email:String(payload?.email||'').trim(),phone:String(payload?.phone||'').trim(),country:String(payload?.country||'').trim()};
-        if(details.name.length<2||!/^\\S+@\\S+\\.\\S+$/.test(details.email)||details.phone.length<5||details.country.length<2)throw new Error('Complete all customer information fields with valid details.');
+        if(details.name.length<2||!/^\S+@\S+\.\S+$/.test(details.email)||details.phone.length<5||details.country.length<2)throw new Error('Complete all customer information fields with valid details.');
         const amount=Number(payload?.amount);
         const {error:profileError}=await supabase.from('customer_profiles').update({display_name:details.name,email:details.email,phone:details.phone}).eq('id',viewerId);
         if(profileError)throw profileError;
@@ -401,7 +401,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
     setBusy(true);setProblem('');
     try{
       const hasInvestmentJourney=messages.some(message=>message.messageType==='investment_summary'&&!!message.structuredData?.journey_step);
-      const startsInvestmentJourney=/\\b(invest(?:ment|ing)?|tsla|shares?|stock\\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\\b/i.test(messageText);
+      const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(messageText);
       const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
       if(error)throw error;
       if(startsInvestmentJourney&&!hasInvestmentJourney){
@@ -497,7 +497,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       }else{
         const messageText=draft.trim();
         const hasInvestmentJourney=messages.some(message=>message.messageType==='investment_summary'&&!!message.structuredData?.journey_step);
-        const startsInvestmentJourney=/\\b(invest(?:ment|ing)?|tsla|shares?|stock\\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\\b/i.test(messageText);
+        const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(messageText);
         const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
         if(error)throw error;
         if(startsInvestmentJourney&&!hasInvestmentJourney){
@@ -535,7 +535,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
                 type={m.messageType}
                 data={m.structuredData}
                 onSelectVariant={m.sender==='admin'&&(m.messageType==='vehicle_card'||m.messageType==='vehicle_purchase_prompt')?async(variant,data)=>{
-                  const model=String(data?.vehicle_model||data?.model||data?.title||'').replace(/^Continue with\\s+/i,'').trim();
+                  const model=String(data?.vehicle_model||data?.model||data?.title||'').replace(/^Continue with\s+/i,'').trim();
                   if(!model||!threadId||!viewerId)return;
                   const {error}=await supabase.rpc('save_vehicle_variant_selection',{p_conversation_id:threadId,p_vehicle_model:model,p_selected_variant:variant,p_cart_items:null});
                   if(error)setProblem(errorText(error));
