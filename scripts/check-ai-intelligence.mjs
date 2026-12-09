@@ -86,6 +86,5 @@ assert.ok(chat.includes("tm-investment-intake-screen"),
 assert.equal(chat.includes("investmentAmount"), false, "Investment enquiries must not solicit or retain a proposed investment amount.");
 assert.ok(chat.includes("tm-investment-input-card"),
   "Investment enquiry steps must use embedded structured cards.");
-  "Investment enquiry steps must use embedded structured cards.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
