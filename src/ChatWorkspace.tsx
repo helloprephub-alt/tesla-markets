@@ -278,6 +278,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
             subject:(intent?.type==='investment'?'TSLA information enquiry':context.slice(0,160)||'Website enquiry').slice(0,160),
             status:'open',
             preferred_language:language,
+            visitor_id:localStorage.getItem('tesla-markets-visitor-id')||null,
             visitor_email:customerDetails.email||null,
             contact_phone:customerDetails.phone||null,
             enquiry_type:intent?.type==='vehicle'?enquiryKind:(intent?.type||'general'),
