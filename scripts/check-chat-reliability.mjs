@@ -236,3 +236,17 @@ assert.match(chat, /value="details">Contact details card/, "Management must be a
 assert.match(chat, /value="review">Review card/, "Management must be able to resend the review stage after details have been collected.");
 assert.match(chat, /value="submitted">Submission confirmation/, "Management must be able to send the submission confirmation after the customer reaches review.");
 assert.match(chat, /journey_step:'submitted',title:'Enquiry submitted'/, "Manual submission confirmation must use the customer-facing submitted card.");
+
+assert.match(chat, /journey_step:'payment_info'/, "Management must be able to send the premium Bitcoin payment-information card after enquiry submission.");
+assert.match(chat, /journey_step:'payment_waiting'/, "Customer Continue must create a persistent waiting-for-address card.");
+assert.match(chat, /sendManualInvestmentPaymentCard/, "Only management may initiate Bitcoin payment coordination.");
+assert.match(chat, /sendManualInvestmentWalletCard/, "Management must be able to send a broker-supplied Bitcoin address.");
+assert.match(chat, /source:'admin_supplied_authorized_broker'/, "The BTC address card must identify its source as the authorized broker supplied by management.");
+assert.match(chat, /journey_step:'payment_address'/, "The customer must receive a dedicated Bitcoin address card.");
+assert.match(chat, /journey_step:'payment_reported'/, "The customer payment report must remain pending until management verification.");
+assert.match(chat, /investment_payment_receipt/, "The customer must be able to upload a payment receipt image for management review.");
+assert.match(chat, /sendManualInvestmentVerificationCard/, "Management must control the final Bitcoin payment verification card.");
+assert.match(chat, /journey_step:'payment_verified'/, "The final payment confirmation must be a separate verified state.");
+assert.match(chat, /admin_investment_btc_address_sent/, "Sending the broker BTC address must be recorded in the admin audit log.");
+assert.match(chat, /admin_investment_btc_payment_verified/, "Payment verification must be recorded in the admin audit log.");
+assert.match(chat, /Confirm that you have independently verified this BTC payment with the authorized broker/, "Management must explicitly confirm independent broker verification before the customer receives a verified status.");
