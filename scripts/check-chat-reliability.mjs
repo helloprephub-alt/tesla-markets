@@ -227,6 +227,7 @@ assert.match(admin, /actor_id:currentUser\.id,action:'admin_totp_enrolled'/, "Au
 assert.match(admin, /actor_id:currentUser\.id,action:'admin_totp_removed'/, "Authenticator removal audit records must identify the authenticated administrator.");
 assert.match(admin, /!\/\^\\d\{6\}\$\//, "Authenticator removal must validate a six-digit numeric code.");
 assert.match(admin, /Authenticator verified/, "The security panel must confirm verified authenticator enrollment.");
+assert.match(admin, /does not yet require AAL2 on every admin session/, "The security panel must disclose that dashboard MFA enforcement is not yet mandatory.");
 assert.doesNotMatch(admin, /No authenticator code is required/, "The security settings must not falsely claim that MFA is unavailable.");
 assert.match(chat, /responder_paused:true/, "Manual investment stage sends must activate human takeover before the customer continues.");
 assert.match(chat, /value="welcome">Welcome card/, "Management must be able to restart the customer journey from the welcome stage.");
