@@ -65,19 +65,15 @@ export async function trackVisitorPage(page: string) {
 
   // First-touch attribution is intentionally append-once. Live last-seen is
   // already maintained by record_site_presence; do not write raw IP addresses.
-  const { error } = await supabase.from('visitor_intelligence').insert({
-    visitor_id: visitorId,
-    first_seen_at: timestamp,
-    last_seen_at: timestamp,
-    first_page: page.slice(0, 300),
-    last_page: page.slice(0, 300),
-    ...touch,
-    device_type: classifyDevice(ua),
-    browser: classifyBrowser(ua),
+  const { error } = await supabase.functions.invoke('record-visitor-intelligence', {
+    body: {
+      visitor_id: visitorId,
+      page: page.slice(0, 300),
+      ...touch,
+      device_type: classifyDevice(ua),
+      browser: classifyBrowser(ua),
+    },
   });
-  // A duplicate visitor id is expected on later page views.
-  if (error && !/duplicate key|unique constraint/i.test(error.message)) {
-    console.warn('Visitor attribution could not be recorded:', error.message);
-  }
+  if (error) console.warn('Visitor attribution could not be recorded:', error.message);
   return visitorId;
 }
