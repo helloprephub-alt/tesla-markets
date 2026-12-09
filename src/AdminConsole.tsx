@@ -464,6 +464,13 @@ export function AdminConsole() {
     }
   };
 
+  useEffect(()=>{
+    if(section!=='visitors'||!user)return;
+    void load();
+    const timer=window.setInterval(()=>void load(),30000);
+    return()=>window.clearInterval(timer);
+  },[section,user?.email]);
+
   const evaluateAdminSession = async () => {
     const {data:{session},error:authError}=await supabase.auth.getSession();
     if(authError)throw authError;
