@@ -974,7 +974,9 @@ export function AdminConsole() {
       setMfaQr('');setMfaSecret('');setMfaFactorId('');setMfaChallengeId('');setMfaCode('');
       setMfaNotice('Authenticator verified. Multi-factor authentication is now enrolled on this administrator account.');
       await refreshAdminMfa();
-      const {error:auditError}=await supabase.from('admin_audit_logs').insert({action:'admin_totp_enrolled',entity_type:'admin_security',entity_id:mfaFactorId,details:{factor_type:'totp'}});
+      const {data:{user:currentUser},error:userError}=await supabase.auth.getUser();
+      if(userError||!currentUser)throw new Error('Administrator session expired. Sign in again.');
+      const {error:auditError}=await supabase.from('admin_audit_logs').insert({actor_id:currentUser.id,action:'admin_totp_enrolled',entity_type:'admin_security',entity_id:mfaFactorId,details:{factor_type:'totp'}});
       if(auditError)setMfaError('Authenticator enrolled, but the audit event could not be recorded: '+auditError.message);
     }catch(e){setMfaError(e instanceof Error?e.message:'Authenticator verification failed.');}
     finally{setMfaBusy(false);}
@@ -986,14 +988,16 @@ export function AdminConsole() {
       const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId});
       if(challengeError)throw challengeError;
       const code=window.prompt('Enter the current six-digit code from this authenticator to confirm removal.');
-      if(!code||!/^\\d{6}$/.test(code.trim()))throw new Error('Authenticator removal cancelled or the code was invalid.');
+      if(!code||!/^\d{6}$/.test(code.trim()))throw new Error('Authenticator removal cancelled or the code was invalid.');
       const {error:verifyError}=await supabase.auth.mfa.verify({factorId,challengeId:challenge.id,code:code.trim()});
       if(verifyError)throw verifyError;
       const {error}=await supabase.auth.mfa.unenroll({factorId});
       if(error)throw error;
       setMfaNotice('Authenticator removed from this account.');
       await refreshAdminMfa();
-      const {error:auditError}=await supabase.from('admin_audit_logs').insert({action:'admin_totp_removed',entity_type:'admin_security',entity_id:factorId,details:{factor_type:'totp'}});
+      const {data:{user:currentUser},error:userError}=await supabase.auth.getUser();
+      if(userError||!currentUser)throw new Error('Administrator session expired. Sign in again.');
+      const {error:auditError}=await supabase.from('admin_audit_logs').insert({actor_id:currentUser.id,action:'admin_totp_removed',entity_type:'admin_security',entity_id:factorId,details:{factor_type:'totp'}});
       if(auditError)setMfaError('Authenticator removed, but the audit event could not be recorded: '+auditError.message);
     }catch(e){setMfaError(e instanceof Error?e.message:'Could not remove the authenticator.');}
     finally{setMfaBusy(false);}
