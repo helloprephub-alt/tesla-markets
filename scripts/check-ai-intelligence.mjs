@@ -103,7 +103,7 @@ assert.ok(investmentJourney.includes('type="number"')&&investmentJourney.include
 assert.ok(investmentJourney.includes("US dollars (USD)"), "The first step must clearly label the amount as USD.");
 assert.doesNotMatch(investmentJourney, /tm-investment-topic-options|What would you like to explore|YOUR TOPIC/,
   "The investment opening step must not show topic options or an informational topic picker.");
-assert.match(investmentJourney, /Requested investment amount: '\+formatUsd\\(draft\\.amount\\)/,
+assert.ok(investmentJourney.includes("Requested investment amount: '+formatUsd(draft.amount)+' USD"),
   "The submitted USD amount must use the exact field label parsed by the Admin Console.");
 assert.equal(responder.includes("investmentAmount"), false, "The AI responder must not add a separate payment-amount collection workflow.");
 assert.ok(investmentJourney.includes("tm-investment-input-card"),
