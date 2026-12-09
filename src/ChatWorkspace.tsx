@@ -581,7 +581,7 @@ export function AdminInbox() {
           fields_title:'Enquiry overview',
           fields:[
             {label:'Topic',value:'Tesla, Inc. is publicly traded on Nasdaq under ticker TSLA.'},
-            {label:'Business relationship',value:'This is not Tesla, Inc.'s official investor-relations channel or a brokerage service.'},
+            {label:'Information channel',value:"This is not Tesla, Inc.'s official investor-relations channel or a brokerage service."},
             {label:'Service scope',value:'General information only. Tesla Markets does not accept investment funds or execute share trades.'}
           ],
           sections:[
