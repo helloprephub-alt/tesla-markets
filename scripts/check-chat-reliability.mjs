@@ -203,7 +203,8 @@ assert.equal((responder.match(/cannot accept investment deposits, BTC transfers 
 assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
 assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
 assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
-assert.match(chat, /No funds or payment receipts are collected in this chat/, "Investment enquiries must not collect payment or receipts.");
+assert.match(chat, /Submitting this enquiry does not place a share order or authorize a payment/, "The customer review card must clearly state that submitting an enquiry does not place a share order or authorize payment.");
+assert.match(chat, /Submitted · Conversation open/, "The submission confirmation must keep the conversation open without claiming a pending investment transaction.");
 assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
 assert.match(chat, /Manual investment journey control/, "The admin inbox must expose the manual investment journey composer.");
 assert.match(chat, /manual_investment_journey_card_sent/, "Manual investment stage sends must be recorded in the admin audit log.");
