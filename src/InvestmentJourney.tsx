@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleDollarSign } from 'lucide-react';
+import { ArrowRight, Check, CircleDollarSign } from 'lucide-react';
 import './investment-experience.css';
 
 type Details={name:string;email:string;phone:string};
@@ -20,7 +20,7 @@ const readInvestmentDraft=()=>{
   };
  }catch{return {step:0,amount:'',method:'Bitcoin',details:{name:'',email:'',phone:''},country:''};}
 };
-export function InvestmentJourney({onBack,onComplete}:{onBack:()=>void;onComplete:(details:Details,context:string)=>void}) {
+export function InvestmentJourney({onComplete}:{onComplete:(details:Details,context:string)=>void}) {
  const [step,setStep]=useState(()=>readInvestmentDraft().step);
  const [amount,setAmount]=useState(()=>readInvestmentDraft().amount);
  const [method,setMethod]=useState(()=>readInvestmentDraft().method);
@@ -45,18 +45,11 @@ export function InvestmentJourney({onBack,onComplete}:{onBack:()=>void;onComplet
    'Next step: broker-managed follow-up. No payment receipt was collected in this enquiry.'
   ].join('\n');
   try{
-   localStorage.setItem('tesla-markets-chat-context',context);
-   sessionStorage.setItem('tesla-markets-chat-context',context);
-   localStorage.setItem('tesla-markets-customer-details',JSON.stringify(details));
-   sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(details));
    sessionStorage.removeItem(INVESTMENT_DRAFT_KEY);
    onComplete(details,context);
   }finally{setBusy(false);}
  };
- return <section className="tm-investment-intake-screen">
-  <header className="tm-investment-intake-header"><div className="tm-investment-brand-lockup"><span className="tm-investment-brand-monogram">TM</span><span><b>TESLA MARKETS</b><small>INVESTMENT ENQUIRY</small></span></div><button type="button" onClick={onBack}><ArrowLeft size={15}/> Back to website</button></header>
-  <main className="tm-investment-intake-main">
-   <div className="tm-investment-intake-intro"><span className="tm-investment-eyebrow"><i/> INVESTMENT ENQUIRY</span><h1>Let's begin your <em>investment inquiry.</em></h1><p>Complete the steps below so the management team can coordinate the next stage with the broker.</p></div>
+ return <div className="tm-investment-inline">
    <div className="tm-investment-conversation">
     <div className="tm-investment-conversation-top"><span className="tm-investment-live-dot"/> INVESTMENT ENQUIRY <span className="tm-investment-secure-label">STEP {step+1} OF 3</span></div>
     <div className="tm-investment-chat-log">
@@ -67,6 +60,5 @@ export function InvestmentJourney({onBack,onComplete}:{onBack:()=>void;onComplet
     {step===2&&<form className="tm-investment-input-card" onSubmit={finish}><div className="tm-investment-card-heading"><span>PAYMENT PREFERENCE</span><span>STEP 03</span></div><h2>Preferred method</h2><button type="button" className={'tm-investment-method-choice '+(method==='Bitcoin'?'selected':'')} onClick={()=>setMethod('Bitcoin')}><CircleDollarSign size={24}/><span><b>Bitcoin</b><small>Record Bitcoin as your preferred method</small></span>{method==='Bitcoin'&&<Check size={18}/>}</button><p className="tm-investment-no-payment-note">No payment requested here. The broker coordinates any payment arrangements directly.</p><div className="tm-investment-summary-review"><b>Enquiry summary</b><span>Amount: ${Number(amount).toLocaleString('en-US')} USD</span><span>Payment preference: {method}</span><span>Next: broker-managed follow-up</span></div><button className="tm-investment-primary-button" type="submit" disabled={busy}>Submit enquiry <ArrowRight size={17}/></button></form>}
     {step>0&&<button type="button" className="tm-investment-back-step" onClick={()=>setStep((s:number)=>s-1)}>Back</button>}
    </div>
-  </main>
- </section>;
+ </div>;
 }
