@@ -135,6 +135,8 @@ assert.ok(responder.includes('if (investmentFlow && intent === "investment_infor
   "A broad investment intent must not add a duplicate plain-text summary beside the welcome card.");
 assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(startsInvestmentJourney&&!hasInvestmentJourney)"),
   "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
+assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
+  "Quick-action investment prompts must enter the same guided welcome-card journey as manually typed messages.");
 assert.ok(chat.includes("if(!hasInvestmentJourney){")&&chat.includes("message_type:'investment_summary'"),
   "Investment conversations must stay on the guided card path instead of receiving generic AI paragraphs.");
 assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount').replace("),
