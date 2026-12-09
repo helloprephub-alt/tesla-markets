@@ -383,7 +383,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         await insertStage({journey_step:'review',title:'Review your enquiry',amount,customer_name:details.name,customer_email:details.email,customer_phone:details.phone,customer_country:details.country});
       }else if(action==='submit'){
         const amount=Number(payload?.amount),name=String(payload?.customer_name||'').trim(),email=String(payload?.customer_email||'').trim(),phone=String(payload?.customer_phone||'').trim(),country=String(payload?.customer_country||'').trim();
-        if(!Number.isFinite(amount)||amount<=0||!name||!/^\\S+@\\S+\\.\\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
+        if(!Number.isFinite(amount)||amount<=0||!name||!/^\S+@\S+\.\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
         const {data:existing,error:existingError}=await supabase.from('investment_enquiries').select('id').eq('conversation_id',threadId).eq('customer_id',viewerId).maybeSingle();
         if(existingError)throw existingError;
         const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country,'Enquiry type: non-binding request for general information about Tesla, Inc. and publicly traded TSLA shares.','Service scope: general information only; no funds, BTC transfers or payment receipts are collected in this chat.'].join('\\n');
