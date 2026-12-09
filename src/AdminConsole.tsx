@@ -35,8 +35,9 @@ const isStandaloneDisplay = () => {
 
 const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
-type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
-type Visit = { id: string; page: string; createdAt: number };
+type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; visitorId?:string|null; visitorCountry?:string|null; visitorCity?:string|null; visitorRegion?:string|null; visitorSource?:string|null; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
+type Visit = { id: string; visitorId:string|null; page: string; createdAt: number; country:string|null; city:string|null; region:string|null; source:string|null; referrerHost:string|null };
+type Presence = { visitorId:string; page:string; lastSeenAt:number; country:string|null; city:string|null; region:string|null; source:string|null; referrerHost:string|null };
 type OperationalOrder = {id:string;reference:string;item:string;status:string;amount:number;currency:string;customerId:string;conversationId:string|null;paymentUrl:string|null;createdAt:number};
 type OperationalPayment = {id:string;reference:string;orderId:string;amount:number;currency:string;method:string;providerReference:string|null;status:string;createdAt:number};
 type ShopOrderReview = {
@@ -121,6 +122,7 @@ export function AdminConsole() {
   const [updatingVehicleCatalog,setUpdatingVehicleCatalog]=useState<string|null>(null);
   const [updatingEnquiry,setUpdatingEnquiry]=useState<string|null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [presence,setPresence]=useState<Presence[]>([]);
   const [orders,setOrders]=useState<OperationalOrder[]>([]);
   const [payments,setPayments]=useState<OperationalPayment[]>([]);
   const [shopOrders,setShopOrders]=useState<ShopOrderReview[]>([]);
@@ -387,14 +389,15 @@ export function AdminConsole() {
   const load = async () => {
     setRefreshing(true);
     try {
-      const [visitCount, clickCount, conversationCount, messageCount, presenceCount, visitorLog, conversationRows, customerCount, customerProfileRows, vehicleEnquiryRows, investmentEnquiryRows, vehicleCatalogRows, orderRows, paymentRows, storeOrderRows, storeProofRows, taskRows, noticeRows, auditRows, translationIssueRows] = await Promise.all([
+      const [visitCount, clickCount, conversationCount, messageCount, presenceCount, visitorLog, presenceRows, conversationRows, customerCount, customerProfileRows, vehicleEnquiryRows, investmentEnquiryRows, vehicleCatalogRows, orderRows, paymentRows, storeOrderRows, storeProofRows, taskRows, noticeRows, auditRows, translationIssueRows] = await Promise.all([
         supabase.from('site_visits').select('id', { count:'exact', head:true }),
         supabase.from('site_clicks').select('id', { count:'exact', head:true }),
         supabase.from('support_conversations').select('id', { count:'exact', head:true }),
         supabase.from('support_messages').select('id', { count:'exact', head:true }),
         supabase.from('site_presence').select('visitor_id', { count:'exact', head:true }).gte('last_seen_at', new Date(Date.now()-90000).toISOString()),
-        supabase.from('site_visits').select('id,page,created_at').order('created_at',{ascending:false}).limit(100),
-        supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language').order('updated_at',{ascending:false}).limit(100),
+        supabase.from('site_visits').select('id,page,visitor_id,created_at,country,city,region,source,referrer_host').order('created_at',{ascending:false}).limit(100),
+        supabase.from('site_presence').select('visitor_id,page,last_seen_at,country,city,region,source,referrer_host').order('last_seen_at',{ascending:false}).limit(250),
+        supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language,visitor_id,visitor_country,visitor_city,visitor_region,visitor_source').order('updated_at',{ascending:false}).limit(100),
         supabase.from('customer_profiles').select('id',{count:'exact',head:true}).eq('is_admin',false),
         supabase.from('customer_profiles').select('id,display_name,email,phone,crm_stage,created_at,is_admin').order('created_at',{ascending:false}).limit(500),
         supabase.from('vehicle_enquiries').select('id,customer_id,vehicle_model,configuration,customer_note,status,created_at,updated_at').order('created_at',{ascending:false}).limit(200),
@@ -409,7 +412,7 @@ export function AdminConsole() {
         supabase.from('admin_audit_logs').select('id,action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(100),
         supabase.from('translation_issues').select('id,target_language,issue_type,component,details,created_at').order('created_at',{ascending:false}).limit(100),
       ]);
-      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
+      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,presenceRows,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
       setTranslationIssues((translationIssueRows.data||[]) as any[]);
       const rows=conversationRows.data||[];
       const profiles=customerProfileRows.data||[];
@@ -422,11 +425,12 @@ export function AdminConsole() {
       const mapped=await Promise.all(rows.map(async row=>{
         const {data:last,error:lastError}=await supabase.from('support_messages').select('body,created_at').eq('conversation_id',row.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
         if(lastError) throw lastError;
-        const profile=names.get(row.customer_id);return {id:row.id,visitorName:profile?.display_name||'Website visitor',visitorEmail:row.visitor_email||profile?.email||'',phone:row.contact_phone||profile?.phone||'',preferredLanguage:row.preferred_language||'en',enquiryType:row.enquiry_type||'general',enquirySource:row.enquiry_source||'Website chat',vehicleModel:row.vehicle_model||'',createdAt:new Date(row.updated_at).getTime(),updatedAt:new Date(row.updated_at).getTime(),lastMessage:last?.body||row.subject||'Conversation opened',status:row.status};
+        const profile=names.get(row.customer_id);return {id:row.id,visitorName:profile?.display_name||'Website visitor',visitorEmail:row.visitor_email||profile?.email||'',phone:row.contact_phone||profile?.phone||'',preferredLanguage:row.preferred_language||'en',enquiryType:row.enquiry_type||'general',enquirySource:row.enquiry_source||'Website chat',vehicleModel:row.vehicle_model||'',visitorId:row.visitor_id||null,visitorCountry:row.visitor_country||null,visitorCity:row.visitor_city||null,visitorRegion:row.visitor_region||null,visitorSource:row.visitor_source||row.enquiry_source||null,createdAt:new Date(row.updated_at).getTime(),updatedAt:new Date(row.updated_at).getTime(),lastMessage:last?.body||row.subject||'Conversation opened',status:row.status};
       }));
       setOverview({visits:visitCount.count||0,clicks:clickCount.count||0,conversations:conversationCount.count||0,messages:messageCount.count||0,generatedImages:0,onlineNow:presenceCount.count||0,updatedAt:Date.now()});
       setThreads(mapped);
-      setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime()})));
+      setVisits((visitorLog.data||[]).map(row=>({id:row.id,visitorId:row.visitor_id||null,page:row.page,createdAt:new Date(row.created_at).getTime(),country:row.country||null,city:row.city||null,region:row.region||null,source:row.source||null,referrerHost:row.referrer_host||null})));
+      setPresence((presenceRows.data||[]).map(row=>({visitorId:row.visitor_id,page:row.page,lastSeenAt:new Date(row.last_seen_at).getTime(),country:row.country||null,city:row.city||null,region:row.region||null,source:row.source||null,referrerHost:row.referrer_host||null})));
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
       setOrderAmounts(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,String(row.agreed_amount||'')])))
