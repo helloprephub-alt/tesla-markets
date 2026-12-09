@@ -488,7 +488,27 @@ export function AdminConsole() {
     const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
       if(!session?.user){window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not check administrator setup.'));},0);return;}
-      if(_event==='SIGNED_IN')window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));},0);
+      if(_event==='SIGNED_IN')window.setTimeout(()=>{
+        if(!active)return;
+        void (async()=>{
+          try{
+            await evaluateAdminSessionWithTimeout();
+            const {user:current,isAdmin}=await isCurrentUserAdmin();
+            if(!current||!isAdmin)return;
+            const {error:noticeError}=await supabase.from('admin_notifications').insert({
+              type:'admin_login',title:'Administrator signed in',
+              body:'An authorised administrator signed in to the Tesla Markets management console.',
+              entity_type:'admin_user',entity_id:current.id,is_read:false
+            });
+            if(noticeError)console.warn('Could not record administrator sign-in notification:',noticeError.message);
+            const {error:auditError}=await supabase.from('admin_audit_logs').insert({
+              actor_id:current.id,action:'admin_login',entity_type:'admin_user',entity_id:current.id,
+              details:{source:'Admin Console'}
+            });
+            if(auditError)console.warn('Could not record administrator sign-in audit event:',auditError.message);
+          }catch(e){if(active)setError(e instanceof Error?e.message:'Could not verify administrator security.');}
+        })();
+      },0);
     });
     return()=>{active=false;listener.subscription.unsubscribe();};
   }, []);
@@ -1091,7 +1111,18 @@ export function AdminConsole() {
             <section className="tm-dashboard-card tm-chat-dashboard"><div className="tm-card-heading"><div><h2>Customer Conversations</h2><p>Inbox, live replies and customer details.</p></div><button onClick={()=>setSection('messages')}>Open full inbox <ArrowUpRight size={13}/></button></div><p className="admin-empty-note">Your latest enquiries are listed above. Open the full inbox when you are ready to read and reply to customers.</p></section>
             <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{nav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
-          {section === 'visitors' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>{visits.length} recent page views</h2><p>Page-level activity; this is not a count of unique people.</p></div></div>{visits.slice(0,8).map(v=><div className="tm-activity-row" key={v.id}><span><Activity size={15}/></span><div><b>Page visit recorded</b><small>{v.page}</small></div><time>{new Date(v.createdAt).toLocaleTimeString()}</time></div>)}{visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{new Date(visit.createdAt).toLocaleString()}</td><td>{visit.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}</section>}
+          {section === 'visitors' && <section className="admin-console-panel">
+            <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>Visitor intelligence</h2><p>Approximate IP-derived location and traffic source; not GPS or exact physical tracking. Online now means a visitor presence update within the last 90 seconds.</p></div><button type="button" className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={14}/> Refresh</button></div>
+            <div className="tm-kpi-grid">
+              <article className="tm-kpi-card"><div><small>Online now</small><strong>{overview?.onlineNow??0}</strong></div></article>
+              <article className="tm-kpi-card"><div><small>Tracked visitor sessions</small><strong>{new Set(visits.map(v=>v.visitorId).filter(Boolean)).size}</strong></div></article>
+              <article className="tm-kpi-card"><div><small>Recent page views</small><strong>{overview?.visits??visits.length}</strong></div></article>
+            </div>
+            <h3>Currently active visitors</h3>
+            {presence.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Approximate location</th><th>Source</th><th>Current page</th><th>Last seen</th></tr></thead><tbody>{presence.slice(0,100).map(item=><tr key={item.visitorId}><td>{item.visitorId.slice(0,18)}…</td><td>{[item.city,item.region,item.country].filter(Boolean).join(', ')||'Location unavailable'}<small>IP-based estimate</small></td><td>{item.source||'Direct'}{item.referrerHost&&<small>{item.referrerHost}</small>}</td><td>{item.page}</td><td>{new Date(item.lastSeenAt).toLocaleString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No active visitor has sent a presence update in the last 90 seconds.</p>}
+            <h3>Recent page views</h3>
+            {visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visitor</th><th>Approximate location</th><th>Source</th><th>Visited at</th></tr></thead><tbody>{visits.slice(0,150).map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{visit.visitorId?.slice(0,18)||'Unknown'}</td><td>{[visit.city,visit.region,visit.country].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{visit.source||'Direct'}{visit.referrerHost&&<small>{visit.referrerHost}</small>}</td><td>{new Date(visit.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}
+          </section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
           {section === 'commerce' && <Suspense fallback={<p className="admin-empty-note">Loading commerce metadata…</p>}><AdminCommerceMetadata/></Suspense>}
           {section === 'reviews' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER FEEDBACK MODERATION</div><h2>{customerReviews.length} review records loaded</h2><p>Approve appropriate customer feedback for public display. Mark a purchase verified only after matching the order reference to the actual order record.</p></div><button className="btn btn-outline" onClick={()=>setSection('reviews')}>Refresh</button></div>{customerReviewsLoading?<p className="admin-empty-note">Loading customer reviews…</p>:customerReviews.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer / product</th><th>Rating & review</th><th>Order reference</th><th>Status</th><th>Actions</th></tr></thead><tbody>{customerReviews.map(item=><tr key={item.id}><td><b>{item.customer_name}</b><small>{item.product_name}</small><small>{item.source.replaceAll('_',' ')}</small></td><td><b>{'★'.repeat(item.rating)}{'☆'.repeat(5-item.rating)}</b><p>{item.review_text}</p><small>{new Date(item.review_date+'T00:00:00').toLocaleDateString()}</small></td><td>{item.order_reference||'Not supplied'}</td><td>{item.import_status==='Success'?'Import: Success · ':''}{item.status}{item.verified_purchase?' · verified purchase':''}</td><td><div className="admin-review-actions">{item.status!=='published'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'published'})}>Publish</button>}{item.status!=='rejected'&&<button disabled={customerReviewAction===item.id} onClick={()=>void updateCustomerReview(item.id,{status:'rejected'})}>Reject</button>}<button disabled={customerReviewAction===item.id||!item.order_reference} onClick={()=>item.verified_purchase?void updateCustomerReview(item.id,{verified_purchase:false,purchase_date:null}):void verifyCustomerReviewPurchase(item)}>{item.verified_purchase?'Unverify':'Verify order'}</button></div></td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No customer review records have been submitted or imported.</p>}</section>}
