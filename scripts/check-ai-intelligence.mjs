@@ -4,6 +4,7 @@ const responder=readFileSync("supabase/functions/tesla-markets-ai-responder/inde
 const admin=readFileSync("supabase/functions/tesla-markets-ai-admin/index.ts","utf8");
 const adminUi=readFileSync("src/AdminConsole.tsx","utf8");
 const chat=readFileSync("src/ChatWorkspace.tsx","utf8");
+const investmentJourney=readFileSync("src/InvestmentJourney.tsx","utf8");
 assert.match(responder,/vehicle_catalogue_list/);assert.match(responder,/vehicle_comparison/);assert.match(responder,/vehicle_recommendation/);
 assert.match(responder,/TESLA_PRIVATE_LLM_ENDPOINT/);assert.match(responder,/management_approved/);
 assert.doesNotMatch(responder,/discountPercent:28|discountPercent:35|CLOUDFLARE_AI_TOKEN/);
@@ -81,10 +82,12 @@ assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
-assert.ok(chat.includes("tm-investment-intake-screen"),
-  "Investment enquiry contact capture must be presented in the in-conversation experience.");
-assert.equal(chat.includes("investmentAmount"), false, "Investment enquiries must not solicit or retain a proposed investment amount.");
-assert.ok(chat.includes("tm-investment-input-card"),
+assert.ok(investmentJourney.includes("tm-investment-intake-screen"),
+  "Investment enquiry contact capture must be presented in the dedicated in-conversation journey component.");
+assert.ok(investmentJourney.includes('id="tm-investment-amount"'),
+  "The investment enquiry must capture the customer-selected amount in USD in its dedicated enquiry form.");
+assert.equal(responder.includes("investmentAmount"), false, "The AI responder must not add a separate payment-amount collection workflow.");
+assert.ok(investmentJourney.includes("tm-investment-input-card"),
   "Investment enquiry steps must use embedded structured cards.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
