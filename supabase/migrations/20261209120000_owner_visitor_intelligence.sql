@@ -485,3 +485,49 @@ create policy "Admins with enquiry permission update vehicle enquiries" on publi
 create policy "Customers read own vehicle enquiries" on public.vehicle_enquiries
   for select to authenticated using (customer_id = (select auth.uid()));
 
+
+create or replace function public.notify_admins_of_business_order()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.admin_notifications (type, title, body, entity_type, entity_id, is_read, created_at)
+  values (
+    'new_order', 'New business order',
+    'A new ' || left(coalesce(new.item_type,'business'),80) || ' order ' ||
+    left(coalesce(new.order_reference,new.id::text),80) || ' has been created.',
+    'business_orders', new.id::text, false, now()
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists business_order_admin_notification on public.business_orders;
+create trigger business_order_admin_notification
+  after insert on public.business_orders
+  for each row execute function public.notify_admins_of_business_order();
+
+create or replace function public.notify_admins_of_admin_login()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.admin_notifications (type, title, body, entity_type, entity_id, is_read, created_at)
+  values (
+    'admin_login', 'Administrator sign-in',
+    'An administrator account signed in: ' || left(coalesce(new.email,'account'),180) || '.',
+    'admin_login_events', new.id::text, false, now()
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists admin_login_notification on public.admin_login_events;
+create trigger admin_login_notification
+  after insert on public.admin_login_events
+  for each row execute function public.notify_admins_of_admin_login();
+
