@@ -859,9 +859,9 @@ export function AdminInbox() {
     try{
       const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(12);
       if(latestError)throw latestError;
-      const latest=stages?.[0]?.structured_data;
+      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
       const amount=Number((stages||[]).map(row=>row.structured_data?.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
-      if(latest?.journey_step!=='submitted'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must complete the investment enquiry before payment coordination can begin.');
+      if(latestJourney?.journey_step!=='submitted'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must complete the investment enquiry before payment coordination can begin.');
       const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
       if(pauseError)throw pauseError;
       const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment coordination · exact amount '+amount.toFixed(2)+' USD',message_type:'investment_summary',structured_data:{journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',logo:'bitcoin',status:'awaiting_customer_continue'}});
@@ -876,10 +876,11 @@ export function AdminInbox() {
     if(activeThread?.enquiryType!=='investment'){setProblem('Open an investment conversation first.');return;}
     setBusy(true);setProblem('');
     try{
-      const {data:latest,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1).maybeSingle();
+      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(12);
       if(latestError)throw latestError;
-      const amount=Number(latest?.structured_data?.amount||0);
-      if(latest?.structured_data?.journey_step!=='payment_waiting'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must continue from the Bitcoin payment card before an address can be sent.');
+      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
+      const amount=Number(latestJourney?.amount||0);
+      if(latestJourney?.journey_step!=='payment_waiting'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must continue from the Bitcoin payment card before an address can be sent.');
       const address=manualInvestmentWalletAddress.trim();
       if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(address))throw new Error('Enter a valid Bitcoin mainnet address supplied by your authorized broker.');
       const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
@@ -895,10 +896,11 @@ export function AdminInbox() {
     if(!window.confirm('Confirm that you have independently verified this BTC payment with the authorized broker and its transaction records?'))return;
     setBusy(true);setProblem('');
     try{
-      const {data:latest,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1).maybeSingle();
+      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(12);
       if(latestError)throw latestError;
-      if(latest?.structured_data?.journey_step!=='payment_reported')throw new Error('The customer must report payment before verification can be completed.');
-      const amount=Number(latest.structured_data.amount||0);
+      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
+      if(latestJourney?.journey_step!=='payment_reported')throw new Error('The customer must report payment before verification can be completed.');
+      const amount=Number(latestJourney.amount||0);
       const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment verified by management',message_type:'investment_summary',structured_data:{journey_step:'payment_verified',title:'Payment verification completed',amount,currency:'USD',payment_method:'BTC',verification_status:'verified_by_management',verified_at:new Date().toISOString()}});
       if(error)throw error;
       await recordAdminAction('admin_investment_btc_payment_verified',{amount,currency:'USD',payment_method:'BTC',verification:'authorized_broker_confirmed'});
