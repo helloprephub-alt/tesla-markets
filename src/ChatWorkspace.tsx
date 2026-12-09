@@ -627,7 +627,7 @@ export function AdminInbox() {
       if(enquiryReadError)throw enquiryReadError;
       if(!enquiry)throw new Error('No saved investment enquiry is linked to this customer yet. Refresh the inbox and try again.');
       const {error:pauseError}=await supabase.from('support_conversations')
-        .update({responder_paused:true,updated_at:new Date().toISOString()})
+        .update({responder_paused:true,status:investmentProgressStage==='completed'?'closed':'pending',updated_at:new Date().toISOString()})
         .eq('id',selected);
       if(pauseError)throw pauseError;
       const {error:statusError}=await supabase.from('investment_enquiries')
@@ -647,9 +647,14 @@ export function AdminInbox() {
         attachment_path:null,attachment_name:null,attachment_mime:null
       });
       if(messageError){
-        await supabase.from('investment_enquiries')
-          .update({status:enquiry.status,assigned_to:enquiry.assigned_to,updated_at:new Date().toISOString()})
-          .eq('id',enquiry.id);
+        await Promise.all([
+          supabase.from('investment_enquiries')
+            .update({status:enquiry.status,assigned_to:enquiry.assigned_to,updated_at:new Date().toISOString()})
+            .eq('id',enquiry.id),
+          supabase.from('support_conversations')
+            .update({responder_paused:activeThread.responderPaused===true,status:activeThread.status||'open',updated_at:new Date().toISOString()})
+            .eq('id',selected)
+        ]);
         throw messageError;
       }
       await loadMessages();await loadThreads();
