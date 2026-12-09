@@ -1070,7 +1070,7 @@ export function AdminConsole() {
     { id: 'profile' as const, label: 'Admin Profile', icon: CircleUserRound, group:'SYSTEM' },
     { id: 'security' as const, label: 'Security & Permissions', icon: ShieldCheck, group:'SYSTEM' },
     { id: 'settings' as const, label: 'Settings', icon: Settings, group:'SYSTEM' },
-  ]
+  ];
   const currentAdminRole = adminRoles.find(role=>role.user_id===user?.id)?.role || (isOwner?'owner':'admin');
   const allowedSections: string[] | null = currentAdminRole==='owner' ? null
     : currentAdminRole==='admin'
