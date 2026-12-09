@@ -400,11 +400,22 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
     if(busy||!threadId||!viewerId)return false;
     setBusy(true);setProblem('');
     try{
+      const hasInvestmentJourney=messages.some(message=>message.messageType==='investment_summary'&&!!message.structuredData?.journey_step);
+      const startsInvestmentJourney=/\\b(invest(?:ment|ing)?|tsla|shares?|stock\\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\\b/i.test(messageText);
       const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
       if(error)throw error;
-      // Payment selections are processed by the responder's restricted payment
-      // preference flow, which records the choice and alerts management.
-      await runIndependentResponder(insertedMessage.id,messageText);
+      if(startsInvestmentJourney&&!hasInvestmentJourney){
+        const {error:cardError}=await supabase.from('support_messages').insert({
+          conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'',
+          message_type:'investment_summary',
+          structured_data:{journey_step:'welcome',title:'Tesla Markets investment information enquiry',subtitle:'TSLA MARKET INFORMATION',status:'Information enquiry',note:'This is an information enquiry only. No investment funds, cryptocurrency transfers or payment receipts are collected in this chat.'}
+        });
+        if(cardError)throw cardError;
+      }else if(!hasInvestmentJourney){
+        // Payment selections continue through the responder's restricted
+        // payment preference flow; active investment journeys stay card-led.
+        await runIndependentResponder(insertedMessage.id,messageText);
+      }
       return true;
     }catch(e){setProblem(errorText(e));return false;}finally{setBusy(false);}
   };
