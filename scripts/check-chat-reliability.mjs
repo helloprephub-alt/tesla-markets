@@ -250,3 +250,13 @@ assert.match(chat, /journey_step:'payment_verified'/, "The final payment confirm
 assert.match(chat, /admin_investment_btc_address_sent/, "Sending the broker BTC address must be recorded in the admin audit log.");
 assert.match(chat, /admin_investment_btc_payment_verified/, "Payment verification must be recorded in the admin audit log.");
 assert.match(chat, /Confirm that you have independently verified this BTC payment with the authorized broker/, "Management must explicitly confirm independent broker verification before the customer receives a verified status.");
+
+assert.match(chat,/className="tm-admin-investment-workspace"/, "Investment actions must render inside one premium admin workspace.");
+assert.match(chat,/tm-admin-workspace-status/, "The investment workspace must show the customer's current stage and AI/manual control mode.");
+assert.match(chat,/\['submitted','payment_info','payment_waiting'\]\.includes\(currentStep\)/, "The admin must be able to recover the broker-address send from earlier valid payment stages.");
+assert.match(chat,/currentStep==='payment_address'&&latestJourney\?\.wallet_address===address/, "Only the same broker wallet address may be resent after an address has already been delivered.");
+assert.match(chat,/status:'waiting_for_broker_address'/, "A skipped waiting stage must be persisted before the broker address card.");
+assert.match(chat,/Send the independently verified BTC payment and final thank-you card before closing this investment enquiry/, "The progress-completion action must not bypass payment verification.");
+assert.match(chat,/const sendManualInvestmentVerificationCard=async\(\)=>\{[\s\S]*journey_step:'payment_reported'[\s\S]*responder_paused:true[\s\S]*journey_step:'payment_verified'/, "Payment verification must pause AI and only follow a customer payment report.");
+assert.doesNotMatch(chat,/manualInvestmentStage==='payment_verified'/, "The generic stage selector must not bypass the dedicated payment-verification action.");
+assert.match(chat,/const isInvestmentThread = \(thread\?:Thread\) => thread\?\.enquiryType==='investment' \|\| thread\?\.hasInvestmentEnquiry===true/, "Admin investment actions must recognise saved investment records even when the conversation type is stale.");
