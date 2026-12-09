@@ -415,7 +415,8 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       }else if(action==='payment_sent'){
         const amount=Number(latestStage.structured_data?.amount||0);
         await insertStage({journey_step:'payment_reported',title:'Payment reported',amount,currency:'USD',payment_method:'BTC',verification_status:'awaiting_management'});
-const amount=Number(payload?.amount);
+      }else if(action==='submit'){
+        const amount=Number(payload?.amount);
         const name=String(payload?.customer_name||'').trim();
         const email=String(payload?.customer_email||'').trim();
         const phone=String(payload?.customer_phone||'').trim();
