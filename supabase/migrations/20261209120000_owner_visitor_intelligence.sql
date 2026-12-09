@@ -595,7 +595,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path to ''
-as $$
+as $audit$
 declare
   v_new jsonb := '{}'::jsonb;
   v_old jsonb := '{}'::jsonb;
@@ -644,7 +644,7 @@ begin
 
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
-$;
+$audit$;
 
 revoke all on function public.audit_admin_table_change() from public;
 
