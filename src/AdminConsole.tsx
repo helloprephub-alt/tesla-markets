@@ -798,6 +798,46 @@ export function AdminConsole() {
       setError('');
     } catch(e){setError(e instanceof Error?e.message:'Could not update payment verification.');}
   };
+  const exportVisitorReport = () => {
+    const headers=['Visitor ID','Country','City','Region','Current page','Last seen','First seen','Referrer','UTM source','UTM medium','UTM campaign','Device','Browser','Operating system','Linked enquiry'];
+    const rows=visitorPresence.map(v=>[v.visitor_id,v.country_name||v.country_code||'',v.city||'',v.region||'',v.page,v.last_seen_at,v.started_at,v.referrer_host||'',v.utm_source||'',v.utm_medium||'',v.utm_campaign||'',v.device_type||'',v.browser_name||'',v.os_name||'',v.associated_enquiry||'']);
+    const escape=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"';
+    const csv=[headers,...rows].map(row=>row.map(escape).join(',')).join('\\r\\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;
+    link.download='tesla-markets-visitor-report-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  };
+  const saveTeamRole = async (profileId:string) => {
+    const role=teamRoleDrafts[profileId];
+    if(!['admin','analyst','support'].includes(role||'')) return;
+    setSavingTeamRole(profileId);
+    try {
+      const permissions:Record<string,string[]> = {
+        admin:['customers.view','customers.manage','enquiries.view','enquiries.manage','orders.view','orders.manage','content.manage','analytics.view','security.view','notifications.view','notifications.manage','tasks.view','tasks.manage','reviews.view','reviews.manage','catalogue.view','catalogue.manage','translation.view','visitors.view','messages.view','messages.reply'],
+        analyst:['analytics.view','visitors.view','reports.export'],
+        support:['customers.view','enquiries.view','enquiries.manage','messages.view','messages.reply']
+      };
+      const {error:roleError}=await supabase.rpc('owner_set_admin_role',{p_user_id:profileId,p_role:role,p_permissions:permissions[role]});
+      if(roleError)throw roleError;
+      setError('Staff role updated and recorded in the owner audit trail.');
+      await load();
+    } catch(e){setError(e instanceof Error?e.message:'Could not update staff permissions.');}
+    finally{setSavingTeamRole(null);}
+  };
+  const revokeTeamRole = async (profileId:string) => {
+    if(!window.confirm('Revoke this staff member’s administrator access?')) return;
+    setSavingTeamRole(profileId);
+    try {
+      const {error:roleError}=await supabase.rpc('owner_revoke_admin_role',{p_user_id:profileId});
+      if(roleError)throw roleError;
+      setError('Staff administrator access revoked.');
+      await load();
+    } catch(e){setError(e instanceof Error?e.message:'Could not revoke staff access.');}
+    finally{setSavingTeamRole(null);}
+  };
+
   const updateStatus = async (threadId: string, status: string) => {
     try {
       const {error}=await supabase.from('support_conversations').update({status,updated_at:new Date().toISOString()}).eq('id',threadId);
@@ -944,6 +984,7 @@ export function AdminConsole() {
     { id: 'ai' as const, label: 'AI Management', icon: Activity, group:'WORKSPACE' },
     { id: 'messages' as const, label: 'Messages & Inbox', icon: MessageCircle, group:'WORKSPACE' },
     { id: 'customers' as const, label: 'Customers', icon: Users, group:'WORKSPACE' },
+    { id: 'visitors' as const, label: 'Live Visitors', icon: Eye, group:'WORKSPACE' },
     { id: 'operations' as const, label: 'Enquiries', icon: ClipboardList, group:'WORKSPACE' },
     { id: 'tasks' as const, label: 'Tasks & Follow-ups', icon: ListTodo, group:'WORKSPACE' },
     { id: 'shop' as const, label: 'Shop Catalogue', icon: ShoppingBag, group:'BUSINESS OPERATIONS' },
@@ -964,7 +1005,16 @@ export function AdminConsole() {
     { id: 'profile' as const, label: 'Admin Profile', icon: CircleUserRound, group:'SYSTEM' },
     { id: 'security' as const, label: 'Security & Permissions', icon: ShieldCheck, group:'SYSTEM' },
     { id: 'settings' as const, label: 'Settings', icon: Settings, group:'SYSTEM' },
-  ];
+  ]
+  const currentAdminRole = adminRoles.find(role=>role.user_id===user?.id)?.role || (isOwner?'owner':'admin');
+  const allowedSections: string[] | null = currentAdminRole==='owner' ? null
+    : currentAdminRole==='admin'
+      ? ['overview','ai','messages','customers','visitors','operations','tasks','shop','reviews','commerce','catalogue','vehicleEnquiries','investment','orders','content','media','announcements','analytics','translations','activity','notifications','profile','security','settings']
+      : currentAdminRole==='analyst'
+        ? ['overview','visitors','analytics']
+        : ['overview','messages','customers','operations','vehicleEnquiries','investment'];
+  const visibleNav = nav.filter(item=>allowedSections===null||allowedSections.includes(item.id));
+;
 
   return (
     <div className={`admin-console admin-console-standalone admin-console-premium admin-theme-${adminTheme==='auto'?systemTheme:adminTheme} ${desktopView?'admin-desktop-view':''}`}>
@@ -977,7 +1027,7 @@ export function AdminConsole() {
       {installedAppMode&&moreOpen&&<div className="admin-app-more-backdrop" onClick={()=>setMoreOpen(false)}>
         <section className="admin-app-more-sheet" role="dialog" aria-modal="true" aria-label="More management sections" onClick={event=>event.stopPropagation()}>
           <div className="admin-app-more-heading"><div><b>More</b><small>All management tools</small></div><button type="button" onClick={()=>setMoreOpen(false)} aria-label="Close more menu"><X size={20}/></button></div>
-          <div className="admin-app-more-grid">{nav.filter(item=>!['overview','messages','customers'].includes(item.id)).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMoreOpen(false);}}><Icon size={20}/><span>{item.label}</span><ChevronRight size={16}/></button>})}</div>
+          <div className="admin-app-more-grid">{visibleNav.filter(item=>!['overview','messages','customers'].includes(item.id)).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMoreOpen(false);}}><Icon size={20}/><span>{item.label}</span><ChevronRight size={16}/></button>})}</div>
         </section>
       </div>}
       <header className="admin-topbar">
@@ -988,7 +1038,7 @@ export function AdminConsole() {
       <div className="admin-shell">
         <aside className={'admin-console-side '+(mobileNavOpen?'is-open':'')}>
           <div className="admin-sidebar-heading">CONTROL CENTRE</div>
-          {['WORKSPACE','BUSINESS OPERATIONS','WEBSITE','INSIGHTS','SYSTEM'].map(group=><div className="admin-nav-group" key={group}><button type="button" className="admin-nav-group-toggle" aria-expanded={!collapsedGroups.includes(group)} onClick={()=>setCollapsedGroups(current=>current.includes(group)?current.filter(item=>item!==group):[...current,group])}><span>{group}</span><ChevronDown size={15} className={collapsedGroups.includes(group)?'is-collapsed':''}/></button>{!collapsedGroups.includes(group)&&<div className="admin-nav-group-items">{nav.filter(item=>item.group===group).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMobileNavOpen(false);}}><Icon size={17}/><span>{item.label}</span>{section===item.id&&<i/>}</button>})}</div>}</div>)}
+          {['WORKSPACE','BUSINESS OPERATIONS','WEBSITE','INSIGHTS','SYSTEM'].map(group=><div className="admin-nav-group" key={group}><button type="button" className="admin-nav-group-toggle" aria-expanded={!collapsedGroups.includes(group)} onClick={()=>setCollapsedGroups(current=>current.includes(group)?current.filter(item=>item!==group):[...current,group])}><span>{group}</span><ChevronDown size={15} className={collapsedGroups.includes(group)?'is-collapsed':''}/></button>{!collapsedGroups.includes(group)&&<div className="admin-nav-group-items">{visibleNav.filter(item=>item.group===group).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMobileNavOpen(false);}}><Icon size={17}/><span>{item.label}</span>{section===item.id&&<i/>}</button>})}</div>}</div>)}
           <div className="admin-console-side-foot"><ShieldCheck size={16}/> Private administrator workspace</div>
         </aside>
         <main className="admin-console-main">
@@ -1020,7 +1070,7 @@ export function AdminConsole() {
             <div className="tm-dashboard-grid tm-dashboard-grid-secondary">
             </div>
             <section className="tm-dashboard-card tm-chat-dashboard"><div className="tm-card-heading"><div><h2>Customer Conversations</h2><p>Inbox, live replies and customer details.</p></div><button onClick={()=>setSection('messages')}>Open full inbox <ArrowUpRight size={13}/></button></div><p className="admin-empty-note">Your latest enquiries are listed above. Open the full inbox when you are ready to read and reply to customers.</p></section>
-            <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{nav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
+            <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{visibleNav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
           {section === 'visitors' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR ACTIVITY</div><h2>{visits.length} recent page views</h2><p>Page-level activity; this is not a count of unique people.</p></div></div>{visits.slice(0,8).map(v=><div className="tm-activity-row" key={v.id}><span><Activity size={15}/></span><div><b>Page visit recorded</b><small>{v.page}</small></div><time>{new Date(v.createdAt).toLocaleTimeString()}</time></div>)}{visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(visit=><tr key={visit.id}><td>{visit.page}</td><td>{new Date(visit.createdAt).toLocaleString()}</td><td>{visit.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}</section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
