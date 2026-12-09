@@ -90,7 +90,7 @@ const getTeslaPushApplicationServerKey = async () => {
   return applicationServerKey;
 };
 export function AdminConsole() {
-  const [user, setUser] = useState<{ email?: string } | null>(null);
+  const [user, setUser] = useState<{ id?: string; email?: string } | null>(null);
   const [checking, setChecking] = useState(true);
   const [authStep,setAuthStep]=useState<'setup'|'login'|'enroll'|'verify'|'ready'>('setup');
   const [setupToken,setSetupToken]=useState(()=>new URLSearchParams(window.location.search).get('admin_setup')||'');
@@ -471,7 +471,7 @@ export function AdminConsole() {
     if(!current){setUser(null);const {data:status,error:statusError}=await supabase.functions.invoke('admin-key-login',{body:{action:'status'}});if(statusError)throw statusError;if(status?.error)throw new Error(status.error);setAuthStep(setupToken || !status?.setupComplete ? 'setup' : 'login');return;}
     const {isAdmin}=await isCurrentUserAdmin();
     if(!isAdmin){setUser(null);setAuthStep('login');setError('This account is not authorised for Tesla Markets management.');await supabase.auth.signOut();return;}
-    setUser({email:current.email||''});setAuthStep('ready');setError('');
+    setUser({id:current.id,email:current.email||''});setAuthStep('ready');setError('');
   };
   const evaluateAdminSessionWithTimeout = async () => {
     let timeoutId:number|undefined;
@@ -1019,7 +1019,16 @@ export function AdminConsole() {
     { id: 'profile' as const, label: 'Admin Profile', icon: CircleUserRound, group:'SYSTEM' },
     { id: 'security' as const, label: 'Security & Permissions', icon: ShieldCheck, group:'SYSTEM' },
     { id: 'settings' as const, label: 'Settings', icon: Settings, group:'SYSTEM' },
-  ];
+  ]
+  const currentAdminRole = adminRoles.find(role=>role.user_id===user?.id)?.role || (isOwner?'owner':'admin');
+  const allowedSections: string[] | null = currentAdminRole==='owner' ? null
+    : currentAdminRole==='admin'
+      ? ['overview','ai','messages','customers','visitors','operations','tasks','shop','reviews','commerce','catalogue','vehicleEnquiries','investment','orders','content','media','announcements','analytics','translations','activity','notifications','profile','security','settings']
+      : currentAdminRole==='analyst'
+        ? ['overview','visitors','analytics']
+        : ['overview','messages','customers','operations','vehicleEnquiries','investment'];
+  const visibleNav = nav.filter(item=>allowedSections===null||allowedSections.includes(item.id));
+;
 
   return (
     <div className={`admin-console admin-console-standalone admin-console-premium admin-theme-${adminTheme==='auto'?systemTheme:adminTheme} ${desktopView?'admin-desktop-view':''}`}>
@@ -1032,7 +1041,7 @@ export function AdminConsole() {
       {installedAppMode&&moreOpen&&<div className="admin-app-more-backdrop" onClick={()=>setMoreOpen(false)}>
         <section className="admin-app-more-sheet" role="dialog" aria-modal="true" aria-label="More management sections" onClick={event=>event.stopPropagation()}>
           <div className="admin-app-more-heading"><div><b>More</b><small>All management tools</small></div><button type="button" onClick={()=>setMoreOpen(false)} aria-label="Close more menu"><X size={20}/></button></div>
-          <div className="admin-app-more-grid">{nav.filter(item=>!['overview','messages','customers'].includes(item.id)).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMoreOpen(false);}}><Icon size={20}/><span>{item.label}</span><ChevronRight size={16}/></button>})}</div>
+          <div className="admin-app-more-grid">{visibleNav.filter(item=>!['overview','messages','customers'].includes(item.id)).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMoreOpen(false);}}><Icon size={20}/><span>{item.label}</span><ChevronRight size={16}/></button>})}</div>
         </section>
       </div>}
       <header className="admin-topbar">
@@ -1043,7 +1052,7 @@ export function AdminConsole() {
       <div className="admin-shell">
         <aside className={'admin-console-side '+(mobileNavOpen?'is-open':'')}>
           <div className="admin-sidebar-heading">CONTROL CENTRE</div>
-          {['WORKSPACE','BUSINESS OPERATIONS','WEBSITE','INSIGHTS','SYSTEM'].map(group=><div className="admin-nav-group" key={group}><button type="button" className="admin-nav-group-toggle" aria-expanded={!collapsedGroups.includes(group)} onClick={()=>setCollapsedGroups(current=>current.includes(group)?current.filter(item=>item!==group):[...current,group])}><span>{group}</span><ChevronDown size={15} className={collapsedGroups.includes(group)?'is-collapsed':''}/></button>{!collapsedGroups.includes(group)&&<div className="admin-nav-group-items">{nav.filter(item=>item.group===group).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMobileNavOpen(false);}}><Icon size={17}/><span>{item.label}</span>{section===item.id&&<i/>}</button>})}</div>}</div>)}
+          {['WORKSPACE','BUSINESS OPERATIONS','WEBSITE','INSIGHTS','SYSTEM'].map(group=><div className="admin-nav-group" key={group}><button type="button" className="admin-nav-group-toggle" aria-expanded={!collapsedGroups.includes(group)} onClick={()=>setCollapsedGroups(current=>current.includes(group)?current.filter(item=>item!==group):[...current,group])}><span>{group}</span><ChevronDown size={15} className={collapsedGroups.includes(group)?'is-collapsed':''}/></button>{!collapsedGroups.includes(group)&&<div className="admin-nav-group-items">{visibleNav.filter(item=>item.group===group).map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={section===item.id?'active':''} onClick={()=>{setSection(item.id);setMobileNavOpen(false);}}><Icon size={17}/><span>{item.label}</span>{section===item.id&&<i/>}</button>})}</div>}</div>)}
           <div className="admin-console-side-foot"><ShieldCheck size={16}/> Private administrator workspace</div>
         </aside>
         <main className="admin-console-main">
@@ -1075,7 +1084,7 @@ export function AdminConsole() {
             <div className="tm-dashboard-grid tm-dashboard-grid-secondary">
             </div>
             <section className="tm-dashboard-card tm-chat-dashboard"><div className="tm-card-heading"><div><h2>Customer Conversations</h2><p>Inbox, live replies and customer details.</p></div><button onClick={()=>setSection('messages')}>Open full inbox <ArrowUpRight size={13}/></button></div><p className="admin-empty-note">Your latest enquiries are listed above. Open the full inbox when you are ready to read and reply to customers.</p></section>
-            <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{nav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
+            <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{visibleNav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
           {section === 'visitors' && <section className="admin-console-panel">
             <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and recorded acquisition data. A visitor ID is not a verified real-world identity.</p></div><button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div>
