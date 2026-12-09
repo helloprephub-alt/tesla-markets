@@ -490,6 +490,7 @@ export function AdminConsole() {
       if(challengeError)throw challengeError;
       setFactorId(factor.id);setChallengeId(challenge.id);setAuthCode('');setUser(null);setAuthStep('verify');return;
     }
+    await supabase.from('admin_login_events').insert({user_id:current.id,email:current.email||null,event_type:'login',user_agent:navigator.userAgent});
     setUser({id:current.id,email:current.email||''});setAuthStep('ready');setError('');
   };
   const evaluateAdminSessionWithTimeout = async () => {
@@ -512,8 +513,7 @@ export function AdminConsole() {
       if(!session?.user){window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not check administrator setup.'));},0);return;}
       if(_event==='SIGNED_IN')window.setTimeout(()=>{
         if(!active)return;
-        void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));
-        void supabase.from('admin_login_events').insert({user_id:session.user.id,email:session.user.email||null,event_type:'login',user_agent:navigator.userAgent}).then(()=>undefined);
+        // The session is verified by the explicit password + MFA flow before admin access is granted.
       },0);
     });
     return()=>{active=false;listener.subscription.unsubscribe();};
