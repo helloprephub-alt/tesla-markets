@@ -202,7 +202,7 @@ assert.match(responder, /management will provide the payment instructions suppli
 assert.match(responder, /Never describe a customer-reported transfer as verified/, "A customer-reported transfer must remain pending until management verifies it with the broker.");
 assert.match(responder, /Only management may send the broker-supplied details using the approved payment card/, "Only management may send broker-supplied wallet details.");
 assert.match(responder, /Tesla Markets Management will provide the payment instructions received from the appointed broker/, "Payment requests must remain in the management handoff flow.");
-assert.match(responder, /management must independently confirm it directly with the broker/i, "Management must independently verify transfers with the broker.");
+assert.match(responder, /management must independently confirm it with the broker/i, "Management must independently verify transfers with the broker.");
 assert.doesNotMatch(chat, /Submitting this enquiry does not place a share order or authorize a payment/, "The review card must not display the removed disclaimer.");
 assert.match(chat, /Submitted · Conversation open/, "The submission confirmation must keep the conversation open without claiming a pending investment transaction.");
 assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
