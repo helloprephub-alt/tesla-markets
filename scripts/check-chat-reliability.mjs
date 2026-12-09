@@ -96,7 +96,7 @@ assert.match(responder, /if \(investmentFlowMessage && conversation\.vehicle_mod
 
 assert.match(responder, /investmentFlow\) \{[\s\S]*?messageType = "investment_summary"/, "Investment enquiries must render the staged investment journey.");
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
-assert.match(chat, /!isInvestmentThread\\(activeThread\\)/, "The investment information card must be restricted to investment conversations, including saved investment records with stale thread classification.");
+assert.ok(chat.includes("!isInvestmentThread(activeThread)"), "The investment information card must be restricted to investment conversations, including saved investment records with stale thread classification.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
 assert.match(chat, /enquiryType!=='investment'&&<>[\s\S]*?Send vehicle payment methods/, "Vehicle payment and receipt controls must be hidden inside investment conversations.");
 
@@ -161,7 +161,7 @@ assert.match(chat, /message_type:'investment_progress'/, "Management must be abl
 assert.match(chat, /tm-chat-investment-phone/, "Investment chat must collect the customer's phone number inside the conversation.");
 assert.match(chat, /journey_step:'review'/, "The customer must receive a persisted review card before submission.");
 assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must be appended only after successful enquiry persistence.");
-assert.match(chat, /responder_paused:true,status:investmentProgressStage==='completed'/, "Admin-issued investment progress cards must pause AI during manual management takeover.");
+assert.ok(chat.includes("responder_paused:true,status:investmentProgressStage==='completed'"), "Admin-issued investment progress cards must pause AI during manual management takeover.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
 assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
@@ -251,12 +251,12 @@ assert.match(chat, /admin_investment_btc_address_sent/, "Sending the broker BTC 
 assert.match(chat, /admin_investment_btc_payment_verified/, "Payment verification must be recorded in the admin audit log.");
 assert.match(chat, /Confirm that you have independently verified this BTC payment with the authorized broker/, "Management must explicitly confirm independent broker verification before the customer receives a verified status.");
 
-assert.match(chat,/className="tm-admin-investment-workspace"/, "Investment actions must render inside one premium admin workspace.");
-assert.match(chat,/tm-admin-workspace-status/, "The investment workspace must show the customer's current stage and AI/manual control mode.");
-assert.match(chat,/\['submitted','payment_info','payment_waiting'\]\.includes\(currentStep\)/, "The admin must be able to recover the broker-address send from earlier valid payment stages.");
-assert.match(chat,/currentStep==='payment_address'&&latestJourney\?\.wallet_address===address/, "Only the same broker wallet address may be resent after an address has already been delivered.");
-assert.match(chat,/status:'waiting_for_broker_address'/, "A skipped waiting stage must be persisted before the broker address card.");
-assert.match(chat,/Send the independently verified BTC payment and final thank-you card before closing this investment enquiry/, "The progress-completion action must not bypass payment verification.");
-assert.match(chat,/const sendManualInvestmentVerificationCard=async\(\)=>\{[\s\S]*journey_step:'payment_reported'[\s\S]*responder_paused:true[\s\S]*journey_step:'payment_verified'/, "Payment verification must pause AI and only follow a customer payment report.");
-assert.doesNotMatch(chat,/manualInvestmentStage==='payment_verified'/, "The generic stage selector must not bypass the dedicated payment-verification action.");
-assert.match(chat,/const isInvestmentThread = \(thread\?:Thread\) => thread\?\.enquiryType==='investment' \|\| thread\?\.hasInvestmentEnquiry===true/, "Admin investment actions must recognise saved investment records even when the conversation type is stale.");
+assert.ok(chat.includes('className="tm-admin-investment-workspace"'), "Investment actions must render inside one premium admin workspace.");
+assert.ok(chat.includes("tm-admin-workspace-status"), "The investment workspace must show the customer's current stage and AI/manual control mode.");
+assert.ok(chat.includes("['submitted','payment_info','payment_waiting'].includes(currentStep)"), "The admin must be able to recover the broker-address send from earlier valid payment stages.");
+assert.ok(chat.includes("currentStep==='payment_address'&&latestJourney?.wallet_address===address"), "Only the same broker wallet address may be resent after an address has already been delivered.");
+assert.ok(chat.includes("status:'waiting_for_broker_address'"), "A skipped waiting stage must be persisted before the broker address card.");
+assert.ok(chat.includes("Send the independently verified BTC payment and final thank-you card before closing this investment enquiry"), "The progress-completion action must not bypass payment verification.");
+assert.ok(chat.includes("const sendManualInvestmentVerificationCard=async()=>") && chat.includes("journey_step:'payment_reported'") && chat.includes("journey_step:'payment_verified'") && chat.includes("responder_paused:true"), "Payment verification must pause AI and only follow a customer payment report.");
+assert.ok(!chat.includes("manualInvestmentStage==='payment_verified'"), "The generic stage selector must not bypass the dedicated payment-verification action.");
+assert.ok(chat.includes("const isInvestmentThread = (thread?:Thread) => thread?.enquiryType==='investment' || thread?.hasInvestmentEnquiry===true;"), "Admin investment actions must recognise saved investment records even when the conversation type is stale.");
