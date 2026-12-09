@@ -1076,7 +1076,7 @@ Deno.serve(async (req: Request) => {
       ...aiMemory,
       selected_vehicle: investmentFlowMessage ? null : selectedVehicle?.name || local.vehicleModel || null,
       vehicle_interests: (() => { const existing = Array.isArray(aiMemory.vehicle_interests) ? aiMemory.vehicle_interests : []; const extra = cleanString(local.additionalVehicleModel, 80); if (!extra) return existing; return [...existing.filter((item:any) => cleanString(item?.model,80).toLowerCase() !== extra.toLowerCase()), { model: extra, status: "additional_interest", added_at: new Date().toISOString() }]; })(),
-      selected_variant: mergedDetails.selected_variant || null,
+      selected_variant: investmentFlowMessage ? null : mergedDetails.selected_variant || null,
       last_intent: intent,
       pending_slot: investmentFlow ? "" : nextPendingSlot,
       last_customer_message: cleanString(customerMessage.body,500),
@@ -1090,7 +1090,7 @@ Deno.serve(async (req: Request) => {
         country: !!cleanString(mergedDetails.country,80),
         city: !!cleanString(mergedDetails.city,80),
         address: !!cleanString(mergedDetails.address,240),
-        selected_variant: !!cleanString(mergedDetails.selected_variant,100)
+        selected_variant: !investmentFlowMessage && !!cleanString(mergedDetails.selected_variant,100)
       },
       conversation_stage: investmentFlow ? "investment_information_only" : requestedVehicleChanged && !explicitVehiclePurchase ? "vehicle_browsing" : intent === "proforma_invoice_created" ? "vehicle_order_submitted" : ["purchase_collecting_details","vehicle_order_submitted"].includes(priorPurchaseStage) || ["purchase_ready","vehicle_purchase"].includes(intent) || (intent === "customer_details_progress" && priorPurchaseStage === "purchase_collecting_details") ? (priorPurchaseStage === "vehicle_order_submitted" ? "vehicle_order_submitted" : "purchase_collecting_details") : hasPaymentIntent ? "awaiting_payment_method_confirmation" : deliveryComplete ? "details_complete" : hasName || hasEmail || hasPhone || hasAddress ? "collecting_delivery_details" : intent
     };
@@ -1498,30 +1498,35 @@ Deno.serve(async (req: Request) => {
 
     // Tesla-controlled private open-weight inference handles natural language when configured.
     // Supabase remains authoritative for prices, discounts, orders and all business actions.
+    const topicScopedHistory = history.filter((row:any) => {
+      const body = cleanString(row.body, 1200);
+      const investmentMessage = isInvestmentTopic(body);
+      return investmentFlow ? investmentMessage : !investmentMessage;
+    });
     const privateModelReply = await generatePrivateCustomerReply({
       customerMessage: customerMessage.body,
-      history,
+      history: topicScopedHistory,
       previousLanguage: normalizeResponseLanguage(cleanString(conversation.preferred_language || aiMemory.preferred_language || aiMemory.language, 40), "en"),
       intent,
       approvedDraft: reply,
-      vehicleModel: selectedVehicle?.name || local.vehicleModel || null,
+      vehicleModel: investmentFlow ? null : selectedVehicle?.name || local.vehicleModel || null,
       knowledgeContext: JSON.stringify({
-        vehicles: (catalogue || []).map((row:any) => ({
+        vehicles: investmentFlow ? [] : (catalogue || []).map((row:any) => ({
           name: row.name, model: row.model, slug: row.slug, description: row.description,
           price_usd: row.price_usd, availability: row.availability, specifications: row.specifications
         })).slice(0, 20),
-        active_products: (activeProducts || []).map((row:any) => ({
+        active_products: investmentFlow ? [] : (activeProducts || []).map((row:any) => ({
           name: row.name, product_id: row.product_id, original_price: row.original_price,
           discount_percent: row.discount_percent
         })).slice(0, 60),
-        approved_documents: safeKnowledgeForModel.map((row:any) => ({
+        approved_documents: (investmentFlow ? safeKnowledgeForModel.filter((row:any) => /investment|identity|trust|financial|risk|policy/i.test(String(row.category||"")+" "+String(row.title||""))) : safeKnowledgeForModel).map((row:any) => ({
           title: row.title, category: row.category, content: String(row.content || "").slice(0, 1200),
           source_url: row.source_url, verification_status: row.verification_status
         })).slice(0, 20),
         current_intent: intent,
-        selected_vehicle: selectedVehicle?.name || local.vehicleModel || null,
-        selected_variant: cleanString(mergedDetails.selected_variant, 100) || null,
-        current_cart: Array.isArray(mergedDetails.cart_items) ? mergedDetails.cart_items : []
+        selected_vehicle: investmentFlow ? null : selectedVehicle?.name || local.vehicleModel || null,
+        selected_variant: investmentFlow ? null : cleanString(mergedDetails.selected_variant, 100) || null,
+        current_cart: investmentFlow ? [] : Array.isArray(mergedDetails.cart_items) ? mergedDetails.cart_items : []
       })
     });
     if (privateModelReply.used) {
