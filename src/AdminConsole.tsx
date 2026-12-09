@@ -471,7 +471,20 @@ export function AdminConsole() {
     if(!current){setUser(null);const {data:status,error:statusError}=await supabase.functions.invoke('admin-key-login',{body:{action:'status'}});if(statusError)throw statusError;if(status?.error)throw new Error(status.error);setAuthStep(setupToken || !status?.setupComplete ? 'setup' : 'login');return;}
     const {isAdmin}=await isCurrentUserAdmin();
     if(!isAdmin){setUser(null);setAuthStep('login');setError('This account is not authorised for Tesla Markets management.');await supabase.auth.signOut();return;}
-    setUser({email:current.email||''});setAuthStep('ready');setError('');
+    const {data:factorData,error:factorError}=await supabase.auth.mfa.listFactors();
+    if(factorError)throw factorError;
+    const verifiedTotp=(factorData?.totp||[]).filter(factor=>factor.status==='verified');
+    if(verifiedTotp.length===0){setUser(null);setAuthStep('enroll');setFactorId('');setChallengeId('');setTotpQr('');setTotpSecret('');return;}
+    const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(assuranceError)throw assuranceError;
+    if(assurance.currentLevel!=='aal2'){
+      const factor=verifiedTotp[0];
+      const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:factor.id});
+      if(challengeError)throw challengeError;
+      setFactorId(factor.id);setChallengeId(challenge.id);setAuthCode('');setUser(null);setAuthStep('verify');return;
+    }
+    await supabase.from('admin_login_events').insert({user_id:current.id,email:current.email||null,event_type:'login',user_agent:navigator.userAgent});
+    setUser({id:current.id,email:current.email||''});setAuthStep('ready');setError('');
   };
   const evaluateAdminSessionWithTimeout = async () => {
     let timeoutId:number|undefined;
@@ -491,7 +504,7 @@ export function AdminConsole() {
     const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
       if(!session?.user){window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not check administrator setup.'));},0);return;}
-      if(_event==='SIGNED_IN')window.setTimeout(()=>{if(active)void evaluateAdminSessionWithTimeout().catch(e=>setError(e instanceof Error?e.message:'Could not verify administrator security.'));},0);
+      if(_event==='SIGNED_IN')window.setTimeout(()=>{if(active){ /* Explicit password + MFA flow performs the authorization check. */ }},0);
     });
     return()=>{active=false;listener.subscription.unsubscribe();};
   }, []);
@@ -547,6 +560,29 @@ export function AdminConsole() {
       if(action==='setup'){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('admin_setup');window.history.replaceState({},'',cleanUrl.toString());}
       await evaluateAdminSessionWithTimeout();
     } catch(e){setError(e instanceof Error?e.message:'Could not complete administrator access.');}
+    finally{setAuthBusy(false);}
+  };
+  const beginMfaEnrollment = async () => {
+    setAuthBusy(true);
+    try {
+      const {data,error:enrollError}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'Tesla Markets administrator'});
+      if(enrollError)throw enrollError;
+      setFactorId(data.id);setTotpQr(data.totp.qr_code);setTotpSecret(data.totp.secret);
+      const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:data.id});
+      if(challengeError)throw challengeError;
+      setChallengeId(challenge.id);setAuthStep('enroll');setError('');
+    } catch(e){setError(e instanceof Error?e.message:'Could not start authenticator setup.');}
+    finally{setAuthBusy(false);}
+  };
+  const verifyMfaCode = async () => {
+    if(!factorId||!challengeId||!/^\\d{6}$/.test(authCode.trim())){setError('Enter the six-digit code from your authenticator app.');return;}
+    setAuthBusy(true);
+    try {
+      const {error:verifyError}=await supabase.auth.mfa.verify({factorId,challengeId,code:authCode.trim()});
+      if(verifyError)throw verifyError;
+      setAuthCode('');setTotpQr('');setTotpSecret('');
+      await evaluateAdminSessionWithTimeout();
+    } catch(e){setError(e instanceof Error?e.message:'Authenticator verification failed.');}
     finally{setAuthBusy(false);}
   };
   const signIn = async () => completeKeyAuth('login');
@@ -953,6 +989,8 @@ export function AdminConsole() {
   if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
     {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
     {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
+    {authStep==='enroll'&&<><p>Secure owner and staff access with an authenticator app. This is required before entering the management console.</p>{totpQr?<><img src={totpQr} alt="Authenticator setup QR code" style={{width:190,height:190,background:'#fff',padding:12,borderRadius:12}}/><p>Scan the QR code in your authenticator app. If scanning is unavailable, enter this setup key:</p><code>{totpSecret}</code><input className="admin-auth-input" inputMode="numeric" autoComplete="one-time-code" value={authCode} onChange={e=>setAuthCode(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="Six-digit authenticator code"/><button className="btn btn-dark" onClick={verifyMfaCode} disabled={authBusy||authCode.length!==6}>{authBusy?'Verifying…':'Verify and secure account'}</button></>:<button className="btn btn-dark" onClick={beginMfaEnrollment} disabled={authBusy}>{authBusy?'Preparing…':'Set up authenticator'}</button>}</>}
+    {authStep==='verify'&&<><p>Enter the current six-digit code from your registered authenticator app to complete secure sign-in.</p><input className="admin-auth-input" inputMode="numeric" autoComplete="one-time-code" value={authCode} onChange={e=>setAuthCode(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="Six-digit authenticator code"/><button className="btn btn-dark" onClick={verifyMfaCode} disabled={authBusy||authCode.length!==6}>{authBusy?'Verifying…':'Verify and continue'}</button></>}
     {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
 
   const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
