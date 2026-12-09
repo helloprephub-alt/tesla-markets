@@ -120,3 +120,9 @@
 .tm-investment-topic-option small{color:#778087;font-size:10px;line-height:1.45}
 .tm-investment-topic-option.selected{border-color:#b7955d;background:#fbf7ed;box-shadow:0 0 0 3px rgba(183,149,93,.12)}
 .tm-investment-topic-option.selected svg{color:#98794a;flex:0 0 auto}
+
+.tm-investment-amount-description{margin:0 0 15px;color:#77817f;font-size:11px;line-height:1.6}
+.tm-investment-amount-hint{margin:8px 1px 3px;color:#8a806d;font-size:9px;font-weight:700;letter-spacing:.035em}
+.tm-investment-input-card .tm-investment-currency-input{margin-top:7px}
+.tm-investment-input-card .tm-investment-currency-input input{appearance:textfield;-moz-appearance:textfield}
+.tm-investment-input-card .tm-investment-currency-input input::-webkit-outer-spin-button,.tm-investment-input-card .tm-investment-currency-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
