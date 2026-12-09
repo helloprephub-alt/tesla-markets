@@ -1,0 +1,36 @@
+name: Tesla Markets build verification
+
+on:
+  push:
+    branches:
+      - feat/investment-intake-separation-20261209
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tesla-markets-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-quality-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Run TypeScript, regression, SEO and production build checks
+        run: npm run build
