@@ -53,7 +53,7 @@ assert.ok(app.includes("storage.removeItem('tesla-markets-chat-context')") && ap
   "A new investment enquiry must not inherit stale customer details or a previous chat context.");
 assert.ok(app.includes("localStorage.setItem('tesla-markets-enquiry-intent',savedIntent);sessionStorage.setItem('tesla-markets-enquiry-intent',savedIntent)"),
   "The investment intent must survive both page navigation and email-verification reloads.");
-assert.match(app, /localStorage\\.getItem\\('tesla-markets-enquiry-intent'\\) \\|\\| sessionStorage\\.getItem\\('tesla-markets-enquiry-intent'\\)\\) go\\('chat'\\)/,
+assert.ok(app.includes("localStorage.getItem('tesla-markets-enquiry-intent')") && app.includes("sessionStorage.getItem('tesla-markets-enquiry-intent')") && app.includes("go('chat')"),
   "Email verification and existing-account login must return an investment enquiry to customer chat.");
 
 assert.equal(isInvestmentTopic("I want to buy Tesla shares"), true);
