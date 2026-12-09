@@ -627,7 +627,7 @@ export function AdminInbox() {
       if(enquiryReadError)throw enquiryReadError;
       if(!enquiry)throw new Error('No saved investment enquiry is linked to this customer yet. Refresh the inbox and try again.');
       const {error:pauseError}=await supabase.from('support_conversations')
-        .update({responder_paused:true,status:investmentProgressStage==='completed'?'closed':'pending',updated_at:new Date().toISOString()})
+        .update({responder_paused:investmentProgressStage==='under_review'?(activeThread.responderPaused===true):true,status:investmentProgressStage==='completed'?'closed':investmentProgressStage==='broker_follow_up'?'pending':'open',updated_at:new Date().toISOString()})
         .eq('id',selected);
       if(pauseError)throw pauseError;
       const {error:statusError}=await supabase.from('investment_enquiries')
