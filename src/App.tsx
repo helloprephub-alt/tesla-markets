@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { supabase } from './lib/supabase';
+import { trackVisitorPage } from './lib/visitor-intelligence';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
 const lazyWithChunkRecovery = <T extends ComponentType<any>,>(moduleKey: string, loader: () => Promise<{ default: T }>) => lazy<T>(async () => {
@@ -615,12 +616,17 @@ function App() {
     go(fallback[page] || 'home');
   };
   useEffect(() => {
-    const visitorId = localStorage.getItem('tesla-markets-visitor-id') || (() => { const id='visitor_'+crypto.randomUUID(); localStorage.setItem('tesla-markets-visitor-id',id); return id; })();
-    void supabase.from('site_visits').insert({ page, visitor_id:visitorId }).then(()=>undefined);
-    const ping = () => supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
-    void ping();
-    const timer = window.setInterval(ping, 30000);
-    return () => window.clearInterval(timer);
+    let timer: number | undefined;
+    let cancelled = false;
+    void (async () => {
+      const visitorId = await trackVisitorPage(page);
+      if (cancelled) return;
+      void supabase.from('site_visits').insert({ page, visitor_id:visitorId }).then(()=>undefined);
+      const ping = () => supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
+      void ping();
+      timer = window.setInterval(ping, 30000);
+    })();
+    return () => { cancelled = true; if (timer !== undefined) window.clearInterval(timer); };
   }, [page]);
 
   useEffect(() => {
