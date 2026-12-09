@@ -541,3 +541,43 @@ create trigger admin_login_notification
   after insert on public.admin_login_events
   for each row execute function public.notify_admins_of_admin_login();
 
+
+-- New visitor events remain in-app/realtime only; avoid emailing the owner for every anonymous browser session.
+create or replace function public.tesla_queue_admin_notification_email()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare a record;
+begin
+  if new.type = 'new_visitor' then
+    return new;
+  end if;
+  for a in
+    select u.id, u.email, coalesce(p.display_name, u.raw_user_meta_data->>'name', 'Tesla Markets Admin') as display_name
+    from auth.users u
+    join public.customer_profiles p on p.id = u.id
+    where p.is_admin = true and u.email is not null
+  loop
+    perform public.queue_tesla_email(
+      'admin-notification:' || new.id || ':admin:' || a.id,
+      'admin_alert',
+      a.email,
+      a.display_name,
+      a.id,
+      jsonb_build_object(
+        'notification_type', new.type,
+        'title', new.title,
+        'body', left(new.body, 1200),
+        'entity_type', new.entity_type,
+        'entity_id', new.entity_id,
+        'created_at', new.created_at
+      ),
+      'admin'
+    );
+  end loop;
+  return new;
+end;
+$function$;
+
