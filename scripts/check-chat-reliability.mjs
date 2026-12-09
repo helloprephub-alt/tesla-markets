@@ -204,3 +204,11 @@ assert.match(responder, /state that Tesla Markets does not accept investment dep
 assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
 assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
 assert.match(chat, /No funds or payment receipts are collected in this chat/, "Investment enquiries must not collect payment or receipts.");
+assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
+assert.match(chat, /Manual investment journey control/, "The admin inbox must expose the manual investment journey composer.");
+assert.match(chat, /manual_investment_journey_card_sent/, "Manual investment stage sends must be recorded in the admin audit log.");
+assert.match(chat, /responder_paused:true/, "Manual investment stage sends must activate human takeover before the customer continues.");
+assert.match(chat, /value="welcome">Welcome card/, "Management must be able to restart the customer journey from the welcome stage.");
+assert.match(chat, /value="amount">Investment amount card/, "Management must be able to send the amount stage.");
+assert.match(chat, /value="details">Contact details card/, "Management must be able to send the contact-details stage.");
+assert.match(chat, /value="review">Review card/, "Management must be able to resend the review stage after details have been collected.");
