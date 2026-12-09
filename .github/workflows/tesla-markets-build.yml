@@ -34,3 +34,11 @@ jobs:
 
       - name: Run TypeScript, regression, SEO and production build checks
         run: npm run build
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check the Supabase AI responder
+        run: deno check supabase/functions/tesla-markets-ai-responder/index.ts
