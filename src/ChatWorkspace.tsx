@@ -484,9 +484,29 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         const responderMessage=insertedRows?.[0];
         if(responderMessage){await runIndependentResponder(responderMessage.id,draft.trim()||'Customer uploaded a payment proof image.');}
       }else{
-        const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:draft.trim()}).select('id').single();
+        const messageText=draft.trim();
+        const hasInvestmentJourney=messages.some(message=>message.messageType==='investment_summary'&&!!message.structuredData?.journey_step);
+        const startsInvestmentJourney=/\\b(invest(?:ment|ing)?|tsla|shares?|stock\\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\\b/i.test(messageText);
+        const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
         if(error)throw error;
-        await runIndependentResponder(insertedMessage.id,draft.trim());
+        if(startsInvestmentJourney&&!hasInvestmentJourney){
+          // Open the guided welcome card immediately in the chat. This preview
+          // path avoids the older production responder's generic paragraph.
+          const {error:cardError}=await supabase.from('support_messages').insert({
+            conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'',
+            message_type:'investment_summary',
+            structured_data:{
+              journey_step:'welcome',
+              title:'Tesla Markets investment information enquiry',
+              subtitle:'TSLA MARKET INFORMATION',
+              status:'Information enquiry',
+              note:'This is an information enquiry only. No investment funds, cryptocurrency transfers or payment receipts are collected in this chat.'
+            }
+          });
+          if(cardError)throw cardError;
+        }else if(!hasInvestmentJourney){
+          await runIndependentResponder(insertedMessage.id,messageText);
+        }
       }
       setDraft('');setImages([]);setAttachOpen(false);if(!isTyping)await refresh();
     }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
