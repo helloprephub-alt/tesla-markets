@@ -95,7 +95,8 @@ assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter
 assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeForModel\.filter\([\s\S]*?\) : safeKnowledgeForModel\)\.map/, "Investment enquiries must receive only approved investment-related knowledge; legacy investment FAQ content must be excluded.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
 assert.match(responder, /regulated brokerage authorised in your country/, "Investment replies must direct customers to a regulated brokerage.");
-assert.match(responder, /please wait for verified instructions before making any transfer or sharing proof of payment/i, "Investment payment requests must be referred to management and must not invite unverified transfers or payment proof.");
+assert.match(responder, /Tesla Markets does not accept investment deposits, BTC transfers or payment receipts/, "Investment payment requests must clearly reject deposits, BTC transfers and payment receipts.");
+assert.doesNotMatch(responder, /please wait for verified instructions before making any transfer or sharing proof of payment/i, "Investment payment requests must not imply that transfer instructions will be provided later.");
 assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only restricted path.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
 assert.match(responder, /extractedDelivery = investmentFlowMessage \? \{\} : local\.delivery/, "Investment conversations must not save volunteered contact or delivery details.");
