@@ -13,6 +13,12 @@ create table if not exists public.admin_user_roles (
 create unique index if not exists admin_user_roles_single_owner
   on public.admin_user_roles ((role)) where role = 'owner';
 
+alter table public.support_conversations add column if not exists visitor_id text;
+alter table public.investment_enquiries add column if not exists visitor_id text;
+alter table public.vehicle_enquiries add column if not exists visitor_id text;
+alter table public.store_orders add column if not exists visitor_id text;
+alter table public.business_orders add column if not exists visitor_id text;
+
 alter table public.site_visits
   add column if not exists country_code text,
   add column if not exists country_name text,
