@@ -41,4 +41,4 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check the Supabase AI responder
-        run: deno check supabase/functions/tesla-markets-ai-responder/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/tesla-markets-ai-responder/index.ts
