@@ -1072,7 +1072,12 @@ const paymentIntentBody = customerMessage.body
     // Do not suppress identical wording across different customer messages.
 
 
-    if (investmentFlowMessage && conversation.vehicle_model) {
+    if (incomingInvestmentTopic && conversation.enquiry_type !== "investment") {
+      const { error: investmentIntentError } = await admin.from("support_conversations")
+        .update({ enquiry_type: "investment", vehicle_model: null, updated_at: new Date().toISOString() })
+        .eq("id", conversationId);
+      if (investmentIntentError) throw investmentIntentError;
+    } else if (investmentFlowMessage && conversation.vehicle_model) {
       const { error: clearVehicleContextError } = await admin.from("support_conversations")
         .update({ vehicle_model: null, updated_at: new Date().toISOString() })
         .eq("id", conversationId);
@@ -1289,7 +1294,7 @@ const paymentIntentBody = customerMessage.body
 
     let messageType = "text";
     let structuredData: Record<string, any> | null = null;
-    if (investmentFlow) {
+    if (investmentFlow && !investmentConversation && intent === "investment_information") {
       messageType = "investment_summary";
       structuredData = {
         journey_step: "welcome",
@@ -1314,6 +1319,11 @@ const paymentIntentBody = customerMessage.body
         ],
         note: "This card is informational only. Tesla Markets does not accept investment deposits, execute share trades, issue cryptocurrency payment instructions or collect payment receipts. Do not send funds or payment evidence through this chat."
       };
+    } else if (investmentFlow) {
+      // Existing investment conversations keep normal informational replies;
+      // they must not receive another copy of the welcome card on follow-up.
+      messageType = "text";
+      structuredData = null;
     } else if(matchedStoreProduct&&intent==="store_product_price"){
       const original=Number(matchedStoreProduct.original_price),percent=Number(matchedStoreProduct.discount_percent),sale=discountedUsd(original,percent);
       messageType="store_product_card";
@@ -1620,7 +1630,7 @@ const paymentIntentBody = customerMessage.body
     // A broad investment-intent trigger should open the first persistent
     // onboarding card without adding a second generic text bubble. Follow-up
     // educational questions retain their normal informational reply.
-    if (investmentFlow && intent === "investment_information") reply = "";
+    if (investmentFlow && !investmentConversation && intent === "investment_information") reply = "";
 
     const { data: responseMessage, error: responseInsertError } = await admin
       .from("support_messages")
