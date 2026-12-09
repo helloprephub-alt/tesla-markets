@@ -96,7 +96,7 @@ assert.match(responder, /if \(investmentFlowMessage && conversation\.vehicle_mod
 
 assert.match(responder, /investmentFlow\) \{[\s\S]*?messageType = "investment_summary"/, "Investment enquiries must render the staged investment journey.");
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
-assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
+assert.match(chat, /!isInvestmentThread\\(activeThread\\)/, "The investment information card must be restricted to investment conversations, including saved investment records with stale thread classification.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
 assert.match(chat, /enquiryType!=='investment'&&<>[\s\S]*?Send vehicle payment methods/, "Vehicle payment and receipt controls must be hidden inside investment conversations.");
 
@@ -161,7 +161,7 @@ assert.match(chat, /message_type:'investment_progress'/, "Management must be abl
 assert.match(chat, /tm-chat-investment-phone/, "Investment chat must collect the customer's phone number inside the conversation.");
 assert.match(chat, /journey_step:'review'/, "The customer must receive a persisted review card before submission.");
 assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must be appended only after successful enquiry persistence.");
-assert.match(chat, /responder_paused:investmentProgressStage==='under_review'\?\(activeThread\.responderPaused===true\):true/, "Routine investment review must keep AI available unless a human has already paused it.");
+assert.match(chat, /responder_paused:true,status:investmentProgressStage==='completed'/, "Admin-issued investment progress cards must pause AI during manual management takeover.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
 assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
