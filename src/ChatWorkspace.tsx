@@ -128,8 +128,8 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
     return <article className="tm-rich-card tm-rich-card-investment_summary tm-investment-stage-card">
       <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span><span className="tm-investment-stage-step">{journeyStep==='welcome'?'WELCOME':journeyStep==='amount'?'STEP 01 OF 04':journeyStep==='details'?'STEP 02 OF 04':journeyStep==='review'?'STEP 03 OF 04':'CONFIRMATION'}</span></div>
       {journeyStep==='welcome'&&<>
-        <div className="tm-rich-card-heading"><h3>Tesla, Inc. shares</h3></div>
-        <section className="tm-investment-overview"><div className="tm-investment-overview-kicker">MARKET IDENTIFIER · NASDAQ</div><div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div><p className="tm-investment-positive-copy">Tesla, Inc. is listed on Nasdaq under the ticker symbol TSLA. Explore company and share-market information in this conversation.</p><div className="tm-investment-next-step"><span>IN THIS CONVERSATION</span><b>Continue to begin your investment information enquiry.</b></div></section>
+        <div className="tm-rich-card-heading"><h3>Welcome to Tesla Markets</h3><p>Your investment information journey starts here.</p></div>
+        <section className="tm-investment-overview"><div className="tm-investment-overview-kicker">MARKET IDENTIFIER · NASDAQ</div><div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div><p className="tm-investment-positive-copy">Explore Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA) through a guided, step-by-step conversation.</p><div className="tm-investment-next-step"><span>YOUR NEXT STEP</span><b>Select Continue to begin. We will guide you through each stage.</b></div></section>
         {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('continue',{})}>Continue <ArrowRight size={17}/></button>}
       </>}
       {journeyStep==='amount'&&<>
