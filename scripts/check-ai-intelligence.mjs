@@ -94,10 +94,10 @@ assert.ok(responder.includes("VOICE AND RESPONSE QUALITY"),
   "The AI must follow a clear, natural, non-repetitive investment response style.");
 assert.ok(responder.includes("Tesla, Inc. trades on Nasdaq under the ticker TSLA"),
   "The deterministic investment fallback must clearly identify the TSLA ticker.");
-assert.ok(investmentJourney.includes("tm-investment-intake-screen"),
-  "Investment enquiry contact capture must be presented in the dedicated in-conversation journey component.");
-assert.ok(investmentJourney.includes('id="tm-investment-amount"'),
-  "The investment enquiry must capture the customer-selected amount in USD in its dedicated enquiry form.");
+assert.ok(investmentJourney.includes("tm-investment-inline"),
+  "Investment enquiry contact capture must render inside the existing chat interface, not a separate page.");
+assert.equal(investmentJourney.includes('id="tm-investment-amount"'), false,
+  "The informational enquiry must not solicit investment funds or collect a proposed deposit amount.");
 assert.equal(responder.includes("investmentAmount"), false, "The AI responder must not add a separate payment-amount collection workflow.");
 assert.ok(investmentJourney.includes("tm-investment-input-card"),
   "Investment enquiry steps must use embedded structured cards.");
