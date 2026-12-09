@@ -791,6 +791,7 @@ export function AdminInbox() {
       setProblem('Open an investment conversation before sending an investment journey card.');
       return;
     }
+    if(manualInvestmentStage==='payment_reported'&&!window.confirm('Confirm that the customer explicitly reported sending the BTC payment. This records the payment as REPORTED only; management must still verify it independently with the appointed broker.'))return;
     setBusy(true);setProblem('');
     try{
       let structuredData:any={journey_step:manualInvestmentStage};
@@ -820,7 +821,7 @@ export function AdminInbox() {
           structuredData={journey_step:'submitted',title:'Enquiry submitted',status:'new',amount};
         }else if(['payment_info','payment_waiting','payment_reported'].includes(manualInvestmentStage)){
           if(!Number.isFinite(amount)||amount<=0)throw new Error('A valid investment amount is required before sending payment-stage cards.');
-          structuredData={journey_step:manualInvestmentStage,title:manualInvestmentStage==='payment_info'?'Bitcoin payment information':manualInvestmentStage==='payment_waiting'?'Waiting for Bitcoin address':'Payment reported',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',verification_status:manualInvestmentStage==='payment_reported'?'awaiting_management':undefined};
+          structuredData={journey_step:manualInvestmentStage,title:manualInvestmentStage==='payment_info'?'Bitcoin payment information':manualInvestmentStage==='payment_waiting'?'Waiting for Bitcoin address':'Payment reported',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',verification_status:manualInvestmentStage==='payment_reported'?'awaiting_management':undefined,reported_by_management:manualInvestmentStage==='payment_reported',reported_at:manualInvestmentStage==='payment_reported'?new Date().toISOString():undefined};
         }else{
           throw new Error('Use the dedicated broker-address action to send a wallet address, so the address is validated and audited.');
         }
