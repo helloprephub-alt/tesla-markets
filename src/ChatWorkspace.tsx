@@ -153,7 +153,6 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
       {journeyStep==='review'&&<>
         <div className="tm-rich-card-heading"><h3>Review your enquiry</h3><p>Check the information below before submitting it to management.</p></div>
         <section className="tm-rich-card-section"><h4>Investment enquiry summary</h4><dl><div><dt>Requested amount</dt><dd>{usd(String(data.amount||''))} USD</dd></div><div><dt>Full name</dt><dd>{String(data.customer_name||'')}</dd></div><div><dt>Email address</dt><dd>{String(data.customer_email||'')}</dd></div><div><dt>Phone number</dt><dd>{String(data.customer_phone||'')}</dd></div><div><dt>Country</dt><dd>{String(data.customer_country||'')}</dd></div></dl></section>
-        <p className="tm-rich-card-note">Submitting this enquiry does not place a share order or authorize a payment.</p>
         {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('submit',data)}>Submit enquiry <ArrowRight size={17}/></button>}
       </>}
       {journeyStep==='submitted'&&<>
@@ -449,9 +448,10 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
           structured_data:{journey_step:'welcome',title:'Tesla Markets investment information enquiry',subtitle:'TSLA MARKET INFORMATION',status:'Information enquiry',note:'This is an information enquiry only. No investment funds, cryptocurrency transfers or payment receipts are collected in this chat.'}
         });
         if(cardError)throw cardError;
-      }else if(!hasInvestmentJourney){
-        // Payment selections continue through the responder's restricted
-        // payment preference flow; active investment journeys stay card-led.
+      }else{
+        // Keep the conversation active after the structured enquiry is submitted.
+        // The responder remains subject to management takeover and the
+        // information-only investment safeguards in the edge function.
         await runIndependentResponder(insertedMessage.id,messageText);
       }
       await refresh();
