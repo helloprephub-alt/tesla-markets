@@ -74,7 +74,8 @@ assert.doesNotMatch(responder, /tell me the amount you are considering|Tesla Mar
 assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter/, "The model must use a filtered, current knowledge set.");
 assert.match(responder, /approved_documents: safeKnowledgeForModel\.map/, "Deprecated investment FAQ content must not reach the AI model.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
-assert.match(responder, /Tesla Markets does not accept or process payments for TSLA shares/, "TSLA payment requests must be explicitly refused.");
+assert.match(responder, /Please hold on while Tesla Markets Management confirms the available payment options/, "Investment payment requests must wait for management confirmation.");
+assert.match(responder, /intent = "investment_payment_restricted";\s*requiresManagement = true;/, "Investment payment requests must be escalated to management rather than answered with vehicle payment details.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
 assert.match(responder, /extractedDelivery = investmentFlowMessage \? \{\} : local\.delivery/, "Investment conversations must not save volunteered contact or delivery details.");
 assert.match(responder, /const selectedVehicle = investmentFlowMessage[\s\S]{0,100}matchVehicle\(/, "Investment conversations must not inherit a selected vehicle.");
@@ -111,6 +112,10 @@ assert.match(responder, /payment_order_ambiguous/, "Ambiguous payment order sele
 assert.match(orderMigration, /already awaiting payment/, "A model already awaiting payment cannot silently switch versions.");
 assert.match(admin, /Enable \{method\}/, "Management must be able to enable or disable each payment method.");
 assert.match(admin, /Enable optional gift-card payment method/, "Gift-card availability must be controlled independently.");
+assert.match(admin, /Bitcoin \(BTC\)/, "Management must be able to configure BTC as a payment method.");
+assert.match(admin, /Wallet address \/ account number/, "Management must be able to save wallet addresses and account numbers.");
+assert.match(admin, /Logo image URL/, "Management must be able to configure a payment-method logo.");
+assert.match(admin, /Save payment method settings/, "Management must be able to save the payment method configuration.");
 
 console.log(JSON.stringify({
   status: "passed",
