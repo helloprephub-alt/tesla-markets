@@ -385,7 +385,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       await refresh();
     };
     try{
-      const expectedStage:Record<string,string>={continue:'welcome',amount:'amount',details:'details',submit:'review',payment_continue:'payment_info',payment_sent:'payment_address',payment_receipt:'payment_reported'};
+      const expectedStage:Record<string,string>={continue:'welcome',amount:'amount',details:'details',submit:'review',payment_continue:'payment_info',payment_sent:'payment_address'};
       const {data:latestStage,error:latestStageError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',threadId).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1).maybeSingle();
       if(latestStageError)throw latestStageError;
       if(!latestStage||latestStage.structured_data?.journey_step!==expectedStage[action])return;
@@ -415,7 +415,11 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
       }else if(action==='payment_sent'){
         const amount=Number(latestStage.structured_data?.amount||0);
         await insertStage({journey_step:'payment_reported',title:'Payment reported',amount,currency:'USD',payment_method:'BTC',verification_status:'awaiting_management'});
-ng(payload?.customer_country||'').trim();
+const amount=Number(payload?.amount);
+        const name=String(payload?.customer_name||'').trim();
+        const email=String(payload?.customer_email||'').trim();
+        const phone=String(payload?.customer_phone||'').trim();
+        const country=String(payload?.customer_country||'').trim();
         if(!Number.isFinite(amount)||amount<=0||!name||!/^\S+@\S+\.\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
         const {data:existing,error:existingError}=await supabase.from('investment_enquiries').select('id').eq('conversation_id',threadId).eq('customer_id',viewerId).maybeSingle();
         if(existingError)throw existingError;
