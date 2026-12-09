@@ -244,7 +244,7 @@ assert.match(chat, /sendManualInvestmentWalletCard/, "Management must be able to
 assert.match(chat, /source:'admin_supplied_authorized_broker'/, "The BTC address card must identify its source as the authorized broker supplied by management.");
 assert.match(chat, /journey_step:'payment_address'/, "The customer must receive a dedicated Bitcoin address card.");
 assert.match(chat, /journey_step:'payment_reported'/, "The customer payment report must remain pending until management verification.");
-assert.match(chat, /action==='payment_receipt'[\s\S]*?uploadAttachment\(file,viewerId,threadId\)/, "The customer must be able to upload a payment receipt image for management review.");
+assert.doesNotMatch(chat, /Upload payment receipt|action==='payment_receipt'|tm-btc-upload-button/, "The customer investment journey must not request or accept receipt uploads.");
 assert.match(chat, /sendManualInvestmentVerificationCard/, "Management must control the final Bitcoin payment verification card.");
 assert.match(chat, /journey_step:'payment_verified'/, "The final payment confirmation must be a separate verified state.");
 assert.match(chat, /admin_investment_btc_address_sent/, "Sending the broker BTC address must be recorded in the admin audit log.");
