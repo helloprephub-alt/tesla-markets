@@ -168,6 +168,7 @@ assert.match(chat, /Confirm that the broker has directly verified completion/, "
 assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
 assert.match(chat, /referred_for_verification/, "The broker follow-up stage must be persisted in the investment enquiry.");
 assert.match(chat, /Your broker remains the source for your official account and transaction records/, "The final thank-you must leave official transaction records with the broker.");
+assert.ok(chat.includes(".join('\\n')") && !chat.includes(".join('\\\\n')"), "Customer detail and enquiry summary messages must use real line breaks, not literal backslash-n text.");
 console.log(JSON.stringify({
   status: "passed",
   identityValidationCases: 5,
