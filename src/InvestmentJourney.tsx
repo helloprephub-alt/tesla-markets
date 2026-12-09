@@ -1,18 +1,38 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, CircleDollarSign } from 'lucide-react';
 import './investment-experience.css';
 
 type Details={name:string;email:string;phone:string};
+const INVESTMENT_DRAFT_KEY='tesla-markets-investment-draft';
+const readInvestmentDraft=()=>{
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(INVESTMENT_DRAFT_KEY)||'null');
+  return {
+   step:Number.isInteger(saved?.step)&&saved.step>=0&&saved.step<=2?saved.step:0,
+   amount:typeof saved?.amount==='string'?saved.amount:'',
+   method:'Bitcoin',
+   details:{
+    name:typeof saved?.details?.name==='string'?saved.details.name:'',
+    email:typeof saved?.details?.email==='string'?saved.details.email:'',
+    phone:typeof saved?.details?.phone==='string'?saved.details.phone:''
+   },
+   country:typeof saved?.country==='string'?saved.country:''
+  };
+ }catch{return {step:0,amount:'',method:'Bitcoin',details:{name:'',email:'',phone:''},country:''};}
+};
 export function InvestmentJourney({onBack,onComplete}:{onBack:()=>void;onComplete:(details:Details,context:string)=>void}) {
- const [step,setStep]=useState(0);
- const [amount,setAmount]=useState('');
- const [method,setMethod]=useState('Bitcoin');
- const [details,setDetails]=useState<Details>({name:'',email:'',phone:''});
- const [country,setCountry]=useState('');
+ const [step,setStep]=useState(()=>readInvestmentDraft().step);
+ const [amount,setAmount]=useState(()=>readInvestmentDraft().amount);
+ const [method,setMethod]=useState(()=>readInvestmentDraft().method);
+ const [details,setDetails]=useState<Details>(()=>readInvestmentDraft().details);
+ const [country,setCountry]=useState(()=>readInvestmentDraft().country);
  const [busy,setBusy]=useState(false);
+ useEffect(()=>{
+  try{sessionStorage.setItem(INVESTMENT_DRAFT_KEY,JSON.stringify({step,amount,method,details,country}));}catch{}
+ },[step,amount,method,details,country]);
  const finish=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
-  if(!amount.trim()||!details.name.trim()||!details.email.trim()||!country.trim())return;
+  if(busy||!amount.trim()||!details.name.trim()||!details.email.trim()||!country.trim())return;
   setBusy(true);
   const context=[
    'Investment enquiry',
@@ -29,6 +49,7 @@ export function InvestmentJourney({onBack,onComplete}:{onBack:()=>void;onComplet
    sessionStorage.setItem('tesla-markets-chat-context',context);
    localStorage.setItem('tesla-markets-customer-details',JSON.stringify(details));
    sessionStorage.setItem('tesla-markets-customer-details',JSON.stringify(details));
+   sessionStorage.removeItem(INVESTMENT_DRAFT_KEY);
    onComplete(details,context);
   }finally{setBusy(false);}
  };
