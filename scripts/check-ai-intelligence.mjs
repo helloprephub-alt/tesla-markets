@@ -139,7 +139,6 @@ assert.ok(chat.includes('/\\b(invest(?:ment|ing)?|tsla')&&chat.includes('stock\\
   "Investment intent matching must use real regex word boundaries and whitespace tokens.");
 assert.ok(chat.includes('/^\\S+@\\S+\\.\\S+$/'),
   "The customer email field must validate a real email address rather than a literal backslash sequence.");
-  "The customer email field must validate a real email address rather than a literal backslash sequence.");
 assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
   "Quick-action investment prompts must enter the same guided welcome-card journey as manually typed messages.");
 assert.ok(!chat.includes("sender_role:'customer',body:''"),
