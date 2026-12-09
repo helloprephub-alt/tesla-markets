@@ -36,7 +36,7 @@ const isStandaloneDisplay = () => {
 const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
 type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
-type Visit = { id: string; page: string; createdAt: number };
+type Visit = { id: string; page: string; createdAt: number; visitorId:string|null };
 type VisitorPresence = { visitor_id:string; page:string; last_seen_at:string; country_code:string|null; country_name:string|null; city:string|null; region:string|null; referrer_host:string|null; utm_source:string|null; utm_medium:string|null; utm_campaign:string|null; device_type:string|null; browser_name:string|null; os_name:string|null; is_visible:boolean; started_at:string; associated_enquiry?:string|null };
 type OperationalOrder = {id:string;reference:string;item:string;status:string;amount:number;currency:string;customerId:string;conversationId:string|null;paymentUrl:string|null;createdAt:number};
 type OperationalPayment = {id:string;reference:string;orderId:string;amount:number;currency:string;method:string;providerReference:string|null;status:string;createdAt:number};
@@ -394,7 +394,7 @@ export function AdminConsole() {
         supabase.from('support_conversations').select('id', { count:'exact', head:true }),
         supabase.from('support_messages').select('id', { count:'exact', head:true }),
         supabase.from('site_presence').select('visitor_id', { count:'exact', head:true }).gte('last_seen_at', new Date(Date.now()-90000).toISOString()),
-        supabase.from('site_visits').select('id,page,created_at').order('created_at',{ascending:false}).limit(100),
+        supabase.from('site_visits').select('id,page,created_at,visitor_id').order('created_at',{ascending:false}).limit(100),
         supabase.from('site_presence').select('visitor_id,page,last_seen_at,country_code,country_name,city,region,referrer_host,utm_source,utm_medium,utm_campaign,device_type,browser_name,os_name,is_visible,started_at').order('last_seen_at',{ascending:false}).limit(500),
         supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,preferred_language,visitor_id').order('updated_at',{ascending:false}).limit(100),
         supabase.from('customer_profiles').select('id',{count:'exact',head:true}).eq('is_admin',false),
@@ -432,7 +432,7 @@ export function AdminConsole() {
       }));
       setOverview({visits:visitCount.count||0,clicks:clickCount.count||0,conversations:conversationCount.count||0,messages:messageCount.count||0,generatedImages:0,onlineNow:presenceCount.count||0,updatedAt:Date.now()});
       setThreads(mapped);
-      setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime()})));
+      setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime(),visitorId:row.visitor_id||null})));
       setVisitorPresence((presenceRows.data||[]).map((visitor:any)=>({...visitor,associated_enquiry:rows.find((thread:any)=>thread.visitor_id===visitor.visitor_id)?.subject||null})) as VisitorPresence[]);
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
@@ -898,6 +898,18 @@ export function AdminConsole() {
     finally{setSavingTeamRole(null);}
   };
 
+  const exportVisitorReport = () => {
+    const headers=['Visitor ID','Country','City','Region','Current page','Last seen','First seen','Referrer','UTM source','UTM medium','UTM campaign','Device','Browser','Operating system','Linked enquiry'];
+    const rows=visitorPresence.map(v=>[v.visitor_id,v.country_name||v.country_code||'',v.city||'',v.region||'',v.page,v.last_seen_at,v.started_at,v.referrer_host||'',v.utm_source||'',v.utm_medium||'',v.utm_campaign||'',v.device_type||'',v.browser_name||'',v.os_name||'',v.associated_enquiry||'']);
+    const escape=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"';
+    const csv=[headers,...rows].map(row=>row.map(escape).join(',')).join('\\r\\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;link.download='tesla-markets-visitor-report-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  };
+
   const updateStatus = async (threadId: string, status: string) => {
     try {
       const {error}=await supabase.from('support_conversations').update({status,updated_at:new Date().toISOString()}).eq('id',threadId);
@@ -1134,19 +1146,19 @@ export function AdminConsole() {
             <section className="tm-dashboard-card tm-quick-links"><div className="tm-card-heading"><div><h2>Management Sections</h2><p>All website controls in one organized place.</p></div></div><div className="admin-quick-actions">{visibleNav.filter(item=>item.id!=='overview').map(item=><button key={item.id} onClick={()=>setSection(item.id)}>{item.label}</button>)}</div></section>
           </>}
           {section === 'visitors' && <section className="admin-console-panel">
-            <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and recorded acquisition data. A visitor ID is not a verified real-world identity.</p></div><button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div>
+            <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR INTELLIGENCE</div><h2>Live visitors & traffic origins</h2><p>Anonymous browser sessions, approximate network location and recorded acquisition data. A visitor ID is not a verified real-world identity.</p></div><div><button className="btn btn-outline" onClick={exportVisitorReport} disabled={!visitorPresence.length}>Export CSV</button> <button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div></div>
             <div className="tm-kpi-grid">
               <article className="tm-kpi-card"><div><small>Active · 2 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=120000).length}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Recently active · 10 minutes</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<=600000).length}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Known countries</small><strong>{new Set(visitorPresence.map(v=>v.country_code).filter(Boolean)).size}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Tracked page views</small><strong>{overview?.visits??0}</strong></div></article>
             </div>
-            <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Location</th><th>Current page</th><th>Chat / enquiry</th><th>Traffic source</th><th>Device</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
-              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.associated_enquiry||'No linked enquiry yet'}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
+            <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Location</th><th>Current page</th><th>Chat / enquiry</th><th>Pages viewed</th><th>Traffic source</th><th>Device</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
+              {visitorPresence.map(v=>{const age=Date.now()-new Date(v.last_seen_at).getTime();const status=age<=120000?'Active now':age<=600000?'Recently active':age<=1800000?'Away':'Offline';return <tr key={v.visitor_id}><td><b>{v.visitor_id.slice(0,17)}…</b><small>First seen {new Date(v.started_at).toLocaleString()}</small></td><td>{[v.city,v.region,v.country_name||v.country_code].filter(Boolean).join(', ')||'Location unavailable'}</td><td>{v.page}</td><td>{v.associated_enquiry||'No linked enquiry yet'}</td><td>{visits.filter(visit=>visit.visitorId===v.visitor_id).length}</td><td>{v.utm_source?[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '):v.referrer_host||'Direct / unknown'}</td><td>{[v.device_type,v.browser_name,v.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(v.last_seen_at).toLocaleString()}</td><td>{status}</td></tr>;})}
             </tbody></table></div>
             {visitorPresence.length===0&&<p className="admin-empty-note">No visitor presence records are available yet. New sessions appear after the visitor-tracking migration is applied and the updated site is released.</p>}
             <div className="admin-console-panel-head"><div><h2>Recent page views</h2><p>Page views are not unique visitor counts.</p></div></div>
-            {visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(v=><tr key={v.id}><td>{v.page}</td><td>{new Date(v.createdAt).toLocaleString()}</td><td>{v.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}
+            {visits.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Page</th><th>Visitor ID</th><th>Visited at</th><th>Record ID</th></tr></thead><tbody>{visits.map(v=><tr key={v.id}><td>{v.page}</td><td>{v.visitorId||'—'}</td><td>{new Date(v.createdAt).toLocaleString()}</td><td>{v.id.slice(0,12)}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No page views recorded yet.</p>}
           </section>}
           {section === 'customers' && <section className="admin-console-panel"><div className="admin-console-panel-head"><div><div className="eyebrow dark">CUSTOMER DIRECTORY</div><h2>{customerProfiles.length} registered customers</h2><p>Customer accounts from the protected customer profile directory.</p></div></div>{customerProfiles.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>CRM stage</th><th>Joined</th></tr></thead><tbody>{customerProfiles.filter(profile=>[profile.display_name,profile.email,profile.phone].join(' ').toLowerCase().includes(dashboardSearch.toLowerCase())).map(profile=><tr key={profile.id}><td>{profile.display_name||'Customer'}</td><td>{profile.email||'—'}</td><td>{profile.phone||'—'}</td><td>{(profile.crm_stage||'new').replaceAll('_',' ')}</td><td>{new Date(profile.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No registered customers found.</p>}</section>}
           {section === 'commerce' && <Suspense fallback={<p className="admin-empty-note">Loading commerce metadata…</p>}><AdminCommerceMetadata/></Suspense>}
