@@ -1654,7 +1654,7 @@ const paymentIntentBody = customerMessage.body
 
     // The first investment-intent message opens the persistent welcome card.
     // Active investment stages are handled silently above, never as generic prose.
-    if (investmentFlow && intent === "investment_information") reply = "";
+    if (investmentFlow && intent === "investment_information") reply = "Welcome to Tesla Markets — your guided investment information enquiry starts here.";
 
     const { data: responseMessage, error: responseInsertError } = await admin
       .from("support_messages")
