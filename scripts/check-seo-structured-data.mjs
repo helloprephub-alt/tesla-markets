@@ -143,5 +143,5 @@ assert.ok(investmentLanding.includes('Energy generation &amp; storage'));
 assert.ok(investmentLanding.includes('Tesla Investor Relations'));
 assert.ok(investmentLanding.includes('Ready to make an enquiry?'));
 assert.ok(investmentLanding.includes('/resources/tesla-hero.jpg'));
-assert.ok(investmentLanding.includes('Tesla Markets is an independent website'));
+assert.ok(!investmentLanding.includes('Tesla Markets is an independent website'), 'Investment landing page must not display the unwanted footer disclaimer.');
 assert.ok(investmentLanding.includes('Continue to Invest Now'));
