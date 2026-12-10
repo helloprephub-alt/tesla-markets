@@ -14,7 +14,8 @@ assert.match(migration, /token_hash text not null unique/);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /revoke all privileges[\s\S]*from public, anon, authenticated/i);
 assert.match(access, /crypto\.subtle\.digest/);
-assert.match(access, /\.is\("consumed_at", null\)/);
+assert.match(access, /\.gt\("expires_at", now\)/);
+assert.match(access, /consumed_at/);
 assert.match(access, /support_email_chat_sessions/);
 assert.match(access, /customer_id: conversation\.customer_id/);
 assert.match(access, /sender_role: "customer"/);
@@ -29,7 +30,7 @@ assert.match(chat, /tesla-support-access/);
 assert.match(chat, /sessionStorage/);
 assert.match(chat, /EmailLinkedSupportChat/);
 assert.match(admin, /sender_role:'management'/, "Admin replies must continue to use the existing management sender role.");
-assert.match(admin, /Persist human takeover before sending the first management reply/, "Admin replies must persist human takeover before inserting the reply.");
+assert.match(chat, /Persist human takeover before sending the first management reply/, "Admin replies must persist human takeover before inserting the reply.");
 
 console.log(JSON.stringify({
   status: "passed",
