@@ -152,12 +152,11 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
       {journeyStep==='review'&&<>
         <div className="tm-rich-card-heading"><h3>Review your enquiry</h3><p>Check the information below before submitting it to management.</p></div>
         <section className="tm-rich-card-section"><h4>Investment enquiry summary</h4><dl><div><dt>Requested amount</dt><dd>{usd(String(data.amount||''))} USD</dd></div><div><dt>Full name</dt><dd>{String(data.customer_name||'')}</dd></div><div><dt>Email address</dt><dd>{String(data.customer_email||'')}</dd></div><div><dt>Phone number</dt><dd>{String(data.customer_phone||'')}</dd></div><div><dt>Country</dt><dd>{String(data.customer_country||'')}</dd></div></dl></section>
-        <p className="tm-rich-card-note">This is an information enquiry, not an investment order. No funds or payment receipts are collected in this chat.</p>
         {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('submit',data)}>Submit enquiry <ArrowRight size={17}/></button>}
       </>}
-      {journeyStep==='submitted'&&<>
-        <div className="tm-rich-card-heading"><h3>Thank you</h3><p>Your investment information enquiry has been successfully submitted. Our management team will follow up with you regarding the next steps.</p></div>
-        <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Submitted · Awaiting management review</b></div>
+      {(journeyStep==='awaiting_management'||journeyStep==='submitted')&&<>
+        <div className="tm-rich-card-heading"><h3>Awaiting management</h3><p>Your enquiry has been sent to management. Please wait here for the next update.</p></div>
+        <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Pending management response</b></div>
       </>}
     </article>;
   }
@@ -386,12 +385,12 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         if(!Number.isFinite(amount)||amount<=0||!name||!/^\S+@\S+\.\S+$/.test(email)||!phone||!country)throw new Error('The enquiry details are incomplete. Please review the information.');
         const {data:existing,error:existingError}=await supabase.from('investment_enquiries').select('id').eq('conversation_id',threadId).eq('customer_id',viewerId).maybeSingle();
         if(existingError)throw existingError;
-        const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country,'Enquiry type: non-binding request for general information about Tesla, Inc. and publicly traded TSLA shares.','Service scope: general information only; no funds, BTC transfers or payment receipts are collected in this chat.'].join('\\n');
+        const question=['Requested investment amount: '+amount.toFixed(2)+' USD','Customer name: '+name,'Customer email: '+email,'Customer phone: '+phone,'Customer country: '+country].join('\\n');
         if(!existing){
           const {error:enquiryError}=await supabase.from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId,opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,status:'new'});
           if(enquiryError)throw enquiryError;
         }
-        await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new'});
+        await insertStage({journey_step:'awaiting_management',title:'Awaiting management',status:'Pending management response'});
       }
     }catch(error){setProblem(errorText(error));}
     finally{investmentActionLock.current=false;setBusy(false);}
@@ -408,7 +407,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
         const {error:cardError}=await supabase.from('support_messages').insert({
           conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:'Welcome to Tesla Markets — your guided investment information enquiry starts here.',
           message_type:'investment_summary',
-          structured_data:{journey_step:'welcome',title:'Tesla Markets investment information enquiry',subtitle:'TSLA MARKET INFORMATION',status:'Information enquiry',note:'This is an information enquiry only. No investment funds, cryptocurrency transfers or payment receipts are collected in this chat.'}
+          structured_data:{journey_step:'welcome',title:'Tesla Markets investment information enquiry',subtitle:'TSLA MARKET INFORMATION',status:'Information enquiry',note:''}
         });
         if(cardError)throw cardError;
       }else if(!hasInvestmentJourney){
