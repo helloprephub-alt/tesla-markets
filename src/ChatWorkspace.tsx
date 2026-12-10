@@ -998,10 +998,23 @@ function EmailLinkedSupportChat({ onBack, language = 'en' }: { onBack: () => voi
       try {
         let current = readStoredSupportEmailAccess();
         const emailToken = getSupportEmailAccessToken();
+        const requestedConversation = new URLSearchParams(window.location.search).get("conversation") || "";
         if (emailToken) {
           // The credential is carried in the URL fragment (never sent to the web server).
           // Remove it immediately so browser history and copied URLs do not retain it.
           window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        }
+
+        // Reopening an email in the same browser can reuse its still-valid session.
+        // If that session has expired, exchange the fresh one-time token in the email.
+        if (current && requestedConversation && current.conversation_id === requestedConversation) {
+          try {
+            await refresh(current);
+          } catch {
+            current = null;
+          }
+        }
+        if (!current && emailToken) {
           const data = await invokeAccess({ action: "exchange", token: emailToken });
           current = {
             session_token: String(data.session_token || ""),
@@ -1011,13 +1024,16 @@ function EmailLinkedSupportChat({ onBack, language = 'en' }: { onBack: () => voi
           };
           if (!/^[0-9a-f]{64}$/.test(current.session_token) ||
             !/^[0-9a-f-]{36}$/i.test(current.conversation_id) ||
-            !/^[0-9a-f-]{36}$/i.test(current.customer_id)) {
+            !/^[0-9a-f-]{36}$/i.test(current.customer_id) ||
+            (requestedConversation && current.conversation_id !== requestedConversation)) {
             throw new Error("The secure conversation session could not be established.");
           }
           sessionStorage.setItem("tesla-markets-support-email-session", JSON.stringify(current));
         }
         if (!current) throw new Error("Open the latest support email to return to your conversation.");
-        await refresh(current);
+        if (!requestedConversation || current.conversation_id !== requestedConversation) {
+          await refresh(current);
+        }
         if (active) {
           setAccess(current);
           setProblem("");
