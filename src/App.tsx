@@ -626,12 +626,58 @@ function App() {
     go(fallback[page] || 'home');
   };
   useEffect(() => {
-    const visitorId = localStorage.getItem('tesla-markets-visitor-id') || (() => { const id='visitor_'+crypto.randomUUID(); localStorage.setItem('tesla-markets-visitor-id',id); return id; })();
-    void supabase.from('site_visits').insert({ page, visitor_id:visitorId }).then(()=>undefined);
-    const ping = () => supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
-    void ping();
-    const timer = window.setInterval(ping, 30000);
-    return () => window.clearInterval(timer);
+    let visitorId = '';
+    try {
+      visitorId = localStorage.getItem('tesla-markets-visitor-id') || '';
+      if (!/^visitor_[a-f0-9-]{36}$/i.test(visitorId)) {
+        visitorId = 'visitor_' + crypto.randomUUID();
+        localStorage.setItem('tesla-markets-visitor-id', visitorId);
+      }
+    } catch {
+      try {
+        visitorId = sessionStorage.getItem('tesla-markets-visitor-id') || '';
+        if (!/^visitor_[a-f0-9-]{36}$/i.test(visitorId)) {
+          visitorId = 'visitor_' + crypto.randomUUID();
+          sessionStorage.setItem('tesla-markets-visitor-id', visitorId);
+        }
+      } catch {
+        visitorId = 'visitor_' + crypto.randomUUID();
+      }
+    }
+
+    const sendPresence = async (recordVisit: boolean) => {
+      try {
+        await fetch('/api/visitor-presence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            visitorId,
+            page,
+            recordVisit,
+            referrer: document.referrer || '',
+            landingPath: window.location.pathname,
+            utm: {
+              source: new URLSearchParams(window.location.search).get('utm_source') || '',
+              medium: new URLSearchParams(window.location.search).get('utm_medium') || '',
+              campaign: new URLSearchParams(window.location.search).get('utm_campaign') || ''
+            },
+            isVisible: document.visibilityState === 'visible'
+          })
+        });
+      } catch {
+        // Visitor tracking must never interrupt the customer experience.
+      }
+    };
+
+    void sendPresence(true);
+    const timer = window.setInterval(() => void sendPresence(false), 30000);
+    const onVisibilityChange = () => void sendPresence(false);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [page]);
 
   useEffect(() => {
