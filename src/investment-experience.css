@@ -142,3 +142,8 @@
 .tm-investment-stage-card .tm-rich-card-section dl div{border-bottom:1px solid rgba(255,255,255,.1);padding:8px 0}
 .tm-investment-stage-card .tm-rich-card-section dt{color:#dfc38e}
 .tm-investment-stage-card .tm-rich-card-section dd{color:#fff}
+
+
+/* Secure email-linked conversation footer */
+.tm-chat-return-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 12px 2px;color:#77808a;font-size:11px;line-height:1.5;text-align:center;}
+.tm-chat-return-note svg{flex:0 0 auto;color:#aeb5bd;}
