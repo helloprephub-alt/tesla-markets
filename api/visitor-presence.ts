@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
-
 type Request = { method?: string; body?: unknown; headers: Record<string, string | string[] | undefined> };
 type Response = { statusCode: number; setHeader(name: string, value: string): void; end(body: string): void };
 
@@ -28,10 +26,10 @@ export default async function handler(request: Request, response: Response) {
   }
 
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
-  if (!url || !serviceKey) {
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
+  if (!url || !anonKey) {
     response.statusCode = 503;
-    response.end(JSON.stringify({ error: 'Visitor intelligence server credentials are not configured.' })); return;
+    response.end(JSON.stringify({ error: 'Visitor intelligence public API configuration is missing.' })); return;
   }
 
   const body = (request.body && typeof request.body === 'object' ? request.body : {}) as Record<string, unknown>;
@@ -60,54 +58,21 @@ export default async function handler(request: Request, response: Response) {
     device_type: device, browser_name: browser, os_name: os,
     is_visible: body.isVisible !== false
   };
-  const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-
-  const { data: previous, error: previousError } = await supabase.from('site_presence')
-    .select('page,last_seen_at,started_at').eq('visitor_id', visitorId).maybeSingle();
-  if (previousError) {
-    response.statusCode = 502; response.end(JSON.stringify({ error: 'Could not read visitor presence.' })); return;
-  }
-
-  const now = new Date().toISOString();
-  const { error: presenceError } = await supabase.from('site_presence').upsert({
-    visitor_id: visitorId, page, last_seen_at: now, ...metadata,
-    started_at: previous?.started_at || now
-  }, { onConflict: 'visitor_id' });
-  if (presenceError) {
-    response.statusCode = 502; response.end(JSON.stringify({ error: 'Could not save visitor presence.' })); return;
-  }
-
-  if (body.recordVisit === true) {
-    const { error: visitError } = await supabase.from('site_visits').insert({
-      page, visitor_id: visitorId, created_at: now, ...metadata,
-      landing_path: clean(body.landingPath, 240)
+  const payload = {
+    visitorId, page, recordVisit: body.recordVisit === true,
+    landingPath: clean(body.landingPath, 240),
+    metadata: { ...metadata, country_name: countryName, location_source: countryCode || city || region ? 'hosting-network-geolocation' : 'unavailable' }
+  };
+  try {
+    const endpoint = url.replace(/\\/$/, '') + '/functions/v1/visitor-presence';
+    const result = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: 'Bearer ' + anonKey },
+      body: JSON.stringify(payload)
     });
-    if (visitError) {
-      response.statusCode = 502; response.end(JSON.stringify({ error: 'Presence saved; page visit could not be recorded.' })); return;
-    }
-
-    // A notification is generated for each page entry, not for 30-second heartbeats.
-    const isNew = !previous;
-    const location = [city, region, countryName || countryCode].filter(Boolean).join(', ') || 'Location not supplied by the hosting network';
-    const title = isNew ? 'New website visitor' : 'Visitor opened another page';
-    const { error: notificationError } = await supabase.from('admin_notifications').insert({
-      type: isNew ? 'new_visitor' : 'visitor_page_view',
-      title,
-      body: `${isNew ? 'A visitor opened' : 'A visitor viewed'} ${page}. Location: ${location}. Device: ${device}. Source: ${metadata.source}.`,
-      entity_type: 'site_presence',
-      entity_id: visitorId,
-      is_read: false,
-      created_at: now
-    });
-    if (notificationError) {
-      response.statusCode = 502; response.end(JSON.stringify({ error: 'Visit recorded; admin notification could not be saved.' })); return;
-    }
-  }
-
-  response.statusCode = 200;
-  response.end(JSON.stringify({
-    ok: true,
-    location: { country: countryName || countryCode || null, region: region || null, city: city || null },
-    locationSource: countryCode || city || region ? 'hosting-network-geolocation' : 'unavailable'
-  }));
+    const resultBody = await result.text();
+    if (!result.ok) { response.statusCode = 502; response.end(JSON.stringify({ error: 'Visitor presence service rejected the request.', detail: resultBody.slice(0, 240) })); return; }
+    response.statusCode = 200;
+    response.end(JSON.stringify({ ok: true, location: { country: countryName || countryCode || null, region: region || null, city: city || null }, locationSource: countryCode || city || region ? 'hosting-network-geolocation' : 'unavailable' }));
+  } catch { response.statusCode = 502; response.end(JSON.stringify({ error: 'Visitor presence service could not be reached.' })); }
 }
