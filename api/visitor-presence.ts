@@ -63,7 +63,7 @@ export default async function handler(request: Request, response: Response) {
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 
   const { data: previous, error: previousError } = await supabase.from('site_presence')
-    .select('page,last_seen_at').eq('visitor_id', visitorId).maybeSingle();
+    .select('page,last_seen_at,started_at').eq('visitor_id', visitorId).maybeSingle();
   if (previousError) {
     response.statusCode = 502; response.end(JSON.stringify({ error: 'Could not read visitor presence.' })); return;
   }
@@ -71,7 +71,7 @@ export default async function handler(request: Request, response: Response) {
   const now = new Date().toISOString();
   const { error: presenceError } = await supabase.from('site_presence').upsert({
     visitor_id: visitorId, page, last_seen_at: now, ...metadata,
-    started_at: previous?.last_seen_at || now
+    started_at: previous?.started_at || now
   }, { onConflict: 'visitor_id' });
   if (presenceError) {
     response.statusCode = 502; response.end(JSON.stringify({ error: 'Could not save visitor presence.' })); return;
