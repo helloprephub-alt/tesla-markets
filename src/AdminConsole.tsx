@@ -1,11 +1,46 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { isCurrentUserAdmin, supabase, supabaseConfigured } from './lib/supabase';
 import { Activity, CarFront, ClipboardList, LogOut, MessageCircle, RefreshCw, ShieldCheck, Users, Eye, Settings, CircleUserRound, Menu, X, ShoppingBag, ChevronDown, LayoutDashboard, Image, Globe, Inbox, Sun, Moon, Search, Bell, Plus, Upload, Pencil, ArrowUpRight, ChevronRight, Monitor, Smartphone, ListTodo, FileClock, Home, Grid2X2, PackageCheck } from 'lucide-react';
 import { getDiscountedPrice, storeProducts } from './marketplace-catalog';
 
-const AdminInbox = lazy(() => import('./ChatWorkspace').then(module => ({ default: module.AdminInbox })));
-const AiManagement = lazy(() => import('./AiManagement').then(module => ({ default: module.AiManagement })));
-const AdminCommerceMetadata = lazy(() => import('./AdminCommerceMetadata').then(module => ({ default: module.AdminCommerceMetadata })));
+const lazyWithChunkRecovery = <T extends ComponentType<any>,>(moduleKey: string, loader: () => Promise<{ default: T }>) => lazy<T>(async () => {
+  const recoveryKey = 'tm-admin-chunk-recovery:' + moduleKey;
+  try {
+    const module = await loader();
+    try { sessionStorage.removeItem(recoveryKey); } catch {}
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.get('tm_admin_chunk_retry') === moduleKey) {
+        currentUrl.searchParams.delete('tm_admin_chunk_retry');
+        window.history.replaceState(window.history.state, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      }
+    } catch {}
+    return module;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const chunkFailure = /chunk(?:load|error|failed)|failed to (?:fetch|load)|dynamically imported module|importing a module script failed|error loading dynamically imported module|networkerror|load failed/i.test(message);
+    let alreadyRetried = false;
+    try { alreadyRetried = sessionStorage.getItem(recoveryKey) === '1'; } catch {}
+    try {
+      const currentUrl = new URL(window.location.href);
+      alreadyRetried = alreadyRetried || currentUrl.searchParams.get('tm_admin_chunk_retry') === moduleKey;
+    } catch {}
+    if (chunkFailure && !alreadyRetried) {
+      try { sessionStorage.setItem(recoveryKey, '1'); } catch {}
+      try {
+        const retryUrl = new URL(window.location.href);
+        retryUrl.searchParams.set('tm_admin_chunk_retry', moduleKey);
+        window.location.replace(retryUrl.toString());
+      } catch { window.location.reload(); }
+      return new Promise<never>(() => {});
+    }
+    throw error;
+  }
+});
+
+const AdminInbox = lazyWithChunkRecovery('admin-inbox', () => import('./ChatWorkspace').then(module => ({ default: module.AdminInbox })));
+const AiManagement = lazyWithChunkRecovery('ai-management', () => import('./AiManagement').then(module => ({ default: module.AiManagement })));
+const AdminCommerceMetadata = lazyWithChunkRecovery('admin-commerce-metadata', () => import('./AdminCommerceMetadata').then(module => ({ default: module.AdminCommerceMetadata })));
 
 const safeLocalStorage = {
   get(key: string): string | null {
