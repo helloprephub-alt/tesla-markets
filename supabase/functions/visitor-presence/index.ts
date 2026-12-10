@@ -34,7 +34,7 @@ Deno.serve(async (request: Request) => {
     is_visible: input.is_visible !== false, location_source: clean(input.location_source, 60) || 'unavailable'
   };
   const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-  const { data: previous, error: previousError } = await supabase.from('site_presence').select('started_at').eq('visitor_id', visitorId).maybeSingle();
+  const { data: previous, error: previousError } = await supabase.from('site_presence').select('started_at,last_seen_at,page').eq('visitor_id', visitorId).maybeSingle();
   if (previousError) return json({ error: 'Could not read visitor session' }, 502);
   const now = new Date().toISOString();
   const { error: presenceError } = await supabase.from('site_presence').upsert({
@@ -47,14 +47,17 @@ Deno.serve(async (request: Request) => {
   if (body.recordVisit === true) {
     const { error: visitError } = await supabase.from('site_visits').insert({ page, visitor_id: visitorId, created_at: now, ...metadata, landing_path: clean(body.landingPath, 240) });
     if (visitError) return json({ error: 'Presence saved but page entry could not be recorded' }, 502);
-    const isNew = !previous;
-    const location = [metadata.city, metadata.region, metadata.country_name || metadata.country_code].filter(Boolean).join(', ') || 'Location unavailable from network metadata';
-    const { error: noticeError } = await supabase.from('admin_notifications').insert({
-      type: isNew ? 'new_visitor' : 'visitor_page_view', title: isNew ? 'New website visitor' : 'Visitor opened another page',
-      body: (isNew ? 'A visitor opened ' : 'A visitor viewed ') + page + '. Location: ' + location + '. Device: ' + (metadata.device_type || 'unknown') + '. Source: ' + metadata.source + '.',
-      entity_type: 'site_presence', entity_id: visitorId, is_read: false, created_at: now
-    });
-    if (noticeError) return json({ error: 'Page entry recorded but notification could not be saved' }, 502);
+    // The existing site_visits trigger creates the single first-visitor alert.
+    // Only create a page-activity alert when an established visitor changes pages.
+    if (previous && previous.page !== page) {
+      const location = [metadata.city, metadata.region, metadata.country_name || metadata.country_code].filter(Boolean).join(', ') || 'Location unavailable from network metadata';
+      const { error: noticeError } = await supabase.from('admin_notifications').insert({
+        type: 'visitor_page_view', title: 'Visitor opened another page',
+        body: 'A visitor viewed ' + page + '. Location: ' + location + '. Device: ' + (metadata.device_type || 'unknown') + '. Source: ' + metadata.source + '.',
+        entity_type: 'site_presence', entity_id: visitorId, is_read: false, created_at: now
+      });
+      if (noticeError) return json({ error: 'Page entry recorded but notification could not be saved' }, 502);
+    }
   }
   return json({ ok: true, location: { country: metadata.country_name || metadata.country_code || null, region: metadata.region || null, city: metadata.city || null }, locationSource: metadata.location_source });
 });
