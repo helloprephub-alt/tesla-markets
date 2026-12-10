@@ -979,6 +979,8 @@ export function AdminConsole() {
     return()=>{active=false;void supabase.removeChannel(channel);};
   },[section]);
 
+  useEffect(()=>{if(section==='security')void refreshAdminMfa();},[section]);
+
   if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
   if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
     {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
@@ -1072,7 +1074,6 @@ export function AdminConsole() {
     }catch(e){setMfaError(e instanceof Error?e.message:'Could not remove the authenticator.');}
     finally{setMfaBusy(false);}
   };
-  useEffect(()=>{if(section==='security')void refreshAdminMfa();},[section]);
 
   const nav = [
     { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard, group:'WORKSPACE' },
