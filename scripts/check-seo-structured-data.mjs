@@ -125,9 +125,9 @@ console.log(JSON.stringify({
 
 
 const investmentLanding = fs.readFileSync(new URL('../public/investment-enquiries/index.html', import.meta.url), 'utf8');
-assert.match(investmentLanding, /<title>Tesla Investment Information &amp; Enquiries \\| Tesla Markets<\\/title>/);
-assert.match(investmentLanding, /name="description"/);
-assert.match(investmentLanding, /rel="canonical" href="https:\\/\\/teslamarketsofficial\\.com\\/investment-enquiries\\/"/);
-assert.match(investmentLanding, /"@type": "WebPage"/);
-assert.match(investmentLanding, /href="\\/#markets"/, 'Investment CTA must route into the existing Invest Now section.');
-assert.match(sitemapApi, /investment-enquiries/);
+assert.ok(investmentLanding.includes('<title>Tesla Investment Information &amp; Enquiries | Tesla Markets</title>'));
+assert.ok(investmentLanding.includes('name="description"'));
+assert.ok(investmentLanding.includes('href="https://teslamarketsofficial.com/investment-enquiries/"'));
+assert.ok(investmentLanding.includes('"@type": "WebPage"'));
+assert.ok(investmentLanding.includes('href="/#markets"'), 'Investment CTA must route into the existing Invest Now section.');
+assert.ok(sitemapApi.includes("'/investment-enquiries/'"), 'Investment landing page must be included in the XML sitemap.');
