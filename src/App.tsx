@@ -1284,7 +1284,7 @@ function App() {
                     // Upgrade the existing guest identity instead of creating a
                     // second user. This preserves ownership of its chat, cart and
                     // customer records across registration.
-                    const { data: upgraded, error: upgradeError } = await supabase.auth.updateUser({
+                    const { error: upgradeError } = await supabase.auth.updateUser({
                       email,
                       password: form.password,
                       data: {
