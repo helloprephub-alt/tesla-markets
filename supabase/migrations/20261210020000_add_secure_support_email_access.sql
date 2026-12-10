@@ -47,6 +47,6 @@ grant all privileges on table public.support_email_access_tokens to service_role
 grant all privileges on table public.support_email_chat_sessions to service_role;
 
 comment on table public.support_email_access_tokens is
-  'One-time, expiring, hashed capability tokens issued only for a specific customer support conversation.';
+  'Expiring, hashed email-link capabilities issued only for a specific customer support conversation.';
 comment on table public.support_email_chat_sessions is
   'Short-lived, revocable, hashed bearer sessions exchanged from support email access tokens. Service role only.';
