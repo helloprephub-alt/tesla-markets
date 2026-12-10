@@ -200,9 +200,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "send_message") {
-      const message = clean(input?.message, 4000);
+      const rawMessage = typeof input?.message === "string" ? input.message.trim() : "";
+      if (rawMessage.length > 4000) return json(400, { error: "Messages must be 4,000 characters or fewer." }, origin);
+      const message = clean(rawMessage, 4000);
       if (!message) return json(400, { error: "Enter a message before sending." }, origin);
-      if (message.length > 4000) return json(400, { error: "Messages must be 4,000 characters or fewer." }, origin);
       if (conversation.status === "closed") {
         return json(409, { error: "This conversation is closed. Open the latest support email to continue with an active enquiry." }, origin);
       }
