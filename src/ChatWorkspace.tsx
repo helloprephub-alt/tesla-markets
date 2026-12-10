@@ -511,7 +511,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
               title:'Tesla Markets investment information enquiry',
               subtitle:'TSLA MARKET INFORMATION',
               status:'Information enquiry',
-              note:'This is an information enquiry only. No investment funds, cryptocurrency transfers or payment receipts are collected in this chat.'
+              note:''
             }
           });
           if(cardError)throw cardError;
