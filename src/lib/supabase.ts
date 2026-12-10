@@ -13,11 +13,11 @@ export const supabase = createClient(
 export async function isCurrentUserAdmin() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { user: null, isAdmin: false };
-  const { data, error } = await supabase
-    .from('customer_profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .maybeSingle();
+
+  // This SECURITY DEFINER RPC checks the authenticated UID against the admin
+  // profile without being hidden by the dashboard's AAL2 table policies.
+  // The caller still must complete the TOTP challenge before dashboard access.
+  const { data, error } = await supabase.rpc('is_tesla_admin');
   if (error) throw error;
-  return { user, isAdmin: data?.is_admin === true };
+  return { user, isAdmin: data === true };
 }
