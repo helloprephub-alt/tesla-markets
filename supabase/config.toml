@@ -1,0 +1,2 @@
+[functions.visitor-presence]
+verify_jwt = false
