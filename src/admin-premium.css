@@ -307,3 +307,63 @@
     animation-iteration-count:1!important;transition-duration:.01ms!important;
   }
 }
+
+/* Premium conversation workspace: graphite surfaces, restrained gold accents, clear action spacing. */
+.admin-console-premium .admin-inbox-heading,
+.admin-console-premium .admin-conversation-head{
+  background:linear-gradient(110deg,#101920,#1a2831)!important;
+  color:#f5f2ea!important;
+  border-color:rgba(217,189,121,.22)!important;
+}
+.admin-console-premium .admin-inbox-heading b,
+.admin-console-premium .admin-conversation-head b{color:#f5f2ea!important}
+.admin-console-premium .admin-inbox-heading small,
+.admin-console-premium .admin-conversation-head small{color:#c3b58f!important}
+.admin-console-premium .admin-thread{background:#17232c!important;border-color:rgba(217,189,121,.12)!important;color:#f4f0e7}
+.admin-console-premium .admin-thread:hover,
+.admin-console-premium .admin-thread.selected{background:#263641!important;box-shadow:inset 3px 0 #d9bd79}
+.admin-console-premium .admin-thread-copy b{color:#f3eee3!important}
+.admin-console-premium .admin-thread-copy small,
+.admin-console-premium .admin-thread-copy>span,
+.admin-console-premium .admin-thread time{color:#b7c0c4!important}
+.admin-console-premium .admin-thread-avatar{background:linear-gradient(145deg,#d9bd79,#8e7444)!important;color:#18232b!important}
+.admin-console-premium .admin-conversation{background:#111a20!important}
+.admin-console-premium .admin-chat-messages{background:radial-gradient(ellipse at 82% 0%,rgba(217,189,121,.08),transparent 42%),#111a20!important;padding:22px!important;gap:17px!important}
+.admin-console-premium .admin-chat-messages .chat-bubble{border:1px solid rgba(217,189,121,.18)!important;border-radius:15px!important;background:#202e37!important;color:#f2f0e9!important;box-shadow:0 7px 18px rgba(0,0,0,.16)!important;font-size:13px!important;line-height:1.65!important;max-width:min(86%,560px)!important}
+.admin-console-premium .admin-chat-messages .chat-bubble.you{background:linear-gradient(145deg,#3a3427,#292b2b)!important;border-color:rgba(217,189,121,.4)!important;color:#fff8e9!important}
+.admin-console-premium .admin-chat-messages .chat-bubble small{color:#c7b98e!important}
+.admin-console-premium .admin-chat-messages .tm-rich-card{background:linear-gradient(145deg,#15222b,#202d35)!important;border-color:rgba(217,189,121,.42)!important;border-radius:16px!important;color:#f4f0e7!important;box-shadow:0 12px 28px rgba(0,0,0,.24)!important}
+.admin-console-premium .admin-chat-messages .tm-rich-card-brand,
+.admin-console-premium .admin-chat-messages .tm-rich-card-heading p,
+.admin-console-premium .admin-chat-messages .tm-rich-card-amount span{color:#cbb98e!important}
+.admin-console-premium .admin-chat-messages .tm-rich-card-heading h3,
+.admin-console-premium .admin-chat-messages .tm-rich-card-amount strong{color:#fff9ed!important}
+.admin-console-premium .admin-chat-messages .tm-rich-card-amount{background:#2b3941!important;border:1px solid rgba(217,189,121,.2)!important}
+.admin-console-premium .admin-compose{background:#101920!important;border-color:rgba(217,189,121,.24)!important;padding:13px 15px!important;gap:10px!important}
+.admin-console-premium .admin-compose input:not([type=file]){background:#24323a!important;border:1px solid rgba(217,189,121,.22)!important;color:#fff!important;height:48px!important;font-size:13px!important}
+.admin-console-premium .admin-compose input::placeholder{color:#aab5b8!important}
+.admin-console-premium .admin-compose .chat-plus-button{background:#25343d!important;border:1px solid rgba(217,189,121,.35)!important;color:#e2c989!important}
+.admin-console-premium .admin-compose .chat-send-button{background:linear-gradient(145deg,#e6d09a,#b99658)!important;color:#111a20!important}
+.admin-console-premium .tm-admin-action-drawer{max-height:min(42dvh,340px)!important;padding:12px 14px 14px!important;background:linear-gradient(145deg,#17242d,#101920)!important;border-top:1px solid rgba(217,189,121,.35)!important;box-shadow:0 -12px 28px rgba(0,0,0,.25)!important}
+.admin-console-premium .tm-admin-action-drawer-head b{color:#e4d09f!important;font-size:10px!important;letter-spacing:.16em!important}
+.admin-console-premium .tm-admin-action-drawer-head button{color:#d5dce0!important}
+.admin-console-premium .tm-admin-compose-tools{gap:8px!important}
+.admin-console-premium .tm-admin-compose-tools select,
+.admin-console-premium .tm-admin-compose-tools button,
+.admin-console-premium .tm-admin-attach-action{min-height:42px!important;border:1px solid rgba(217,189,121,.28)!important;border-radius:10px!important;background:#24323a!important;color:#f5f1e7!important;font-size:10px!important;padding:8px 10px!important}
+.admin-console-premium .tm-admin-compose-tools button:hover,
+.admin-console-premium .tm-admin-attach-action:hover{background:#34434a!important;border-color:#d9bd79!important}
+.admin-console-premium .tm-card-composer{padding:14px!important;border:1px solid rgba(217,189,121,.3)!important;border-radius:13px!important;background:#202e37!important;color:#f7f1e3!important}
+.admin-console-premium .tm-card-composer input,
+.admin-console-premium .tm-card-composer textarea,
+.admin-console-premium .tm-card-composer select{background:#111a20!important;color:#f7f1e3!important;border:1px solid rgba(217,189,121,.24)!important}
+.admin-console-premium .tm-card-composer button{min-height:38px!important;border:1px solid rgba(217,189,121,.38)!important;border-radius:9px!important;background:#d9bd79!important;color:#111a20!important}
+@media(max-width:760px){
+ .admin-console-premium .admin-chat-messages{padding:14px 11px!important}
+ .admin-console-premium .admin-chat-messages .chat-bubble{max-width:92%!important}
+ .admin-console-premium .tm-admin-action-drawer{max-height:min(44dvh,360px)!important;padding:10px!important}
+ .admin-console-premium .tm-admin-compose-tools{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .admin-console-premium .tm-admin-compose-tools select{height:38px!important;min-height:38px!important}
+ .admin-console-premium .tm-admin-compose-tools button,
+ .admin-console-premium .tm-admin-attach-action{min-height:42px!important;font-size:9px!important}
+}
