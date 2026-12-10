@@ -10,6 +10,7 @@ export default function handler(req: Request, res: Response): void {
   }
   const paths = [
     '/',
+    '/how-to-invest-in-tesla-shares',
     ...models.map(vehicle => '/vehicle/' + encodeURIComponent(vehicle.id)),
     ...storeProducts.map(product => '/product/' + encodeURIComponent(product.id))
   ];
