@@ -714,7 +714,8 @@ function App() {
           <b>Investments</b>
           <button onClick={() => go('markets')}>Tesla (TSLA)</button>
           <button onClick={() => go('markets')}>SpaceX information</button>
-          <button onClick={() => { void requireVerifiedAction({source:'Footer investment enquiry',type:'investment',context:'Tesla investment enquiry'}); }}>Investment enquiries</button>\n          <a href="/investment-enquiries/">Investment information &amp; enquiries</a>
+          <button onClick={() => { void requireVerifiedAction({source:'Footer investment enquiry',type:'investment',context:'Tesla investment enquiry'}); }}>Investment enquiries</button>
+          <a href="/investment-enquiries/">Investment information &amp; enquiries</a>
         </div>
         <div>
           <b>Company</b>
