@@ -165,8 +165,19 @@ function renderEmail(row: any) {
   };
   const supportEvent = row.event_type === "support_reply" || row.event_type === "support_received";
   const supportReturnUrl = typeof p.support_return_url === "string" ? p.support_return_url : "";
-  if (supportEvent && !/^https:\/\/teslamarketsofficial\.com\/\?page=chat&conversation=[0-9a-f-]{36}#access=[0-9a-f]{64}$/i.test(supportReturnUrl)) {
-    throw new Error("A secure support conversation return link is missing.");
+  if (supportEvent) {
+    let validReturnUrl = false;
+    try {
+      const returnUrl = new URL(supportReturnUrl);
+      const expectedSite = new URL(safeSite);
+      validReturnUrl = returnUrl.origin === expectedSite.origin &&
+        returnUrl.protocol === "https:" &&
+        returnUrl.pathname === "/" &&
+        returnUrl.searchParams.get("page") === "chat" &&
+        /^[0-9a-f-]{36}$/i.test(returnUrl.searchParams.get("conversation") || "") &&
+        /^#access=[0-9a-f]{64}$/i.test(returnUrl.hash);
+    } catch {}
+    if (!validReturnUrl) throw new Error("A secure support conversation return link is missing.");
   }
   const ctaHref = supportEvent ? supportReturnUrl : safeSite;
   const cta = '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:29px 0 4px"><tr><td bgcolor="#e82127" style="border-radius:5px"><a href="'+esc(ctaHref)+'" style="display:inline-block;padding:15px 25px;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:.4px;border-radius:5px">'+esc(ctaLabels[row.event_type] || "Open Tesla Markets")+' &nbsp; &#8594;</a></td></tr></table>';
