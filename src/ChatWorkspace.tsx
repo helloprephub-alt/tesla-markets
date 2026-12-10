@@ -235,11 +235,10 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
           if(error)throw error;
           if(!data)id='';
         }
-        // An enquiry intent creates one fresh conversation for this component
-        // instance only. Re-renders or profile edits must not create duplicates.
+        // Resume the visitor's existing conversation when an enquiry intent
+        // is opened after registration/login. Only create a new thread when no
+        // conversation belongs to the active customer session.
         if(intent && !initializedIntentRef.current){
-          id='';
-          localStorage.removeItem('tesla-markets-enquiry-id');
           initializedIntentRef.current=true;
         }
         let createdNewConversation=false;
