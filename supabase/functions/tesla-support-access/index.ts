@@ -128,25 +128,30 @@ Deno.serve(async (req: Request) => {
       const tokenHash = await sha256(token);
       const now = new Date().toISOString();
 
-      // Atomic one-time claim: concurrent exchanges cannot both consume the same email link.
-      const { data: claimed, error: claimError } = await db
+      // This email capability may be reopened until expiry, allowing the same email
+      // to work on another device or after a browser tab has been closed.
+      const { data: capability, error: capabilityError } = await db
         .from("support_email_access_tokens")
-        .update({ consumed_at: now })
+        .select("id,conversation_id,customer_id,consumed_at")
         .eq("token_hash", tokenHash)
-        .is("consumed_at", null)
         .gt("expires_at", now)
-        .select("conversation_id,customer_id")
         .maybeSingle();
-      if (claimError) throw claimError;
-      if (!claimed) {
-        return json(401, { error: "This conversation link has already been used or has expired. Open the latest support email." }, origin);
+      if (capabilityError) throw capabilityError;
+      if (!capability) {
+        return json(401, { error: "This conversation link has expired. Open the latest support email." }, origin);
+      }
+      if (!capability.consumed_at) {
+        await db.from("support_email_access_tokens")
+          .update({ consumed_at: now })
+          .eq("id", capability.id)
+          .is("consumed_at", null);
       }
 
       const { data: conversation, error: conversationError } = await db
         .from("support_conversations")
         .select("id,customer_id")
-        .eq("id", claimed.conversation_id)
-        .eq("customer_id", claimed.customer_id)
+        .eq("id", capability.conversation_id)
+        .eq("customer_id", capability.customer_id)
         .maybeSingle();
       if (conversationError) throw conversationError;
       if (!conversation) return json(404, { error: "The support conversation could not be found." }, origin);
@@ -160,14 +165,7 @@ Deno.serve(async (req: Request) => {
         customer_id: conversation.customer_id,
         expires_at: expiresAt,
       });
-      if (sessionError) {
-        // Restore the one-time link if session creation did not complete.
-        await db.from("support_email_access_tokens")
-          .update({ consumed_at: null })
-          .eq("token_hash", tokenHash)
-          .eq("consumed_at", now);
-        throw sessionError;
-      }
+      if (sessionError) throw sessionError;
 
       return json(200, {
         ok: true,
