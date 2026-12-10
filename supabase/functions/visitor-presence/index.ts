@@ -2,9 +2,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 type Payload = { visitorId?: unknown; page?: unknown; recordVisit?: unknown; landingPath?: unknown; metadata?: Record<string, unknown> };
 const clean = (value: unknown, max = 160) => typeof value === 'string' ? value.trim().slice(0, max) : '';
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
 Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   let body: Payload;
   try { body = await request.json() as Payload; } catch { return json({ error: 'Invalid JSON body' }, 400); }
@@ -13,6 +15,15 @@ Deno.serve(async (request: Request) => {
   if (!/^visitor_[a-f0-9-]{36}$/i.test(visitorId) || !page) return json({ error: 'Invalid visitor session' }, 400);
   const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const suppliedApiKey = request.headers.get('apikey') || '';
+  const acceptedKeys = new Set<string>();
+  const legacyAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
+  if (legacyAnonKey) acceptedKeys.add(legacyAnonKey);
+  try {
+    const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}') as Record<string, string>;
+    for (const value of Object.values(publishableKeys)) if (typeof value === 'string' && value) acceptedKeys.add(value);
+  } catch {}
+  if (!suppliedApiKey || !acceptedKeys.has(suppliedApiKey)) return json({ error: 'A valid Tesla Markets public API key is required' }, 401);
   if (!supabaseUrl || !serviceRoleKey) return json({ error: 'Visitor intelligence backend is not configured' }, 503);
   const input = body.metadata && typeof body.metadata === 'object' ? body.metadata : {};
   const metadata = {
