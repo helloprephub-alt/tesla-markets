@@ -33,7 +33,6 @@ const isStandaloneDisplay = () => {
   catch { return false; }
 };
 
-const ADMIN_EMAIL = 'oyejideoluwatobi7@gmail.com';
 const ADMIN_AUTH_REDIRECT = 'https://tesla-markets.vercel.app/#admin';
 type Thread = { id: string; visitorName?: string; visitorEmail?: string; enquiryType?:string; enquirySource?:string; vehicleModel?:string; phone?:string; preferredLanguage?:string; visitorId?:string|null; visitorCountry?:string|null; visitorCity?:string|null; visitorRegion?:string|null; visitorSource?:string|null; createdAt: number; updatedAt: number; lastMessage?: string; status?: string };
 type Visit = { id: string; visitorId:string|null; page: string; createdAt: number; country:string|null; city:string|null; region:string|null; source:string|null; referrerHost:string|null };
