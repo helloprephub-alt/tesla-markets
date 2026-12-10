@@ -161,6 +161,7 @@ assert.match(chat, /message_type:'investment_progress'/, "Management must be abl
 assert.match(chat, /tm-chat-investment-phone/, "Investment chat must collect the customer's phone number inside the conversation.");
 assert.match(chat, /journey_step:'review'/, "The customer must receive a persisted review card before submission.");
 assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must be appended only after successful enquiry persistence.");
+assert.match(chat, /journey_step:'awaiting_management'/, "After submission the customer must remain in the conversation awaiting management.");
 assert.match(chat, /responder_paused:investmentProgressStage==='under_review'\?\(activeThread\.responderPaused===true\):true/, "Routine investment review must keep AI available unless a human has already paused it.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
