@@ -4,6 +4,7 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/product/:productId", "destination": "/api/product-share?productId=:productId" },
     { "source": "/vehicle/:modelId", "destination": "/api/vehicle-share?modelId=:modelId" },
+    { "source": "/how-to-invest-in-tesla-shares", "destination": "/api/how-to-invest-in-tesla" },
     { "source": "/((?!api/|resources/|assets/|icons/|favicon).*)", "destination": "/index.html" }
   ]
 }
