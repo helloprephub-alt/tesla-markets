@@ -64,7 +64,7 @@ export default async function handler(request: Request, response: Response) {
     metadata: { ...metadata, country_name: countryName, location_source: countryCode || city || region ? 'hosting-network-geolocation' : 'unavailable' }
   };
   try {
-    const endpoint = url.replace(/\\/$/, '') + '/functions/v1/visitor-presence';
+    const endpoint = url.replace(/\/$/, '') + '/functions/v1/visitor-presence';
     const result = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: 'Bearer ' + anonKey },
