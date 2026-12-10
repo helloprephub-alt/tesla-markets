@@ -468,6 +468,23 @@ export function AdminConsole() {
     if(!current){setUser(null);const {data:status,error:statusError}=await supabase.functions.invoke('admin-key-login',{body:{action:'status'}});if(statusError)throw statusError;if(status?.error)throw new Error(status.error);setAuthStep(setupToken || !status?.setupComplete ? 'setup' : 'login');return;}
     const {isAdmin}=await isCurrentUserAdmin();
     if(!isAdmin){setUser(null);setAuthStep('login');setError('This account is not authorised for Tesla Markets management.');await supabase.auth.signOut();return;}
+    const {data:factors,error:factorError}=await supabase.auth.mfa.listFactors();
+    if(factorError)throw factorError;
+    const verifiedTotp=(factors?.totp||[]).find(factor=>factor.status==='verified');
+    if(!verifiedTotp){
+      setUser(null);setAuthStep('enroll');
+      setError('Set up your authenticator to secure this administrator account before opening the dashboard.');
+      return;
+    }
+    const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(assuranceError)throw assuranceError;
+    if(assurance?.currentLevel!=='aal2'){
+      const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:verifiedTotp.id});
+      if(challengeError)throw challengeError;
+      setFactorId(verifiedTotp.id);setChallengeId(challenge.id);setAuthCode('');
+      setUser(null);setAuthStep('verify');setError('Enter the current six-digit code from your authenticator app.');
+      return;
+    }
     setUser({id:current.id,email:current.email||''});setAuthStep('ready');setError('');
   };
   const evaluateAdminSessionWithTimeout = async () => {
@@ -494,7 +511,8 @@ export function AdminConsole() {
           try{
             await evaluateAdminSessionWithTimeout();
             const {user:current,isAdmin}=await isCurrentUserAdmin();
-            if(!current||!isAdmin)return;
+            const {data:assurance}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+            if(!current||!isAdmin||assurance?.currentLevel!=='aal2')return;
             const {error:noticeError}=await supabase.from('admin_notifications').insert({
               type:'admin_login',title:'Administrator signed in',
               body:'An authorised administrator signed in to the Tesla Markets management console.',
@@ -564,6 +582,32 @@ export function AdminConsole() {
       if(action==='setup'){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('admin_setup');window.history.replaceState({},'',cleanUrl.toString());}
       await evaluateAdminSessionWithTimeout();
     } catch(e){setError(e instanceof Error?e.message:'Could not complete administrator access.');}
+    finally{setAuthBusy(false);}
+  };
+  const beginAdminMfaEnrollment=async()=>{
+    setAuthBusy(true);setError('');
+    try{
+      const {data,error:enrollError}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'Tesla Markets Owner Authenticator'});
+      if(enrollError)throw enrollError;
+      const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:data.id});
+      if(challengeError)throw challengeError;
+      setFactorId(data.id);setChallengeId(challenge.id);setTotpQr(data.totp.qr_code);setTotpSecret(data.totp.secret);setAuthCode('');
+      setError('Scan the QR code with your authenticator app, then enter its current six-digit code.');
+    }catch(e){setError(e instanceof Error?e.message:'Could not start authenticator setup.');}
+    finally{setAuthBusy(false);}
+  };
+  const verifyAdminMfaStep=async()=>{
+    if(!factorId||!challengeId||!/^\\d{6}$/.test(authCode.trim())){setError('Enter the current six-digit authenticator code.');return;}
+    setAuthBusy(true);setError('');
+    try{
+      const {error:verifyError}=await supabase.auth.mfa.verify({factorId,challengeId,code:authCode.trim()});
+      if(verifyError)throw verifyError;
+      setFactorId('');setChallengeId('');setAuthCode('');setTotpQr('');setTotpSecret('');
+      await evaluateAdminSessionWithTimeout();
+      const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(assuranceError)throw assuranceError;
+      if(assurance?.currentLevel!=='aal2')throw new Error('Authenticator verification did not establish the required secure session. Try again.');
+    }catch(e){setError(e instanceof Error?e.message:'Authenticator verification failed.');}
     finally{setAuthBusy(false);}
   };
   const signIn = async () => completeKeyAuth('login');
@@ -938,7 +982,9 @@ export function AdminConsole() {
   if(checking)return <div className="admin-auth-state"><ShieldCheck size={26}/> Checking administrator access…</div>;
   if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
     {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
-    {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
+    {authStep==='login'&&<><p>Enter your administrator password to continue. A verified authenticator code is also required.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Continue securely'}</button></>}
+    {authStep==='enroll'&&<><p><b>Owner security setup required.</b> Your first secure login must enroll an authenticator app before dashboard access is granted.</p>{totpQr?<><img src={totpQr} alt="Authenticator setup QR code" style={{width:220,maxWidth:'100%',background:'#fff',padding:12,borderRadius:12}}/><p>Manual setup key: <code>{totpSecret}</code></>:<p>Start authenticator enrollment to display your private QR code.</p>}<input className="admin-auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authCode} onChange={e=>setAuthCode(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="Six-digit authenticator code"/>{totpQr?<button className="btn btn-dark" onClick={verifyAdminMfaStep} disabled={authBusy||authCode.length!==6}>{authBusy?'Verifying…':'Verify and secure Admin'}</button>:<button className="btn btn-dark" onClick={beginAdminMfaEnrollment} disabled={authBusy}>{authBusy?'Preparing…':'Set up authenticator'}</button>}</>}
+    {authStep==='verify'&&<><p>Enter the current six-digit code from your enrolled authenticator app. The dashboard stays locked until verification succeeds.</p><input className="admin-auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authCode} onChange={e=>setAuthCode(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="Six-digit authenticator code"/><button className="btn btn-dark" onClick={verifyAdminMfaStep} disabled={authBusy||authCode.length!==6}>{authBusy?'Verifying…':'Verify and open Admin'}</button></>}
     {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
 
   const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
