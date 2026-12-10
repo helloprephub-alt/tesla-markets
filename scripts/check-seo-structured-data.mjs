@@ -131,3 +131,7 @@ assert.ok(investmentLanding.includes('href="https://teslamarketsofficial.com/inv
 assert.ok(investmentLanding.includes('"@type": "WebPage"'));
 assert.ok(investmentLanding.includes('href="/#markets"'), 'Investment CTA must route into the existing Invest Now section.');
 assert.ok(sitemapApi.includes("'/investment-enquiries/'"), 'Investment landing page must be included in the XML sitemap.');
+
+const vercelConfig = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries' && rule.destination === '/investment-enquiries/index.html'));
+assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries/' && rule.destination === '/investment-enquiries/index.html'));
