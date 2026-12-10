@@ -215,6 +215,9 @@ Deno.serve(async (req) => {
   if (!brevoKey || !senderEmail) return reply({error:"BREVO_API_KEY or sender email is not configured in Supabase Edge Function secrets."},503);
 
   const now = new Date();
+  // Expired capabilities are no longer useful and should not accumulate indefinitely.
+  await db.from("support_email_access_tokens").delete().lt("expires_at", now.toISOString());
+  await db.from("support_email_chat_sessions").delete().lt("expires_at", now.toISOString());
   const staleBefore = new Date(now.getTime() - 10 * 60 * 1000).toISOString();
   // Recover jobs abandoned by a crashed worker. Attempts remain capped at five.
   await db.from("email_notification_outbox").update({
