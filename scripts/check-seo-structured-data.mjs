@@ -93,12 +93,13 @@ assert.equal(completeVehicle.offers.shippingDetails.shippingDestination.addressC
 assert.equal(completeVehicle.offers.hasMerchantReturnPolicy.merchantReturnDays, 30);
 assert.equal(completeVehicle.aggregateRating.reviewCount, 8);
 JSON.parse(seo.serializeJsonLd(completeVehicle));
-const sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
+const sitemapPaths = ['/', '/investment-enquiries/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
 const xml = seo.buildSitemapXml(sitemapPaths, site);
 const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(locations.length, 1 + vehicles.models.length + catalog.storeProducts.length);
+assert.equal(locations.length, 2 + vehicles.models.length + catalog.storeProducts.length);
 assert.equal(new Set(locations).size, locations.length);
 assert.ok(locations.includes(site + '/'));
+assert.ok(locations.includes(site + '/investment-enquiries/'));
 assert.ok(locations.every(url => url.startsWith(site + '/')));
 assert.ok(!locations.some(url => /\/(?:admin|api)(?:\/|$)|vercel\.app|preview/i.test(url)));
 assert.throws(() => seo.buildSitemapXml(['https://untrusted.example'], site));
