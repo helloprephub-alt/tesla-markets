@@ -223,7 +223,205 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
   </article>;
 }
 
-export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; language?: PublicLanguage }) {
+type SupportEmailAccess = {
+  session_token: string;
+  conversation_id: string;
+  customer_id: string;
+  expires_at?: string;
+};
+
+function getSupportEmailAccessToken(): string {
+  try {
+    const fragment = window.location.hash.replace(/^#/, "");
+    const params = new URLSearchParams(fragment);
+    const token = params.get("access") || "";
+    return /^[0-9a-f]{64}$/.test(token) ? token : "";
+  } catch {
+    return "";
+  }
+}
+
+function readStoredSupportEmailAccess(): SupportEmailAccess | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem("tesla-markets-support-email-session") || "null");
+    if (value && /^[0-9a-f]{64}$/.test(value.session_token) &&
+      /^[0-9a-f-]{36}$/i.test(value.conversation_id) &&
+      /^[0-9a-f-]{36}$/i.test(value.customer_id)) return value as SupportEmailAccess;
+  } catch {}
+  return null;
+}
+
+function hasSupportEmailAccess(): boolean {
+  try {
+    return Boolean(getSupportEmailAccessToken() || readStoredSupportEmailAccess());
+  } catch {
+    return Boolean(getSupportEmailAccessToken());
+  }
+}
+
+function EmailLinkedSupportChat({ onBack, language = 'en' }: { onBack: () => void; language?: PublicLanguage }) {
+  const tr = (value: string) => publicText(value, language);
+  const [access, setAccess] = useState<SupportEmailAccess | null>(() => readStoredSupportEmailAccess());
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [problem, setProblem] = useState("");
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+
+  const invokeAccess = async (body: Record<string, unknown>) => {
+    const { data, error } = await supabase.functions.invoke("tesla-support-access", { body });
+    if (error) throw error;
+    if (data?.error) throw new Error(String(data.error));
+    return data;
+  };
+
+  const applyMessages = (rows: any[]) => {
+    setMessages((rows || []).map((row: any) => ({
+      id: String(row.id),
+      sender: row.sender_role === "management" ? "admin" : "visitor",
+      text: String(row.body || ""),
+      attachmentUrl: row.attachment_url || null,
+      messageType: row.message_type || "text",
+      structuredData: row.structured_data || null,
+      createdAt: new Date(row.created_at).getTime(),
+    })));
+  };
+
+  const refresh = async (session: SupportEmailAccess) => {
+    const data = await invokeAccess({ action: "get_messages", session_token: session.session_token });
+    applyMessages(data.messages || []);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const initialize = async () => {
+      try {
+        let current = readStoredSupportEmailAccess();
+        const emailToken = getSupportEmailAccessToken();
+        const requestedConversation = new URLSearchParams(window.location.search).get("conversation") || "";
+        if (emailToken) {
+          // The credential is carried in the URL fragment (never sent to the web server).
+          // Remove it immediately so browser history and copied URLs do not retain it.
+          window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        }
+
+        // Reopening an email in the same browser can reuse its still-valid session.
+        // If that session has expired, exchange the fresh one-time token in the email.
+        if (current && requestedConversation && current.conversation_id === requestedConversation) {
+          try {
+            await refresh(current);
+          } catch {
+            current = null;
+          }
+        }
+        if (!current && emailToken) {
+          const data = await invokeAccess({ action: "exchange", token: emailToken });
+          current = {
+            session_token: String(data.session_token || ""),
+            conversation_id: String(data.conversation_id || ""),
+            customer_id: String(data.customer_id || ""),
+            expires_at: String(data.expires_at || ""),
+          };
+          if (!/^[0-9a-f]{64}$/.test(current.session_token) ||
+            !/^[0-9a-f-]{36}$/i.test(current.conversation_id) ||
+            !/^[0-9a-f-]{36}$/i.test(current.customer_id) ||
+            (requestedConversation && current.conversation_id !== requestedConversation)) {
+            throw new Error("The secure conversation session could not be established.");
+          }
+          sessionStorage.setItem("tesla-markets-support-email-session", JSON.stringify(current));
+        }
+        if (!current) throw new Error("Open the latest support email to return to your conversation.");
+        if (!requestedConversation || current.conversation_id !== requestedConversation) {
+          await refresh(current);
+        }
+        if (active) {
+          setAccess(current);
+          setProblem("");
+        }
+      } catch (error) {
+        try { sessionStorage.removeItem("tesla-markets-support-email-session"); } catch {}
+        if (active) setProblem(errorText(error));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void initialize();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!access) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void refresh(access).then(() => {
+        if (active) setProblem("");
+      }).catch(error => {
+        if (active) setProblem(errorText(error));
+      });
+    }, 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [access?.session_token]);
+
+  useEffect(() => {
+    messageListRef.current?.scrollTo({ top: messageListRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages.length]);
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    const message = draft.trim();
+    if (!message || !access || busy) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await invokeAccess({ action: "send_message", session_token: access.session_token, message });
+      setDraft("");
+      await refresh(access);
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <section className="chat-fullscreen customer-chat-screen">
+    <header className="chat-appbar">
+      <button type="button" onClick={onBack} aria-label={tr("Back to website")}><ArrowLeft size={18}/><span>{tr("Back")}</span></button>
+      <div className="chat-appbar-brand"><ManagementAvatar className="chat-brand-avatar"/><div><b>Tesla Markets Management <BadgeCheck className="chat-verified-badge" size={16} fill="#1685e8" color="#1685e8" aria-label="Verified management profile"/></b><small>SECURE CONVERSATION</small></div></div>
+      <ThemeToggle className="chat-theme-toggle"/>
+    </header>
+    <div className="chat-full-body"><div className="chat-conversation-shell">
+      <div className="chat-panel live-chat-panel">
+        <div ref={messageListRef} className="chat-messages live-chat-messages">
+          <div className="chat-day-divider"><span>{tr("Your saved conversation")}</span></div>
+          {messages.map(message => {
+            const investmentPrompt = message.messageType === "investment_summary" && !!message.structuredData?.journey_step;
+            const mine = message.sender === "visitor" && !investmentPrompt;
+            return <div key={message.id} className={"chat-message-row " + (mine ? "mine" : "theirs")}>
+              <div className={"chat-bubble " + (mine ? "you" : "team")}>
+                {message.messageType && message.messageType !== "text" && <RichMessageCard type={message.messageType} data={message.structuredData}/>}
+                {message.text && (!message.messageType || message.messageType === "text" || !message.structuredData) && <p data-no-translate>{message.text}</p>}
+                {message.attachmentUrl && <a href={message.attachmentUrl} target="_blank" rel="noreferrer"><img className="chat-attachment" src={message.attachmentUrl} alt="Shared attachment"/></a>}
+                <small>{message.sender === "admin" || investmentPrompt ? tr("Tesla Markets Management") : tr("You")} · {timeLabel(message.createdAt)}</small>
+              </div>
+            </div>;
+          })}
+          {loading && <p className="chat-error" role="status">{tr("Opening your saved conversation…")}</p>}
+          {!loading && !messages.length && <p className="chat-context-card">{tr("Your conversation is ready. Send a message to continue.")}</p>}
+        </div>
+        {problem && <p className="chat-error" role="alert">{problem}</p>}
+        <form className="chat-compose live-chat-compose" onSubmit={send}>
+          <textarea value={draft} rows={1} maxLength={4000} onChange={event=>setDraft(event.target.value)} placeholder={tr("Type a message…")} aria-label={tr("Write your message")} onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}/>
+          <button className="chat-send-button" disabled={busy || loading || !access || !draft.trim()} aria-label={tr("Send message")}>{busy ? <LoaderCircle className="spin" size={18}/> : <Send size={17}/>}</button>
+        </form>
+        <p className="tm-chat-return-note"><LockKeyhole size={13}/> Your messages remain in this conversation.</p>
+      </div>
+    </div></div>
+  </section>;
+}
+
+
+function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; language?: PublicLanguage }) {
   const tr = (value: string) => publicText(value, language);
   const [threadId,setThreadId] = useState('');
     const [messages,setMessages] = useState<Message[]>([]);
@@ -1193,3 +1391,9 @@ export function AdminInbox() {
 }
 
 export function GeneratedGallery() { return null; }
+
+export function ChatWorkspace(props: { onBack: () => void; language?: PublicLanguage }) {
+  return hasSupportEmailAccess()
+    ? <EmailLinkedSupportChat {...props}/>
+    : <LegacyChatWorkspace {...props}/>;
+}
