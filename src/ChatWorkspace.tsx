@@ -154,7 +154,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
         <section className="tm-rich-card-section"><h4>Investment enquiry summary</h4><dl><div><dt>Requested amount</dt><dd>{usd(String(data.amount||''))} USD</dd></div><div><dt>Full name</dt><dd>{String(data.customer_name||'')}</dd></div><div><dt>Email address</dt><dd>{String(data.customer_email||'')}</dd></div><div><dt>Phone number</dt><dd>{String(data.customer_phone||'')}</dd></div><div><dt>Country</dt><dd>{String(data.customer_country||'')}</dd></div></dl></section>
         {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('submit',data)}>Submit enquiry <ArrowRight size={17}/></button>}
       </>}
-      {(journeyStep==='awaiting_management'||journeyStep==='submitted')&&<>
+      {journeyStep==='awaiting_management'&&<>
         <div className="tm-rich-card-heading"><h3>Awaiting management</h3><p>Your enquiry has been sent to management. Please wait here for the next update.</p></div>
         <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Pending management response</b></div>
       </>}
@@ -390,6 +390,7 @@ export function ChatWorkspace({ onBack, language = 'en' }: { onBack: () => void;
           const {error:enquiryError}=await supabase.from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId,opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,status:'new'});
           if(enquiryError)throw enquiryError;
         }
+        await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new'});
         await insertStage({journey_step:'awaiting_management',title:'Awaiting management',status:'Pending management response'});
       }
     }catch(error){setProblem(errorText(error));}
