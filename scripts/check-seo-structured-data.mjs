@@ -129,7 +129,7 @@ const investmentLanding = fs.readFileSync(new URL('../public/investment-enquirie
 assert.ok(investmentLanding.includes('<title>Tesla Investment Information &amp; Enquiries | Tesla Markets</title>'));
 assert.ok(investmentLanding.includes('name="description"'));
 assert.ok(investmentLanding.includes('href="https://teslamarketsofficial.com/investment-enquiries/"'));
-assert.ok(investmentLanding.includes('"@type": "WebPage"'));
+assert.ok(investmentLanding.includes('"@type":"WebPage"'));
 assert.ok(investmentLanding.includes('href="/#markets"'), 'Investment CTA must route into the existing Invest Now section.');
 assert.ok(sitemapApi.includes("'/investment-enquiries/'"), 'Investment landing page must be included in the XML sitemap.');
 
@@ -137,6 +137,11 @@ const vercelConfig = JSON.parse(fs.readFileSync(new URL('../vercel.json', import
 assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries' && rule.destination === '/investment-enquiries/index.html'));
 assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries/' && rule.destination === '/investment-enquiries/index.html'));
 
-assert.ok(investmentLanding.includes('How to invest in Tesla shares'));
-assert.ok(investmentLanding.includes('Tesla investment information FAQs'));
-assert.ok(investmentLanding.includes('how to invest in Tesla shares (NASDAQ: TSLA)'));
+assert.ok(investmentLanding.includes('Understanding Tesla, Inc.'));
+assert.ok(investmentLanding.includes('NASDAQ: TSLA'));
+assert.ok(investmentLanding.includes('Energy generation &amp; storage'));
+assert.ok(investmentLanding.includes('Tesla Investor Relations'));
+assert.ok(investmentLanding.includes('Ready to make an enquiry?'));
+assert.ok(investmentLanding.includes('/resources/tesla-hero.jpg'));
+assert.ok(investmentLanding.includes('Tesla Markets is an independent website'));
+assert.ok(investmentLanding.includes('Continue to Invest Now'));
