@@ -165,7 +165,7 @@ function renderEmail(row: any) {
   };
   const supportEvent = row.event_type === "support_reply" || row.event_type === "support_received";
   const supportReturnUrl = typeof p.support_return_url === "string" ? p.support_return_url : "";
-  if (supportEvent && !/^https:\/\/teslamarketsofficial\.com\/\?page=chat#access=[0-9a-f]{64}$/i.test(supportReturnUrl)) {
+  if (supportEvent && !/^https:\/\/teslamarketsofficial\.com\/\?page=chat&conversation=[0-9a-f-]{36}#access=[0-9a-f]{64}$/i.test(supportReturnUrl)) {
     throw new Error("A secure support conversation return link is missing.");
   }
   const ctaHref = supportEvent ? supportReturnUrl : safeSite;
@@ -202,6 +202,7 @@ async function attachSupportReturnLink(row: any) {
 
   const chatUrl = new URL("/", safeSite);
   chatUrl.searchParams.set("page", "chat");
+  chatUrl.searchParams.set("conversation", conversationId);
   chatUrl.hash = "access=" + token;
   row.payload = { ...payload, support_return_url: chatUrl.toString() };
 }
