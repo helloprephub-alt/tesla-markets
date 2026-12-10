@@ -35,15 +35,17 @@
   }
   </script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
     :root{font-family:'DM Sans',Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18232b;background:#f5f7f8;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--ink:#17232b;--muted:#65737c;--red:#c92f35;--red-dark:#a9232a;--line:#e1e6e9;--paper:#fff;--soft:#eef2f4}
     *{box-sizing:border-box}
     html{scroll-behavior:smooth;scroll-padding-top:24px}
     body{margin:0;min-width:320px;background:#f5f7f8;line-height:1.7}
     a{color:inherit}
     .wrap{width:min(1160px,calc(100% - 48px));margin:0 auto}
-    .topbar{height:76px;background:#fff;border-bottom:1px solid #e7ecef;display:flex;align-items:center}
-    .brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:800;letter-spacing:.16em}
-    .brand-mark{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font-weight:800;letter-spacing:0}
+    .topbar{height:88px;background:#fff;border-bottom:1px solid #e7ecef;display:flex;align-items:center;position:sticky;top:0;z-index:20}
+    .topbar .brand{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;width:226px;max-width:226px;flex:0 0 226px;overflow:visible;text-decoration:none;color:var(--ink)}
+    .topbar .brand-logo{display:block;width:166px;height:22px;flex:0 0 166px;max-width:none;object-fit:contain;object-position:left center}
+    .topbar .brand-word{display:block;flex:0 0 auto;color:#a92d35;font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;font-size:15px;font-weight:600;font-style:italic;line-height:1;letter-spacing:.035em;white-space:nowrap;margin-left:1px;transform:translateY(5px)}
     .top-actions{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:12px;font-weight:700;color:#56636b}
     .top-actions a{text-decoration:none}
     .top-actions a:hover{color:var(--red)}
@@ -109,13 +111,14 @@
     footer a:hover{color:var(--red)}
     .footer-copy{margin-left:auto}
     @media(max-width:800px){.hero{grid-template-columns:1fr;gap:28px;padding:40px 0 46px}.hero-visual{min-height:390px}.facts,.steps{grid-template-columns:1fr 1fr}.share-panel{grid-template-columns:1fr}.share-symbol{width:max-content}}
-    @media(max-width:560px){.wrap{width:min(100% - 32px,1160px)}.topbar{height:64px}.top-actions{gap:12px;font-size:11px}.hero{padding-top:34px}.hero-visual{min-height:330px;gap:9px}.visual-main,.visual-small{border-radius:11px}.visual-main{grid-row:1/3}.visual-caption{padding:18px 12px 13px}.visual-caption strong{font-size:16px}.visual-small span{font-size:10px;left:10px}.facts,.steps,.story-grid,.resources{grid-template-columns:1fr}.section{padding:42px 0}.story-card img{height:190px}.share-panel{padding:23px}.cta{padding:30px 18px}.actions{flex-direction:column}.button{width:100%}.footer-copy{margin-left:0;width:100%}}
+    @media(max-width:380px){.topbar .brand{width:176px;max-width:176px;flex-basis:176px;gap:6px}.topbar .brand-logo{width:118px;height:16px;flex-basis:118px}.topbar .brand-word{font-size:12px;letter-spacing:0}.top-actions{gap:8px;font-size:9px}.top-actions a:last-child{display:none}}
+    @media(max-width:560px){.wrap{width:min(100% - 32px,1160px)}.topbar{height:64px}.topbar .brand{width:200px;max-width:200px;flex:0 0 200px;gap:7px}.topbar .brand-logo{width:140px;height:18px;flex-basis:140px}.topbar .brand-word{font-size:13px;letter-spacing:.02em;transform:translateY(4px)}.top-actions{gap:10px;font-size:10px}.hero{padding-top:34px}.hero-visual{min-height:330px;gap:9px}.visual-main,.visual-small{border-radius:11px}.visual-main{grid-row:1/3}.visual-caption{padding:18px 12px 13px}.visual-caption strong{font-size:16px}.visual-small span{font-size:10px;left:10px}.facts,.steps,.story-grid,.resources{grid-template-columns:1fr}.section{padding:42px 0}.story-card img{height:190px}.share-panel{padding:23px}.cta{padding:30px 18px}.actions{flex-direction:column}.button{width:100%}.footer-copy{margin-left:0;width:100%}}
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap" style="display:flex;align-items:center;width:100%">
-      <a class="brand" href="/" aria-label="Tesla Markets home"><span class="brand-mark">T</span><span>TESLA MARKETS</span></a>
+      <a class="brand" href="/" aria-label="Tesla Markets home"><img class="brand-logo" src="/tesla-wordmark.svg" alt="Tesla"><span class="brand-word">Markets</span></a>
       <nav class="top-actions" aria-label="Main navigation"><a href="/">Home</a><a href="/#markets">Invest Now</a><a href="/#shop">Shop</a></nav>
     </div>
   </header>
