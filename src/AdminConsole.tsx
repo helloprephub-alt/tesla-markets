@@ -1093,6 +1093,7 @@ export function AdminConsole() {
     { id: 'content' as const, label: 'Website Manager', icon: Globe, group:'WEBSITE' },
     { id: 'media' as const, label: 'Media Library', icon: Image, group:'WEBSITE' },
     { id: 'announcements' as const, label: 'Content & Announcements', icon: Pencil, group:'WEBSITE' },
+    { id: 'visitors' as const, label: 'Visitor Intelligence', icon: Eye, group:'INSIGHTS' },
     { id: 'analytics' as const, label: 'Analytics & Reports', icon: Activity, group:'INSIGHTS' },
     { id: 'translations' as const, label: 'Language & Translation', icon: Globe, group:'INSIGHTS' },
     { id: 'activity' as const, label: 'Activity Logs', icon: FileClock, group:'INSIGHTS' },
