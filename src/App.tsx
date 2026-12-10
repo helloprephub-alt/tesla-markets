@@ -626,34 +626,58 @@ function App() {
     go(fallback[page] || 'home');
   };
   useEffect(() => {
-    const visitorId = localStorage.getItem('tesla-markets-visitor-id') || (() => { const id='visitor_'+crypto.randomUUID(); localStorage.setItem('tesla-markets-visitor-id',id); return id; })();
-    let firstReferrer = localStorage.getItem('tesla-markets-first-referrer') || '';
-    if (!firstReferrer && document.referrer) {
+    let visitorId = '';
+    try {
+      visitorId = localStorage.getItem('tesla-markets-visitor-id') || '';
+      if (!/^visitor_[a-f0-9-]{36}$/i.test(visitorId)) {
+        visitorId = 'visitor_' + crypto.randomUUID();
+        localStorage.setItem('tesla-markets-visitor-id', visitorId);
+      }
+    } catch {
       try {
-        const referrer = new URL(document.referrer);
-        if (referrer.origin !== window.location.origin) {
-          firstReferrer = referrer.toString();
-          localStorage.setItem('tesla-markets-first-referrer', firstReferrer);
+        visitorId = sessionStorage.getItem('tesla-markets-visitor-id') || '';
+        if (!/^visitor_[a-f0-9-]{36}$/i.test(visitorId)) {
+          visitorId = 'visitor_' + crypto.randomUUID();
+          sessionStorage.setItem('tesla-markets-visitor-id', visitorId);
         }
-      } catch {}
+      } catch {
+        visitorId = 'visitor_' + crypto.randomUUID();
+      }
     }
-    const firstLandingUrl = localStorage.getItem('tesla-markets-first-landing-url') || window.location.href;
-    if (!localStorage.getItem('tesla-markets-first-landing-url')) localStorage.setItem('tesla-markets-first-landing-url', firstLandingUrl);
-    const trackPresence = (heartbeat:boolean) => {
-      void fetch('/api/track-visit', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({visitorId,page,firstReferrer,landingUrl:firstLandingUrl,heartbeat}),
-        keepalive:true
-      }).catch(()=>undefined);
+
+    const sendPresence = async (recordVisit: boolean) => {
+      try {
+        await fetch('/api/visitor-presence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            visitorId,
+            page,
+            recordVisit,
+            referrer: document.referrer || '',
+            landingPath: window.location.pathname,
+            utm: {
+              source: new URLSearchParams(window.location.search).get('utm_source') || '',
+              medium: new URLSearchParams(window.location.search).get('utm_medium') || '',
+              campaign: new URLSearchParams(window.location.search).get('utm_campaign') || ''
+            },
+            isVisible: document.visibilityState === 'visible'
+          })
+        });
+      } catch {
+        // Visitor tracking must never interrupt the customer experience.
+      }
     };
-    trackPresence(false);
-    const ping = () => {
-      void supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
-      trackPresence(true);
+
+    void sendPresence(true);
+    const timer = window.setInterval(() => void sendPresence(false), 30000);
+    const onVisibilityChange = () => void sendPresence(false);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-    const timer = window.setInterval(ping, 30000);
-    return () => window.clearInterval(timer);
   }, [page]);
 
   useEffect(() => {
