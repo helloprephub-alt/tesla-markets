@@ -4,6 +4,9 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/product/:productId", "destination": "/api/product-share?productId=:productId" },
     { "source": "/vehicle/:modelId", "destination": "/api/vehicle-share?modelId=:modelId" },
+    { "source": "/investment-enquiries", "destination": "/investment-enquiries/index.html" },
+    { "source": "/investment-enquiries/", "destination": "/investment-enquiries/index.html" },
+    { "source": "/how-to-invest-in-tesla-shares", "destination": "/investment-enquiries/index.html" },
     { "source": "/((?!api/|resources/|assets/|icons/|favicon).*)", "destination": "/index.html" }
   ]
 }
