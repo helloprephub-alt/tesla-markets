@@ -379,7 +379,8 @@ function App() {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
       const savedPage = (() => { try { return localStorage.getItem('tesla-markets-last-page') || ''; } catch { return ''; } })();
-      const requested = route || hash || (location.pathname.replace(/^\/+|\/+$/g, '') === 'admin' ? 'admin' : savedPage);
+      const pathname = location.pathname.replace(/^\/+|\/+$/g, '');
+      const requested = route || hash || (pathname === 'admin' ? 'admin' : pathname === 'how-to-invest-in-tesla-shares' ? 'markets' : savedPage);
       const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
       return allowed.includes(requested as Page) ? requested as Page : 'home';
     }
@@ -413,7 +414,7 @@ function App() {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
       const path = location.pathname.replace(/^\/+|\/+$/g, '');
-      const requested = route || hash || (path === 'admin' ? 'admin' : 'home');
+      const requested = route || hash || (path === 'admin' ? 'admin' : path === 'how-to-invest-in-tesla-shares' ? 'markets' : 'home');
       const allowed: Page[] = ['home','how','markets','ai','shop','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
       if (allowed.includes(requested as Page)) setPage(requested as Page);
     };
