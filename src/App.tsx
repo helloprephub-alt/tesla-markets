@@ -516,7 +516,7 @@ function App() {
   const [verificationPending, setVerificationPending] = useState(false);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
-  const [verificationPurpose, setVerificationPurpose] = useState<'signup' | 'recovery'>('signup');
+  const [verificationPurpose, setVerificationPurpose] = useState<'signup' | 'recovery' | 'email_change'>('signup');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -528,7 +528,7 @@ function App() {
   useEffect(() => {
     try {
       const pending = JSON.parse(sessionStorage.getItem('tesla-markets-pending-verification') || 'null');
-      if (pending?.email && (pending.purpose === 'signup' || pending.purpose === 'recovery')) {
+      if (pending?.email && (pending.purpose === 'signup' || pending.purpose === 'recovery' || pending.purpose === 'email_change')) {
         setPendingVerificationEmail(String(pending.email));
         setVerificationPurpose(pending.purpose);
         setVerificationPending(true);
@@ -1225,7 +1225,7 @@ function App() {
               e.preventDefault(); if (authBusy) return;
               setAuthBusy(true); setAuthError(''); setAuthMessage('');
               try {
-                const result = await supabase.auth.verifyOtp({ email: pendingVerificationEmail, token: verificationCode.trim(), type: verificationPurpose === 'recovery' ? 'recovery' : 'signup' });
+                const result = await supabase.auth.verifyOtp({ email: pendingVerificationEmail, token: verificationCode.trim(), type: verificationPurpose === 'recovery' ? 'recovery' : verificationPurpose === 'email_change' ? 'email_change' : 'signup' });
                 if (result.error) throw result.error;
                 try { sessionStorage.removeItem('tesla-markets-pending-verification'); } catch {}
                 setVerificationPending(false); setVerificationCode('');
@@ -1253,7 +1253,7 @@ function App() {
               {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
               {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
               <button className="btn btn-red full" disabled={authBusy || verificationCode.length!==6}>{authBusy ? 'Verifying…' : 'Verify email'} <ArrowUpRight size={16}/></button>
-              <button type="button" className="forgot" disabled={authBusy || resendCooldown > 0} onClick={async()=>{setAuthBusy(true);setAuthError('');setAuthMessage('');try{if(verificationPurpose==='recovery'){const {data,error}=await supabase.functions.invoke('tesla-customer-signup',{body:{action:'recovery',email:pendingVerificationEmail}});if(error)throw error;if(data?.error)throw new Error(String(data.error));}else{const {error}=await supabase.auth.resend({type:'signup',email:pendingVerificationEmail});if(error)throw error;}setResendCooldown(30);setAuthMessage('If the address can receive a code, a new verification email has been requested. Check Inbox, Spam and Promotions.');}catch(error){setAuthError(error instanceof Error?error.message:'Could not resend the code. Please try again shortly.');}finally{setAuthBusy(false);}}}>{resendCooldown > 0 ? 'Resend code in ' + resendCooldown + 's' : 'Resend verification code'}</button>
+              <button type="button" className="forgot" disabled={authBusy || resendCooldown > 0} onClick={async()=>{setAuthBusy(true);setAuthError('');setAuthMessage('');try{if(verificationPurpose==='recovery'){const {data,error}=await supabase.functions.invoke('tesla-customer-signup',{body:{action:'recovery',email:pendingVerificationEmail}});if(error)throw error;if(data?.error)throw new Error(String(data.error));}else{const {error}=await supabase.auth.resend({type:verificationPurpose==='email_change'?'email_change':'signup',email:pendingVerificationEmail});if(error)throw error;}setResendCooldown(30);setAuthMessage('If the address can receive a code, a new verification email has been requested. Check Inbox, Spam and Promotions.');}catch(error){setAuthError(error instanceof Error?error.message:'Could not resend the code. Please try again shortly.');}finally{setAuthBusy(false);}}}>{resendCooldown > 0 ? 'Resend code in ' + resendCooldown + 's' : 'Resend verification code'}</button>
               <button type="button" className="forgot" onClick={()=>{setVerificationPending(false);setVerificationCode('');try{sessionStorage.removeItem('tesla-markets-pending-verification');}catch{}setAuthError('');setAuthMessage('');}}>Use a different email address</button>
             </form>
           ) : (
@@ -1279,6 +1279,32 @@ function App() {
                       ? 'shop'
                       : 'dashboard';
                   const email = form.email.trim().toLowerCase();
+                  const { data: { user: activeCustomer } } = await supabase.auth.getUser();
+                  if (activeCustomer?.is_anonymous) {
+                    // Upgrade the existing guest identity instead of creating a
+                    // second user. This preserves ownership of its chat, cart and
+                    // customer records across registration.
+                    const { data: upgraded, error: upgradeError } = await supabase.auth.updateUser({
+                      email,
+                      password: form.password,
+                      data: {
+                        name: (form.first.trim() + ' ' + form.last.trim()).trim(),
+                        first_name: form.first.trim(),
+                        last_name: form.last.trim(),
+                        country: form.country.trim(),
+                      },
+                    });
+                    if (upgradeError) throw upgradeError;
+                    setForm(current => ({ ...current, password: '' }));
+                    setConfirmPassword('');
+                    setPendingVerificationEmail(email);
+                    setVerificationPurpose('email_change');
+                    setVerificationCode('');
+                    setVerificationPending(true);
+                    try { sessionStorage.setItem('tesla-markets-pending-verification', JSON.stringify({email,purpose:'email_change'})); } catch {}
+                    setAuthMessage('Your guest activity is being linked to this account. Verify the email address to finish; your existing chat and saved shop activity will remain attached.');
+                    return;
+                  }
                   const { data, error } = await supabase.auth.signUp({
                     email,
                     password: form.password,
