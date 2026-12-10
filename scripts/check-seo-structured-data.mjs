@@ -136,3 +136,7 @@ assert.ok(sitemapApi.includes("'/investment-enquiries/'"), 'Investment landing p
 const vercelConfig = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries' && rule.destination === '/investment-enquiries/index.html'));
 assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries/' && rule.destination === '/investment-enquiries/index.html'));
+
+assert.ok(investmentLanding.includes('How to invest in Tesla shares'));
+assert.ok(investmentLanding.includes('Tesla investment information FAQs'));
+assert.ok(investmentLanding.includes('how to invest in Tesla shares (NASDAQ: TSLA)'));
