@@ -149,6 +149,7 @@ export function AdminConsole() {
   const [updatingEnquiry,setUpdatingEnquiry]=useState<string|null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitorPresence,setVisitorPresence]=useState<VisitorPresence[]>([]);
+  const [visitorTrackingStatus,setVisitorTrackingStatus]=useState('');
   const [orders,setOrders]=useState<OperationalOrder[]>([]);
   const [payments,setPayments]=useState<OperationalPayment[]>([]);
   const [shopOrders,setShopOrders]=useState<ShopOrderReview[]>([]);
@@ -438,7 +439,7 @@ export function AdminConsole() {
         supabase.from('admin_audit_logs').select('id,action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(100),
         supabase.from('translation_issues').select('id,target_language,issue_type,component,details,created_at').order('created_at',{ascending:false}).limit(100),
       ]);
-      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,presenceRows,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
+      for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
       setTranslationIssues((translationIssueRows.data||[]) as any[]);
       const rows=conversationRows.data||[];
       const profiles=customerProfileRows.data||[];
@@ -457,6 +458,7 @@ export function AdminConsole() {
       setThreads(mapped);
       setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime()})));
        const visitorNames = new Map((rows||[]).filter(row=>row.visitor_id).map(row=>[row.visitor_id,names.get(row.customer_id)?.display_name||row.visitor_email||'Website visitor']));
+       setVisitorTrackingStatus(presenceRows.error ? 'Visitor metadata schema is not installed in this environment yet. Existing admin data remains available.' : '');
        setVisitorPresence((presenceRows.data||[]).map(row=>({...row,visitor_name:visitorNames.get(row.visitor_id)||null})));
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
@@ -1058,6 +1060,7 @@ export function AdminConsole() {
           </>}
           {section === 'visitors' && <section className="admin-console-panel">
             <div className="admin-console-panel-head"><div><div className="eyebrow dark">LIVE VISITOR INTELLIGENCE</div><h2>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<90000).length} visitors online</h2><p>Current page, approximate network location, device and last activity. Names appear when associated with a supplied customer profile or enquiry.</p></div><button className="btn btn-outline" onClick={()=>void load()} disabled={refreshing}><RefreshCw size={15}/> Refresh</button></div>
+            {visitorTrackingStatus&&<p className="admin-empty-note">{visitorTrackingStatus}</p>}
             <div className="tm-kpi-grid">
               <article className="tm-kpi-card"><div><small>Online now</small><strong>{visitorPresence.filter(v=>Date.now()-new Date(v.last_seen_at).getTime()<90000).length}</strong></div></article>
               <article className="tm-kpi-card"><div><small>Tracked sessions</small><strong>{visitorPresence.length}</strong></div></article>
