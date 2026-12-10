@@ -51,7 +51,7 @@ export default async function handler(request: Request, response: Response) {
   try { if (referrer) referrerHost = new URL(referrer).hostname.slice(0, 180); } catch {}
   const utm = (body.utm && typeof body.utm === 'object' ? body.utm : {}) as Record<string, unknown>;
   const metadata = {
-    country, country_code: countryCode, country_name: countryName, city, region,
+    country: countryName || countryCode, country_code: countryCode, country_name: countryName, city, region,
     source: clean(utm.source, 120) || referrerHost || 'direct',
     referrer_host: referrerHost,
     utm_source: clean(utm.source, 120), utm_medium: clean(utm.medium, 120), utm_campaign: clean(utm.campaign, 160),
