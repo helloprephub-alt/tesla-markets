@@ -228,6 +228,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>(() => readStringList(SAVED_PRODUCTS_KEY));
+  const [preferencesHydrated, setPreferencesHydrated] = useState(false);
   const [priceFilter, setPriceFilter] = useState('All prices');
   const [savedOnly, setSavedOnly] = useState(false);
   const [vehicleModelFilter, setVehicleModelFilter] = useState('All models');
@@ -649,17 +650,77 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
   };
 
   useEffect(() => {
-    try { localStorage.setItem(SAVED_PRODUCTS_KEY, JSON.stringify(saved)); }
-    catch (error) { console.warn('Could not persist saved products:', error); }
-  }, [saved]);
+    let active = true;
+    const restorePreferences = async () => {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
+      if (authError || !user) { setPreferencesHydrated(true); return; }
+      const { data, error } = await supabase.from('customer_public_state')
+        .select('saved_product_ids,recently_viewed_product_ids,last_product_id')
+        .eq('user_id', user.id).maybeSingle();
+      if (!active) return;
+      if (error) console.warn('Could not restore saved shop preferences:', error.message);
+      if (data) {
+        const localSaved = readStringList(SAVED_PRODUCTS_KEY);
+        const localRecent = readStringList(RECENT_PRODUCTS_KEY);
+        const restoredSaved = Array.isArray(data.saved_product_ids) ? data.saved_product_ids.filter((id:unknown):id is string=>typeof id==='string') : [];
+        const restoredRecent = Array.isArray(data.recently_viewed_product_ids) ? data.recently_viewed_product_ids.filter((id:unknown):id is string=>typeof id==='string') : [];
+        const nextSaved = localSaved.length ? localSaved : restoredSaved;
+        const nextRecent = localRecent.length ? localRecent : restoredRecent;
+        setSaved(nextSaved);
+        try {
+          localStorage.setItem(SAVED_PRODUCTS_KEY, JSON.stringify(nextSaved));
+          localStorage.setItem(RECENT_PRODUCTS_KEY, JSON.stringify(nextRecent));
+        } catch {}
+      }
+      setPreferencesHydrated(true);
+    };
+    void restorePreferences();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+      window.setTimeout(() => { if (active) void restorePreferences(); }, 0);
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!preferencesHydrated) return;
+    try { localStorage.setItem(SAVED_PRODUCTS_KEY, JSON.stringify(saved)); } catch {}
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return;
+      void supabase.from('customer_public_state').upsert({
+        user_id: user.id,
+        saved_product_ids: saved,
+        recently_viewed_product_ids: readStringList(RECENT_PRODUCTS_KEY),
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' }).then(({ error }) => {
+        if (error) console.warn('Could not sync saved shop preferences:', error.message);
+      });
+    });
+  }, [saved, preferencesHydrated]);
 
   useEffect(() => {
     if (!selected) return;
     try {
       const current = readStringList(RECENT_PRODUCTS_KEY).filter(id => id !== selected.id);
-      localStorage.setItem(RECENT_PRODUCTS_KEY, JSON.stringify([selected.id, ...current].slice(0, 12)));
-    } catch (error) { console.warn('Could not persist recently viewed products:', error); }
-  }, [selected?.id]);
+      const next = [selected.id, ...current].slice(0, 12);
+      localStorage.setItem(RECENT_PRODUCTS_KEY, JSON.stringify(next));
+      void supabase.auth.getUser().then(({ data: { user } }) => {
+        if (!user) return;
+        void supabase.from('customer_public_state').upsert({
+          user_id: user.id,
+          saved_product_ids: saved,
+          recently_viewed_product_ids: next,
+          last_product_id: selected.id,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' }).then(({ error }) => {
+          if (error) console.warn('Could not sync recently viewed products:', error.message);
+        });
+      });
+    } catch (error) {
+      console.warn('Could not persist recently viewed products:', error);
+    }
+  }, [selected?.id, preferencesHydrated]);
+
 
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const categoryOptions = useMemo(() => {
