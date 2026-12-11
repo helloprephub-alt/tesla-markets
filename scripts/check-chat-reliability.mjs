@@ -164,10 +164,10 @@ assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must
 assert.ok(chat.includes("responder_paused:true,status:investmentProgressStage==='completed'"), "Admin-issued investment progress cards must pause AI during manual management takeover.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
-assert.match(chat, /Close this information enquiry\? This does not confirm a share purchase or payment\./, "Closing must clearly say it does not confirm a share purchase or payment.");
+assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require management to confirm broker verification.");
 assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
-assert.match(chat, /For share purchases, contact a regulated brokerage authorised to serve your country/, "The follow-up card must direct customers to a regulated brokerage.");
-assert.match(chat, /Your information enquiry has been closed\. This does not represent a share purchase, payment or brokerage transaction\./, "The closed card must not claim a financial transaction occurred.");
+assert.match(chat, /Your enquiry has been referred to the broker, who will coordinate the next steps directly with you/, "The follow-up card must preserve the existing broker handoff message.");
+assert.match(chat, /The broker has confirmed completion of your requested process/, "The final thank-you card must follow confirmed broker completion.");
 console.log(JSON.stringify({
   status: "passed",
   identityValidationCases: 5,
@@ -228,14 +228,14 @@ assert.match(chat, /value="details">Contact details card/, "Management must be a
 assert.match(chat, /value="review">Review card/, "Management must be able to resend the review stage after details have been collected.");
 assert.match(chat, /value="submitted">Submission confirmation/, "Management must be able to send the submission confirmation after the customer reaches review.");
 assert.match(chat, /journey_step:'submitted',title:'Enquiry submitted'/, "Manual submission confirmation must use the customer-facing submitted card.");
-assert.match(chat, /Investment enquiry update/, "Historical payment-stage cards must be rendered as information-only enquiry updates.");
-assert.match(chat, /For share purchases, contact a regulated brokerage authorised to serve your country/, "The customer must be directed to an appropriately regulated brokerage for share purchases.");
-assert.match(chat, /Close this information enquiry\? This does not confirm a share purchase or payment\./, "Closing must state that no share purchase or payment is being confirmed.");
-assert.match(chat, /Your information enquiry has been closed\. This does not represent a share purchase, payment or brokerage transaction\./, "The final status card must not claim a financial transaction occurred.");
-assert.doesNotMatch(chat, /sendManualInvestmentPaymentCard|sendManualInvestmentWalletCard|sendManualInvestmentVerificationCard/, "The customer journey must not issue crypto-payment instructions or wallet addresses.");
-assert.doesNotMatch(chat, /AUTHORIZED BROKER BTC ADDRESS|tm-btc-address-box/, "Historic BTC-related stages must not render actionable wallet-address details.");
+assert.match(chat, /journeyStep==='payment_info'/, "The customer must receive the saved Bitcoin payment-method card.");
+assert.match(chat, /journeyStep==='payment_waiting'/, "The customer Continue action must persist the waiting-for-address card.");
+assert.match(chat, /journey_step:'payment_address'/, "The Admin Inbox must send the BTC address into the same saved conversation.");
+assert.match(chat, /journey_step:'payment_reported'/, "The customer's payment notification must be saved as pending verification.");
+assert.match(chat, /const sendManualInvestmentPaymentCard=async/);assert.match(chat, /const sendManualInvestmentWalletCard=async/);assert.match(chat, /const sendManualInvestmentVerificationCard=async/);
+assert.match(chat, /AUTHORIZED BROKER BTC ADDRESS/);assert.match(chat, /tm-btc-address-box/);
 assert.doesNotMatch(chat, /Upload payment receipt|action==='payment_receipt'|tm-btc-upload-button/, "The customer investment journey must not request or accept receipt uploads.");
 assert.ok(chat.includes('className="tm-admin-investment-workspace"'), "Investment actions must render inside one premium admin workspace.");
 assert.ok(chat.includes("tm-admin-workspace-status"), "The investment workspace must show the customer's current stage and AI/manual control mode.");
 assert.ok(chat.includes("const isInvestmentThread = (thread?:Thread) => thread?.enquiryType==='investment' || thread?.hasInvestmentEnquiry===true;"), "Admin investment actions must recognise saved investment records even when the conversation type is stale.");
-assert.match(chat, /Tesla Markets does not accept investment funds, cryptocurrency transfers or payment evidence/, "The information-only card must state that the chat does not accept investment payments.");
+assert.match(chat, /journey_step:'payment_info'/);assert.match(chat, /Bitcoin \(BTC\)/);
