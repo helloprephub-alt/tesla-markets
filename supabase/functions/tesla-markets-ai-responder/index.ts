@@ -1029,7 +1029,7 @@ const paymentIntentBody = customerMessage.body
         reply = "I can help with general information about TSLA, but Tesla Markets cannot accept investment deposits, BTC transfers or payment receipts. Please do not send funds or share payment evidence in this chat. If you decide to purchase shares, use a regulated brokerage authorised to serve your country.";
       } else if (intent !== "investment_explanation") {
         intent = "investment_information";
-        reply = "Tesla, Inc. trades on Nasdaq under the ticker TSLA. I can help explain the company, its shares, market terminology and where to find official investor information. Tesla Markets is an independent information service, not a brokerage and does not execute share trades. Management can relay payment instructions supplied by the appointed broker; the AI never generates wallet details, and management verifies reported transfers with the broker. What would you like to understand first?";
+        reply = "Tesla, Inc. trades on Nasdaq under the ticker TSLA. I can explain the company, its shares, market terminology and where to find official investor information. Tesla Markets provides information only; share purchases must be made through a regulated brokerage authorised to serve your country. What would you like to understand first?";
       }
     } else if (hasPaymentIntent) {
       intent = "payment_method_confirmation"; requiresManagement = false;
