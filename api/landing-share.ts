@@ -1,4 +1,5 @@
-import { buildVisitTrackingScript } from './_lib/visit-tracking.js';\nimport { models } from '../src/vehicle-catalog.js';
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
+import { models } from '../src/vehicle-catalog.js';
 import { storeProducts } from '../src/marketplace-catalog.js';
 import { serializeJsonLd } from './_lib/seo-structured-data.js';
 
