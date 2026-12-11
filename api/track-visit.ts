@@ -9,7 +9,7 @@ function getHeader(req: Request, name: string): string { const raw=req.headers[n
 function classify(userAgent: string) {
  const ua=userAgent.toLowerCase();
  const device=/ipad|tablet/.test(ua)?'tablet':/mobile|iphone|android/.test(ua)?'mobile':'desktop';
- const browser=/edg\\//i.test(userAgent)?'Edge':/firefox\\//i.test(userAgent)?'Firefox':/chrome\\//i.test(userAgent)?'Chrome':/safari\\//i.test(userAgent)?'Safari':'Other';
+ const browser=/edg\//i.test(userAgent)?'Edge':/firefox\//i.test(userAgent)?'Firefox':/chrome\//i.test(userAgent)?'Chrome':/safari\//i.test(userAgent)?'Safari':'Other';
  const os=/windows/i.test(userAgent)?'Windows':/android/i.test(userAgent)?'Android':/iphone|ipad|ios/i.test(userAgent)?'iOS':/mac os/i.test(userAgent)?'macOS':/linux/i.test(userAgent)?'Linux':'Other';
  return {device,browser,os};
 }
@@ -20,7 +20,7 @@ export default async function handler(req: Request,res: ServerResponse) {
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  const host=(getHeader(req,'x-forwarded-host')||getHeader(req,'host')).split(',')[0].trim().toLowerCase();
  const origin=getHeader(req,'origin');
- const allowedHost=host==='teslamarketsofficial.com'||host==='www.teslamarketsofficial.com'||/^tesla-markets-[a-z0-9-]+-tesla-5c9c\\.vercel\\.app$/.test(host);
+ const allowedHost=host==='teslamarketsofficial.com'||host==='www.teslamarketsofficial.com'||/^tesla-markets-[a-z0-9-]+-tesla-5c9c\.vercel\.app$/.test(host);
  if(!allowedHost)return send(403,{error:'Origin not allowed'});
  if(origin){try{if(new URL(origin).host.toLowerCase()!==host)return send(403,{error:'Origin not allowed'});}catch{return send(403,{error:'Origin not allowed'});}}
  if(getHeader(req,'dnt')==='1'||getHeader(req,'sec-gpc')==='1')return send(202,{ok:true,tracked:false,reason:'privacy-preference'});\n const userAgent=getHeader(req,'user-agent');
