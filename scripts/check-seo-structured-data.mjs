@@ -93,12 +93,13 @@ assert.equal(completeVehicle.offers.shippingDetails.shippingDestination.addressC
 assert.equal(completeVehicle.offers.hasMerchantReturnPolicy.merchantReturnDays, 30);
 assert.equal(completeVehicle.aggregateRating.reviewCount, 8);
 JSON.parse(seo.serializeJsonLd(completeVehicle));
-const sitemapPaths = ['/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
+const sitemapPaths = ['/', '/investment-enquiries/', ...vehicles.models.map(v => '/vehicle/' + v.id), ...catalog.storeProducts.map(p => '/product/' + p.id), '/product/' + catalog.storeProducts[0].id];
 const xml = seo.buildSitemapXml(sitemapPaths, site);
 const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(locations.length, 1 + vehicles.models.length + catalog.storeProducts.length);
+assert.equal(locations.length, 2 + vehicles.models.length + catalog.storeProducts.length);
 assert.equal(new Set(locations).size, locations.length);
 assert.ok(locations.includes(site + '/'));
+assert.ok(locations.includes(site + '/investment-enquiries/'));
 assert.ok(locations.every(url => url.startsWith(site + '/')));
 assert.ok(!locations.some(url => /\/(?:admin|api)(?:\/|$)|vercel\.app|preview/i.test(url)));
 assert.throws(() => seo.buildSitemapXml(['https://untrusted.example'], site));
@@ -122,3 +123,25 @@ console.log(JSON.stringify({
   sitemapUrls: locations.length, duplicateSitemapUrls: 0, productAndVehicleStructuredData: 'passed',
   JSONLDScriptEscaping: 'passed', automaticRefreshRedirects: 'removed; CTA retained'
 }, null, 2));
+
+
+const investmentLanding = fs.readFileSync(new URL('../public/investment-enquiries/index.html', import.meta.url), 'utf8');
+assert.ok(investmentLanding.includes('<title>Tesla Investment Information &amp; Enquiries | Tesla Markets</title>'));
+assert.ok(investmentLanding.includes('name="description"'));
+assert.ok(investmentLanding.includes('href="https://teslamarketsofficial.com/investment-enquiries/"'));
+assert.ok(investmentLanding.includes('"@type":"WebPage"'));
+assert.ok(investmentLanding.includes('href="/#markets"'), 'Investment CTA must route into the existing Invest Now section.');
+assert.ok(sitemapApi.includes("'/investment-enquiries/'"), 'Investment landing page must be included in the XML sitemap.');
+
+const vercelConfig = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries' && rule.destination === '/investment-enquiries/index.html'));
+assert.ok(vercelConfig.rewrites.some(rule => rule.source === '/investment-enquiries/' && rule.destination === '/investment-enquiries/index.html'));
+
+assert.ok(investmentLanding.includes('Understanding Tesla, Inc.'));
+assert.ok(investmentLanding.includes('NASDAQ: TSLA'));
+assert.ok(investmentLanding.includes('Energy generation &amp; storage'));
+assert.ok(investmentLanding.includes('Tesla Investor Relations'));
+assert.ok(investmentLanding.includes('Ready to make an enquiry?'));
+assert.ok(investmentLanding.includes('/resources/tesla-hero.jpg'));
+assert.ok(!investmentLanding.includes('Tesla Markets is an independent website'), 'Investment landing page must not display the unwanted footer disclaimer.');
+assert.ok(investmentLanding.includes('Continue to Invest Now'));

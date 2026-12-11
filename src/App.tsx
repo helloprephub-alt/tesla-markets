@@ -715,6 +715,7 @@ function App() {
           <button onClick={() => go('markets')}>Tesla (TSLA)</button>
           <button onClick={() => go('markets')}>SpaceX information</button>
           <button onClick={() => { void requireVerifiedAction({source:'Footer investment enquiry',type:'investment',context:'Tesla investment enquiry'}); }}>Investment enquiries</button>
+          <a href="/investment-enquiries/">Investment information &amp; enquiries</a>
         </div>
         <div>
           <b>Company</b>
@@ -861,7 +862,7 @@ function App() {
         <div className="eyebrow dark">{t("intro")}</div>
         <h2>{publicContent.homeHeadline}</h2>
         <p>{publicContent.homeDescription}</p>
-        <div className="home-intro-actions"><button className="btn btn-dark" onClick={()=>{void requireVerifiedAction({source:'Invest Now',type:'investment',context:'Tesla investment enquiry — I would like to speak directly with Tesla Markets Management.'});}}>{t("investNow")} <ArrowUpRight size={16}/></button><button className="btn btn-outline" onClick={()=>go('shop')}>{t("shop")} <ArrowUpRight size={16}/></button></div>
+        <div className="home-intro-actions"><button className="btn btn-dark" onClick={()=>{void requireVerifiedAction({source:'Invest Now',type:'investment',context:'Tesla investment enquiry — I would like to speak directly with Tesla Markets Management.'});}}>{t("investNow")} <ArrowUpRight size={16}/></button><button className="btn btn-outline" onClick={()=>go('shop')}>{t("shop")} <ArrowUpRight size={16}/></button><a className="btn btn-outline" href="/investment-enquiries/">Investment information</a></div>
       </section>
       <section className="home-shop-preview" aria-label="Tesla Markets Christmas shop promotion">
         <div className="home-shop-preview-heading">
