@@ -125,20 +125,40 @@ assert.ok(!chat.includes("<InvestmentJourney")&&!chat.includes("import { Investm
   "The old replaceable single-component investment form must not be mounted in the chat.");
 assert.ok(responder.includes('journey_step: "welcome"'),
   "Free-text investment intent must return the same first welcome card.");
-assert.ok(responder.includes('if (investmentFlow && !investmentConversation && intent === "investment_information")'),
-  "Only the first investment-intent message may create the welcome card; follow-ups must not repeat it.");
+assert.ok(responder.includes('if (investmentFlow && intent === "investment_information")')&&responder.includes("activeInvestmentStage?.structured_data?.journey_step"),
+  "A free-text investment intent must create the first welcome card, while an already-active stage suppresses repeated welcome cards and generic prose.");
 assert.ok(responder.includes('update({ enquiry_type: "investment", vehicle_model: null'),
   "A free-text investment intent must persist the investment conversation type and clear stale vehicle context.");
 assert.ok(responder.includes('if (investmentFlowMessage && intent !== "investment_information")'),
   "The initial investment welcome message must not create an incomplete enquiry record before the customer submits the chat journey.");
-assert.ok(responder.includes('if (investmentFlow && !investmentConversation && intent === "investment_information") reply = "";'),
-  "A broad investment intent must not add a duplicate plain-text summary beside the welcome card.");
+assert.ok(responder.includes('if (investmentFlow && intent === "investment_information") reply = "Welcome to Tesla Markets — your guided investment information enquiry starts here."'),
+  "The responder welcome card must retain a non-empty message body so database content constraints do not reject the structured card.");
+assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(startsInvestmentJourney&&!hasInvestmentJourney)"),
+  "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
+assert.ok(chat.includes('/\\b(invest(?:ment|ing)?|tsla')&&chat.includes('stock\\s+(?:market|price|ticker)'),
+  "Investment intent matching must use real regex word boundaries and whitespace tokens.");
+assert.ok(chat.includes('/^\\S+@\\S+\\.\\S+$/'),
+  "The customer email field must validate a real email address rather than a literal backslash sequence.");
+assert.ok(chat.includes("!/^\\S+@\\S+\\.\\S+$/.test(email)"),
+  "The final investment submission must use the same working email validation as the details card.");
+assert.ok(chat.includes("sendQuickMessage")&&chat.includes("message_type:'investment_summary'"),
+  "Quick-action investment prompts must enter the same guided welcome-card journey as manually typed messages.");
+assert.ok(chat.includes("await refresh();\n      return true;"),
+  "Quick-action investment cards must refresh into the visible chat immediately after insertion.");
+assert.ok(!chat.includes("sender_role:'customer',body:''"),
+  "Every structured investment card must satisfy the support_messages non-empty-content constraint.");
+assert.ok(chat.includes("if(!hasInvestmentJourney){")&&chat.includes("message_type:'investment_summary'"),
+  "Investment conversations must stay on the guided card path instead of receiving generic AI paragraphs.");
 assert.ok(adminUi.includes("requestedAmount:value('Requested investment amount').replace("),
   "The Admin Console must parse the submitted USD amount without losing its currency.");
 assert.ok(adminUi.includes("customerCountry:value('Customer country')"),
   "The Admin Console must surface the country submitted with the investment enquiry.");
 assert.ok(adminUi.includes("Open chat"),
   "Investment enquiry records must provide a direct link to the customer's support conversation.");
+assert.ok(chat.includes("investmentConversationIds")&&chat.includes("investmentRows"),
+  "Admin inbox must identify linked investment enquiries even when the conversation classification was not set by the old responder.");
+assert.ok(chat.includes("investmentStageRows")&&chat.includes("hasInvestmentEnquiry"),
+  "Admin inbox must classify active investment card conversations while only enabling progress actions after submission.");
 assert.ok(chat.includes("message_type:'investment_progress'"),
   "Management must be able to send customer-visible investment progress cards.");
 assert.ok(chat.includes("Confirm that the broker has directly verified completion"),
