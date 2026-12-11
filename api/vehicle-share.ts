@@ -1,4 +1,4 @@
-import { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';\nimport { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
 import { buildVehicleStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
 
@@ -126,6 +126,6 @@ export default async function handler(req: Request, res: Response): Promise<void
     '</dl></section>' +
     '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' + reviewHtml +
     '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" fetchpriority="high" loading="eager" decoding="async" style="max-width:100%;height:auto"></figure>' +
-    '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main></body></html>';
+    '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main>' + buildVisitTrackingScript('vehicle:' + vehicle.id) + '</body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
