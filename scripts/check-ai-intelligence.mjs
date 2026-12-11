@@ -161,7 +161,7 @@ assert.ok(chat.includes("investmentStageRows")&&chat.includes("hasInvestmentEnqu
   "Admin inbox must classify active investment card conversations while only enabling progress actions after submission.");
 assert.ok(chat.includes("message_type:'investment_progress'"),
   "Management must be able to send customer-visible investment progress cards.");
-assert.ok(chat.includes("Close this information enquiry? This does not confirm a share purchase or payment."),
-  "The final management action must close an information enquiry without claiming broker payment verification.");
+assert.ok(chat.includes("Confirm that the broker has directly verified completion") && chat.includes("journey_step:'payment_verified'"),
+  "The final management action must require broker verification before the thank-you stage.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
