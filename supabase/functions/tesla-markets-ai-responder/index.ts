@@ -917,6 +917,31 @@ const paymentIntentBody = customerMessage.body
       if(cartSaveError)throw cartSaveError;
     }
     const investmentFlow = investmentConversation || intent.startsWith("investment") || incomingInvestmentTopic;
+    if (investmentFlow) {
+      // A durable customer-facing investment journey card takes precedence over
+      // the generic language responder. Never replace an active stage with prose.
+      const { data: activeInvestmentStage, error: activeInvestmentStageError } = await admin
+        .from("support_messages")
+        .select("structured_data")
+        .eq("conversation_id", conversationId)
+        .eq("message_type", "investment_summary")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (activeInvestmentStageError) throw activeInvestmentStageError;
+      if (activeInvestmentStage?.structured_data?.journey_step) {
+        await admin.from("ai_responder_runs")
+          .update({ status: "completed", updated_at: new Date().toISOString() })
+          .eq("message_id", messageId);
+        return json({ ok: true, silent: true, investment_journey_active: true, stage: activeInvestmentStage.structured_data.journey_step }, 200, headers);
+      }
+      if (incomingInvestmentTopic) {
+        const { error: classifyError } = await admin.from("support_conversations")
+          .update({ enquiry_type: "investment", vehicle_model: null, updated_at: new Date().toISOString() })
+          .eq("id", conversationId);
+        if (classifyError) throw classifyError;
+      }
+    }
     if (paymentChoice) {
       const selectedMethod = paymentChoice[1];
       if (investmentFlow || intent === "investment" || intent.startsWith("investment")) {
