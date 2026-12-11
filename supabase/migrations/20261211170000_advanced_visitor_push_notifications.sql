@@ -60,7 +60,11 @@ begin
     else left(regexp_replace(v_source, '^www\\.', ''), 50)
   end;
 
-  v_page := coalesce(nullif(btrim(new.landing_path),''), nullif(btrim(new.page),''), 'Website');
+  v_page := case
+    when nullif(btrim(new.landing_path),'') is not null and btrim(new.landing_path) <> '/'
+      then btrim(new.landing_path)
+    else coalesce(nullif(btrim(new.page),''), nullif(btrim(new.landing_path),''), 'Website')
+  end;
   v_page := left(regexp_replace(v_page, '^landing:', ''), 70);
   v_page := initcap(replace(replace(v_page, '/', ' / '), '-', ' '));
   v_device := coalesce(nullif(new.os_name,''), nullif(new.device_type,''), 'Device unavailable');
