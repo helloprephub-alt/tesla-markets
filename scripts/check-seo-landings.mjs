@@ -11,16 +11,16 @@ const expected = ['vehicles','shop','about','contact','faq','how','markets'];
 for (const slug of expected) {
   assert.ok(routes.some(route => route.source === '/' + slug && route.destination === '/api/landing-share?slug=' + slug), 'Missing public route rewrite: ' + slug);
   assert.ok(landing.includes(slug + ':'), 'Missing server-rendered landing page content: ' + slug);
-  assert.ok(sitemap.includes("' /" + slug + "'".trim()), 'Missing sitemap route: ' + slug);
+  assert.ok(sitemap.includes("'/"+slug+"'"), 'Missing sitemap route: ' + slug);
 }
 assert.match(landing, /<meta name="description" content=/);
 assert.match(landing, /<link rel="canonical" href=/);
-assert.match(landing, /application\\/ld\\+json/);
-assert.match(landing, /not affiliated with or endorsed by Tesla, Inc\\./);
-assert.match(robots, /Disallow: \\/admin/);
-assert.match(robots, /Disallow: \\/api\\//);
+assert.match(landing, /application\/ld\+json/);
+assert.match(landing, /not affiliated with or endorsed by Tesla, Inc\./);
+assert.match(robots, /Disallow: \/admin/);
+assert.match(robots, /Disallow: \/api\//);
 assert.match(app, /const pageSeo: Record<Page/);
 assert.match(app, /noindex, nofollow/);
-assert.match(sitemap, /models\\.map/);
-assert.match(sitemap, /storeProducts\\.map/);
+assert.match(sitemap, /models\.map/);
+assert.match(sitemap, /storeProducts\.map/);
 console.log(JSON.stringify({status:'passed',publicLandingRoutes:expected.length,uniqueMetadata:'present',canonicalTags:'present',privateRouteNoindex:'present',sitemapCoverage:'present'},null,2));
