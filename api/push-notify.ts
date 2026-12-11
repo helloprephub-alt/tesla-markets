@@ -34,7 +34,7 @@ export default async function handler(request: IncomingRequest, response: Server
   if (!publicKey || !privateKey) return send(503, { error: 'Push keys are not configured' });
 
   let payload: {
-    record?: { id?: string; body?: string; conversation_id?: string; customer_name?: string; url?: string };
+    record?: { id?: string; title?: string; body?: string; conversation_id?: string; customer_name?: string; url?: string };
     subscriptions?: PushSubscriptionRecord[];
   } | null = null;
   try {
@@ -76,8 +76,9 @@ export default async function handler(request: IncomingRequest, response: Server
     : adminUrl;
   const requestedUrl = typeof payload.record.url === 'string' ? payload.record.url : '';
   const notificationUrl = requestedUrl.startsWith('/') && !requestedUrl.startsWith('//') ? requestedUrl : fallbackUrl;
+  const notificationTitle = (payload.record.title || `Tesla Markets alert · ${payload.record.customer_name || 'Customer'}`).replace(/\s+/g, ' ').slice(0, 120);
   const message = JSON.stringify({
-    title: `Tesla Markets alert · ${payload.record.customer_name || 'Customer'}`,
+    title: notificationTitle,
     body,
     tag: payload.record.id || 'tesla-customer-message',
     url: notificationUrl,
