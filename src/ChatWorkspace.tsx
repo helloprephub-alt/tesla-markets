@@ -127,7 +127,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
     const amountValid=investmentAmount.trim()!==''&&Number.isFinite(Number(investmentAmount))&&Number(investmentAmount)>0&&Number(investmentAmount)<=1000000000000;
     const detailsValid=investmentName.trim().length>=2&&/^\S+@\S+\.\S+$/.test(investmentEmail.trim())&&investmentPhone.trim().length>=5&&investmentCountry.trim().length>=2;
     return <article className="tm-rich-card tm-rich-card-investment_summary tm-investment-stage-card">
-      <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span><span className="tm-investment-stage-step">{journeyStep==='welcome'?'WELCOME':journeyStep==='amount'?'STEP 01 OF 04':journeyStep==='details'?'STEP 02 OF 04':journeyStep==='review'?'STEP 03 OF 04':journeyStep==='submitted'?'CONFIRMATION':['payment_info','payment_waiting','payment_address','payment_reported','payment_verified'].includes(journeyStep)?'INFORMATION UPDATE':'CONFIRMATION'}</span></div>
+      <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span><span className="tm-investment-stage-step">{journeyStep==='welcome'?'WELCOME':journeyStep==='amount'?'STEP 01 OF 04':journeyStep==='details'?'STEP 02 OF 04':journeyStep==='review'?'STEP 03 OF 04':journeyStep==='submitted'?'CONFIRMATION':['payment_info','payment_waiting','payment_method_review','payment_address','payment_reported','payment_verified'].includes(journeyStep)?'INFORMATION UPDATE':'CONFIRMATION'}</span></div>
       {journeyStep==='welcome'&&<>
         <div className="tm-rich-card-heading"><h3>Welcome to Tesla Markets</h3><p>Your investment information journey starts here.</p></div>
         <section className="tm-investment-overview"><div className="tm-investment-overview-kicker">MARKET IDENTIFIER · NASDAQ</div><div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div><p className="tm-investment-positive-copy">Explore Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA) through a guided, step-by-step conversation.</p><div className="tm-investment-next-step"><span>YOUR NEXT STEP</span><b>Select Continue to begin. We will guide you through each stage.</b></div></section>
@@ -169,6 +169,10 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
         <div className="tm-rich-card-heading"><h3>Preparing your BTC address</h3><p>Your payment request is with an authorized representative. Please wait while the broker-provided address is confirmed and sent to you.</p></div>
         <div className="tm-btc-waiting"><span className="tm-btc-spinner"/><b>Waiting for payment address</b><small>Keep this conversation open. Do not send funds until the address appears in this chat.</small></div>
         <section className="tm-btc-payment-amount"><span>EXACT REQUESTED AMOUNT</span><strong>{usd(String(data.amount||''))} USD</strong></section>
+      </>}
+      {journeyStep==='payment_method_review'&&<>
+        <div className="tm-rich-card-heading"><h3>Payment method review update</h3><p>Tesla Markets Management has posted an update. The previous waiting status is no longer active. Please wait for any further information from management.</p></div>
+        <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Management update sent · Waiting status cleared</b></div>
       </>}
       {journeyStep==='payment_address'&&<>
         <div className="tm-rich-card-heading"><h3>Your Bitcoin payment address</h3><p>Use the BTC address provided by management and send exactly the requested amount over the Bitcoin network.</p></div>
@@ -1277,7 +1281,16 @@ export function AdminInbox() {
         ]);
         throw messageError;
       }
-      await recordAdminAction('admin_investment_progress_card_sent',{stage:investmentProgressStage,status:update.status});
+      if(investmentProgressStage==='payment_method_review'){
+        const {data:waitingRows,error:waitingReadError}=await supabase.from('support_messages').select('id,structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(20);
+        if(waitingReadError)throw waitingReadError;
+        const waitingRow=(waitingRows||[]).find((row:any)=>row.structured_data?.journey_step==='payment_waiting');
+        if(waitingRow){
+          const {error:clearWaitingError}=await supabase.from('support_messages').update({body:'Payment method review update',structured_data:{...(waitingRow.structured_data||{}),journey_step:'payment_method_review',title:'Payment method review update',status:'management_update_sent',waiting_cleared:true,updated_at:new Date().toISOString()}}).eq('id',waitingRow.id);
+          if(clearWaitingError)throw clearWaitingError;
+        }
+      }
+      await recordAdminAction('admin_investment_progress_card_sent',{stage:investmentProgressStage,status:update.status,waiting_state_cleared:investmentProgressStage==='payment_method_review'});
       await loadMessages();await loadThreads();
       setActionDrawerOpen(false);
     }catch(e){setProblem(errorText(e));}
