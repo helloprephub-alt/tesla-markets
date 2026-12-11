@@ -158,6 +158,17 @@ export default async function handler(req: Request, res: Response): Promise<void
     ? '<p><a href="' + escapeHtml(product.sourceUrl) + '" rel="nofollow noopener noreferrer">View original product reference</a></p>'
     : '';
 
+  const relatedProducts = storeProducts
+    .filter(item => item.id !== product.id && item.department === product.department)
+    .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
+    .slice(0, 4);
+  const relatedHtml = relatedProducts.length
+    ? '<section><h2>More from ' + escapeHtml(product.department) + '</h2><ul>' +
+      relatedProducts.map(item => '<li><a href="/product/' + encodeURIComponent(item.id) + '">' + escapeHtml(item.name) + '</a> — ' + escapeHtml(item.description) + '</li>').join('') +
+      '</ul></section>'
+    : '';
+  const breadcrumbHtml = '<nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li>' + escapeHtml(product.department) + '</li><li aria-current="page">' + escapeHtml(product.name) + '</li></ol></nav>';
+
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -176,11 +187,11 @@ export default async function handler(req: Request, res: Response): Promise<void
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + escapeHtml(product.name) + '">' +
     '<meta name="twitter:description" content="' + escapeHtml(description) + '"><meta name="twitter:image" content="' + escapeHtml(image) + '">' +
     (jsonLd ? '<script type="application/ld+json">' + jsonLd + '</script>' : '') +
-    '</head><body><main><header><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.description) + '</p></header>' +
+    '</head><body><main>' + breadcrumbHtml + '<header><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.description) + '</p></header>' +
     '<section><h2>Product photographs</h2>' + galleryHtml + '</section>' +
     '<section><h2>Product information</h2><dl>' + details + '</dl></section>' +
     '<section><h2>What to check before ordering</h2><p>' + escapeHtml(getProductBuyingGuidance(product)) + '</p><p>Confirm the current catalogue price, shipping destination, taxes, delivery estimate, return conditions and seller identity in a written order summary before payment.</p></section>' +
-    sourceLink + reviewHtml +
+    '<p><a href="/shop">Browse the full product catalogue</a></p>' + relatedHtml + sourceLink + reviewHtml +
     '<footer><p>Tesla Markets is independently operated and is not affiliated with or endorsed by Tesla, Inc.</p></footer>' +
     '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main>' + buildVisitTrackingScript('product:' + product.id) + '</body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
