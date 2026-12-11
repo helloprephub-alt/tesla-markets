@@ -1,3 +1,4 @@
+import { truncateMetaDescription } from './_lib/meta-description.js';
 import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
@@ -51,7 +52,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     : 0;
   const sizeText = product.sizes?.length ? 'Available sizes: ' + product.sizes.join(', ') + '.' : '';
   const priceText = price !== null ? 'Current catalogue price: $' + price.toLocaleString('en-US') + ' USD.' : 'Price on request.';
-  const description = [
+  const description = truncateMetaDescription([
     product.description,
     product.department + ' collection.',
     product.category + '.',
@@ -59,7 +60,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     discountPercent ? 'Catalogue discount: ' + discountPercent + ' percent.' : '',
     sizeText,
     product.availability
-  ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
+  ].filter(Boolean).join(' '));
   const image = product.image || site + '/icons/tesla-app-icon-512.png';
   const images = uniqueImages(product);
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
