@@ -843,7 +843,7 @@ export function AdminInbox() {
   const [paymentAccountInstructions,setPaymentAccountInstructions]=useState('');
   const [manualVehicles,setManualVehicles]=useState<any[]>([]);
   const [manualVehicleSlug,setManualVehicleSlug]=useState('');
-  const [investmentProgressStage,setInvestmentProgressStage]=useState<'under_review'|'broker_follow_up'|'completed'>('under_review');
+  const [investmentProgressStage,setInvestmentProgressStage]=useState<'under_review'|'payment_method_review'|'broker_follow_up'|'completed'>('payment_method_review');
   const [manualInvestmentStage,setManualInvestmentStage]=useState<'welcome'|'amount'|'details'|'review'|'submitted'|'payment_info'|'payment_waiting'|'payment_reported'>('welcome');
   const [manualInvestmentAmount,setManualInvestmentAmount]=useState('');
   const [manualInvestmentWalletAddress,setManualInvestmentWalletAddress]=useState('');
@@ -1172,6 +1172,13 @@ export function AdminInbox() {
         label:'Under review',
         body:'Tesla Markets Management is reviewing your investment enquiry. We will share the next update in this conversation.'
       },
+      payment_method_review:{
+        status:'under_review',
+        title:'Payment method review',
+        subtitle:'MANAGEMENT UPDATE',
+        label:'Payment method under review',
+        body:'Tesla Markets Management is reviewing the saved payment-method information for this enquiry. We will post the next update in this conversation. Please do not make a payment while this review is in progress.'
+      },
       broker_follow_up:{
         status:'referred_for_verification',
         title:'Broker follow-up',
@@ -1382,7 +1389,7 @@ export function AdminInbox() {
   <div className="tm-admin-workspace-group">
     <div className="tm-admin-workspace-group-heading"><b>03 · Additional investment actions</b><small>Information and status cards for the same customer conversation.</small></div>
     <button type="button" onClick={()=>void sendInvestmentInfoCard()} disabled={busy||!selected}>Send investment information card</button>
-    <label>Enquiry status<select aria-label="Investment enquiry progress" value={investmentProgressStage} onChange={e=>setInvestmentProgressStage(e.target.value as 'under_review'|'broker_follow_up'|'completed')}><option value="under_review">Under review</option><option value="broker_follow_up">Regulated brokerage information</option><option value="completed">Close information enquiry</option></select></label>
+    <label>Enquiry status<select aria-label="Investment enquiry progress" value={investmentProgressStage} onChange={e=>setInvestmentProgressStage(e.target.value as 'under_review'|'broker_follow_up'|'completed')}><option value="under_review">Under review</option><option value="payment_method_review">Saved payment method · review update</option><option value="broker_follow_up">Regulated brokerage information</option><option value="completed">Close information enquiry</option></select></label>
     <button type="button" onClick={()=>void sendInvestmentProgressCard()} disabled={busy||!selected}>{busy?'Sending…':'Send investment status card'}</button>
   </div>
 </section>}
