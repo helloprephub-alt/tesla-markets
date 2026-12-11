@@ -8,8 +8,10 @@ export default function handler(req: Request, res: Response): void {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD'); res.status(405).send('Method not allowed'); return;
   }
+  const publicLandingPages = ['/vehicles', '/shop', '/about', '/contact', '/faq', '/how', '/markets'];
   const paths = [
     '/',
+    ...publicLandingPages,
     ...models.map(vehicle => '/vehicle/' + encodeURIComponent(vehicle.id)),
     ...storeProducts.map(product => '/product/' + encodeURIComponent(product.id))
   ];

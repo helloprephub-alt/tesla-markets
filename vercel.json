@@ -4,6 +4,13 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/product/:productId", "destination": "/api/product-share?productId=:productId" },
     { "source": "/vehicle/:modelId", "destination": "/api/vehicle-share?modelId=:modelId" },
+    { "source": "/vehicles", "destination": "/api/landing-share?slug=vehicles" },
+    { "source": "/shop", "destination": "/api/landing-share?slug=shop" },
+    { "source": "/about", "destination": "/api/landing-share?slug=about" },
+    { "source": "/contact", "destination": "/api/landing-share?slug=contact" },
+    { "source": "/faq", "destination": "/api/landing-share?slug=faq" },
+    { "source": "/how", "destination": "/api/landing-share?slug=how" },
+    { "source": "/markets", "destination": "/api/landing-share?slug=markets" },
     { "source": "/((?!api/|resources/|assets/|icons/|favicon).*)", "destination": "/index.html" }
   ]
 }
