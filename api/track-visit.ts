@@ -23,7 +23,7 @@ export default async function handler(req: Request,res: ServerResponse) {
  const allowedHost=host==='teslamarketsofficial.com'||host==='www.teslamarketsofficial.com'||/^tesla-markets-[a-z0-9-]+-tesla-5c9c\\.vercel\\.app$/.test(host);
  if(!allowedHost)return send(403,{error:'Origin not allowed'});
  if(origin){try{if(new URL(origin).host.toLowerCase()!==host)return send(403,{error:'Origin not allowed'});}catch{return send(403,{error:'Origin not allowed'});}}
- const userAgent=getHeader(req,'user-agent');
+ if(getHeader(req,'dnt')==='1'||getHeader(req,'sec-gpc')==='1')return send(202,{ok:true,tracked:false,reason:'privacy-preference'});\n const userAgent=getHeader(req,'user-agent');
  if(!userAgent||/bot|crawler|spider|slurp|facebookexternalhit|whatsapp|telegrambot|headless|lighthouse|pagespeed/i.test(userAgent))return send(202,{ok:true,tracked:false,reason:'automated-or-unidentified-client'});
  let payload: VisitPayload;
  try{const raw=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!raw||typeof raw!=='object')return send(400,{error:'Invalid visit payload'});payload=raw as VisitPayload;}catch{return send(400,{error:'Invalid visit payload'});}
