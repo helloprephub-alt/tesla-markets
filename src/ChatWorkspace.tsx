@@ -1156,7 +1156,7 @@ export function AdminInbox() {
         body:'Tesla Markets Management is reviewing your investment enquiry. We will share the next update in this conversation.'
       },
       broker_follow_up:{
-        status:'referred_for_verification',
+        status:'awaiting_response',
         title:'Broker information',
         subtitle:'REGULATED BROKERAGE INFORMATION',
         label:'Broker information',
@@ -1357,7 +1357,7 @@ export function AdminInbox() {
   <div className="tm-admin-workspace-group">
     <div className="tm-admin-workspace-group-heading"><b>03 · Additional investment actions</b><small>Information and status cards for the same customer conversation.</small></div>
     <button type="button" onClick={()=>void sendInvestmentInfoCard()} disabled={busy||!selected}>Send investment information card</button>
-    <label>Enquiry status<select aria-label="Investment enquiry progress" value={investmentProgressStage} onChange={e=>setInvestmentProgressStage(e.target.value as 'under_review'|'broker_follow_up'|'completed')}><option value="under_review">Under review</option><option value="broker_follow_up">Broker follow-up</option><option value="completed">Completed · only after payment verification</option></select></label>
+    <label>Enquiry status<select aria-label="Investment enquiry progress" value={investmentProgressStage} onChange={e=>setInvestmentProgressStage(e.target.value as 'under_review'|'broker_follow_up'|'completed')}><option value="under_review">Under review</option><option value="broker_follow_up">Regulated brokerage information</option><option value="completed">Close information enquiry</option></select></label>
     <button type="button" onClick={()=>void sendInvestmentProgressCard()} disabled={busy||!selected}>{busy?'Sending…':'Send investment status card'}</button>
   </div>
 </section>}
