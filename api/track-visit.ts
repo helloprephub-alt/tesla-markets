@@ -30,13 +30,11 @@ export default async function handler(req: Request,res: ServerResponse) {
  const page=value(payload.page,120),visitorId=value(payload.visitorId,100);
  if(!page||!visitorId||!visitorId.startsWith('visitor_'))return send(400,{error:'Page and visitor ID are required'});
  if(/^(admin|chat|login|signup|dashboard|portfolio|history|profile|orders)(:|$)/i.test(page))return send(202,{ok:true,tracked:false,reason:'private-page'});
- const supabaseUrl=process.env.VITE_SUPABASE_URL,serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(!supabaseUrl||!serviceKey)return send(503,{error:'Visitor analytics are not configured'});
- const db=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
- const recentSince=new Date(Date.now()-5000).toISOString();
- const {data:duplicate,error:duplicateError}=await db.from('site_visits').select('id').eq('visitor_id',visitorId).eq('page',page).gte('created_at',recentSince).limit(1).maybeSingle();
- if(duplicateError)return send(500,{error:'Could not verify visit event'});
- if(duplicate)return send(200,{ok:true,tracked:false,reason:'duplicate'});
+ const supabaseUrl=process.env.VITE_SUPABASE_URL,anonKey=process.env.VITE_SUPABASE_ANON_KEY;
+ if(!supabaseUrl||!anonKey)return send(503,{error:'Visitor analytics are not configured'});
+ // Public visit insertion is constrained by the existing site_visits RLS insert policy.
+ // The publishable key is intentionally used; no service-role secret is required or exposed.
+ const db=createClient(supabaseUrl,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
  const countryCode=getHeader(req,'x-vercel-ip-country').toUpperCase().slice(0,2);
  const city=decodeHeader(getHeader(req,'x-vercel-ip-city')),region=decodeHeader(getHeader(req,'x-vercel-ip-country-region'));
  const referrerHost=safeReferrerHost(value(payload.referrer,1000)),utmSource=value(payload.utmSource,120),utmMedium=value(payload.utmMedium,120),utmCampaign=value(payload.utmCampaign,160);
