@@ -159,9 +159,33 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
         <div className="tm-rich-card-heading"><h3>Thank you</h3><p>Your enquiry has been received. Management will coordinate the next step in this conversation.</p></div>
         <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Submitted · Conversation open</b></div>
       </>}
-      {['payment_info','payment_waiting','payment_address','payment_reported','payment_verified'].includes(journeyStep)&&<>
-        <div className="tm-rich-card-heading"><h3>Investment enquiry update</h3><p>This conversation is for general information only. Tesla Markets does not accept investment funds, cryptocurrency transfers or payment evidence. For share purchases, contact a regulated brokerage authorised to serve your country.</p></div>
-        <div className="tm-investment-next-step"><span>ENQUIRY STATUS</span><b>Management follow-up required</b></div>
+      {journeyStep==='payment_info'&&<>
+        <div className="tm-rich-card-heading"><h3>Bitcoin payment information</h3><p>Your selected payment method is Bitcoin. Review the exact amount below before continuing.</p></div>
+        <div className="tm-btc-payment-brand"><span className="tm-btc-coin">₿</span><div><b>Bitcoin (BTC)</b><small>BITCOIN NETWORK</small></div></div>
+        <section className="tm-btc-payment-amount"><span>EXACT REQUESTED AMOUNT</span><strong>{usd(String(data.amount||''))} USD</strong><p>Send exactly the amount shown. The BTC wallet address will be supplied separately by Tesla Markets Management.</p></section>
+        {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('payment_continue',{})}>Continue <ArrowRight size={17}/></button>}
+      </>}
+      {journeyStep==='payment_waiting'&&<>
+        <div className="tm-rich-card-heading"><h3>Preparing your BTC address</h3><p>Your payment request is with an authorized representative. Please wait while the broker-provided address is confirmed and sent to you.</p></div>
+        <div className="tm-btc-waiting"><span className="tm-btc-spinner"/><b>Waiting for payment address</b><small>Keep this conversation open. Do not send funds until the address appears in this chat.</small></div>
+        <section className="tm-btc-payment-amount"><span>EXACT REQUESTED AMOUNT</span><strong>{usd(String(data.amount||''))} USD</strong></section>
+      </>}
+      {journeyStep==='payment_address'&&<>
+        <div className="tm-rich-card-heading"><h3>Your Bitcoin payment address</h3><p>Use the BTC address provided by management and send exactly the requested amount over the Bitcoin network.</p></div>
+        <div className="tm-btc-payment-brand"><span className="tm-btc-coin">₿</span><div><b>Bitcoin (BTC)</b><small>NETWORK · BTC ONLY</small></div></div>
+        <section className="tm-btc-payment-amount"><span>EXACT REQUESTED AMOUNT</span><strong>{usd(String(data.amount||''))} USD</strong></section>
+        <div className="tm-btc-address-box"><span>AUTHORIZED BROKER BTC ADDRESS</span><code>{String(data.wallet_address||'')}</code><button type="button" onClick={()=>{void navigator.clipboard?.writeText(String(data.wallet_address||''));}}><Copy size={15}/> Copy address</button></div>
+        <p className="tm-rich-card-note">Network: Bitcoin (BTC). Confirm the address and network carefully before sending. Transfers may be irreversible.</p>
+        {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('payment_sent',{})}>I have sent payment <ArrowRight size={17}/></button>}
+      </>}
+      {journeyStep==='payment_reported'&&<>
+        <div className="tm-rich-card-heading"><h3>Payment notification received</h3><p>Thank you for letting us know. Management is now checking the payment status with the authorized broker. No receipt upload is required.</p></div>
+        <div className="tm-btc-waiting"><span className="tm-btc-spinner"/><b>Awaiting payment verification</b><small>Keep this conversation open. We will send an update here when verification is complete.</small></div>
+      </>}
+      {journeyStep==='payment_verified'&&<>
+        <div className="tm-rich-card-heading"><h3>Thank you for investing with Tesla Markets</h3><p>Your payment has been verified with the authorized broker. Thank you for choosing Tesla Markets.</p></div>
+        <div className="tm-investment-next-step"><span>PAYMENT STATUS</span><b>Successfully verified by management</b></div>
+        <p className="tm-rich-card-note">Your broker remains the source of official account and investment records.</p>
       </>}
     </article>;
   }
@@ -559,7 +583,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
       await refresh();
     };
     try{
-      const expectedStage:Record<string,string>={continue:'welcome',amount:'amount',details:'details',submit:'review'};
+      const expectedStage:Record<string,string>={continue:'welcome',amount:'amount',details:'details',submit:'review',payment_continue:'payment_info',payment_sent:'payment_address'};
       const {data:latestStage,error:latestStageError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',threadId).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1).maybeSingle();
       if(latestStageError)throw latestStageError;
       if(!latestStage||latestStage.structured_data?.journey_step!==expectedStage[action])return;
@@ -580,6 +604,11 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
         if(profileError)throw profileError;
         // Keep personal details in the secure profile and structured review card; never echo them as a raw chat message.
         await insertStage({journey_step:'review',title:'Review your enquiry',amount,customer_name:details.name,customer_email:details.email,customer_phone:details.phone,customer_country:details.country});
+      }else if(action==='payment_continue'){
+        await insertStage({journey_step:'payment_waiting',title:'Waiting for Bitcoin address',amount:Number(latestStage.structured_data?.amount||0),currency:'USD',payment_method:'BTC'});
+      }else if(action==='payment_sent'){
+        const amount=Number(latestStage.structured_data?.amount||0);
+        await insertStage({journey_step:'payment_reported',title:'Payment reported',amount,currency:'USD',payment_method:'BTC',verification_status:'awaiting_management'});
       }else if(action==='submit'){
         const amount=Number(payload?.amount);
         const name=String(payload?.customer_name||'').trim();
@@ -594,7 +623,8 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
           const {error:enquiryError}=await supabase.from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId,opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,status:'new'});
           if(enquiryError)throw enquiryError;
         }
-        await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new',note:'Information enquiry only. No funds or payment details are collected.'});
+        await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new'});
+        await insertStage({journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',management_action_required:true});
       }
     }catch(error){setProblem(errorText(error));}
     finally{investmentActionLock.current=false;setBusy(false);}
@@ -814,8 +844,9 @@ export function AdminInbox() {
   const [manualVehicles,setManualVehicles]=useState<any[]>([]);
   const [manualVehicleSlug,setManualVehicleSlug]=useState('');
   const [investmentProgressStage,setInvestmentProgressStage]=useState<'under_review'|'broker_follow_up'|'completed'>('under_review');
-  const [manualInvestmentStage,setManualInvestmentStage]=useState<'welcome'|'amount'|'details'|'review'|'submitted'>('welcome');
+  const [manualInvestmentStage,setManualInvestmentStage]=useState<'welcome'|'amount'|'details'|'review'|'submitted'|'payment_info'|'payment_waiting'|'payment_reported'>('welcome');
   const [manualInvestmentAmount,setManualInvestmentAmount]=useState('');
+  const [manualInvestmentWalletAddress,setManualInvestmentWalletAddress]=useState('');
   useEffect(()=>{let active=true;isCurrentUserAdmin().then(({user:current,isAdmin})=>{if(active)setUser(current&&isAdmin?{id:current.id,email:current.email||''}:null);}).catch(e=>setProblem(errorText(e))).finally(()=>{if(active)setChecking(false);});return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;supabase.from('vehicle_catalog').select('name,model,slug,description,price_usd,availability,images,specifications').eq('is_published',true).in('verification_status',['verified','verified_official','verified_independent','management_approved']).in('availability',['available','limited']).then(({data,error})=>{if(active){if(error)setProblem(error.message);else setManualVehicles(data||[]);}});return()=>{active=false;};},[]);
   const loadThreads=async()=>{try{const {data,error}=await supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,last_message_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,responder_paused,preferred_language,visitor_id,visitor_country,visitor_city,visitor_region,visitor_source').order('last_message_at',{ascending:false,nullsFirst:false});if(error)throw error;const rows=data||[];const ids=rows.map(r=>r.customer_id);const [{data:profiles},{data:investmentRows,error:investmentError},{data:investmentStageRows,error:investmentStageError}]=await Promise.all([ids.length?supabase.from('customer_profiles').select('id,display_name,email,phone').in('id',ids):Promise.resolve({data:[]}),supabase.from('investment_enquiries').select('conversation_id').not('conversation_id','is',null),supabase.from('support_messages').select('conversation_id').eq('message_type','investment_summary')]);if(investmentError)throw investmentError;if(investmentStageError)throw investmentStageError;const submittedInvestmentConversationIds=new Set((investmentRows||[]).map(row=>row.conversation_id).filter(Boolean));const investmentConversationIds=new Set([...submittedInvestmentConversationIds,...(investmentStageRows||[]).map(row=>row.conversation_id).filter(Boolean)]);const names=new Map((profiles||[]).map(p=>[p.id,p]));const mapped=await Promise.all(rows.map(async r=>{const {data:last}=await supabase.from('support_messages').select('body,sender_role,created_at').eq('conversation_id',r.id).order('created_at',{ascending:false}).limit(1).maybeSingle();const profile=names.get(r.customer_id);return{id:r.id,customerId:r.customer_id,visitorName:profile?.display_name||'Website visitor',visitorEmail:r.visitor_email||profile?.email||'',phone:r.contact_phone||profile?.phone||'',preferredLanguage:r.preferred_language||'en',enquiryType:r.enquiry_type==='investment'||investmentConversationIds.has(r.id)?'investment':r.enquiry_type||'general',hasInvestmentEnquiry:submittedInvestmentConversationIds.has(r.id)||investmentStageRows?.some(row=>row.conversation_id===r.id)||false,enquirySource:r.enquiry_source||'Website chat',vehicleModel:r.vehicle_model||'',visitorId:r.visitor_id||null,visitorCountry:r.visitor_country||null,visitorCity:r.visitor_city||null,visitorRegion:r.visitor_region||null,visitorSource:r.visitor_source||r.enquiry_source||null,updatedAt:new Date(r.updated_at).getTime(),lastMessage:(last?.sender_role==='management'?'Tesla Markets Management: ':'Customer: ')+(last?.body||r.subject||'Conversation opened'),status:r.status,responderPaused:r.responder_paused===true};}));setThreads(mapped);const requestedConversation=new URLSearchParams(window.location.search).get('conversation')||new URLSearchParams(window.location.hash.split('?')[1]||'').get('conversation');if(requestedConversation&&mapped.some(thread=>thread.id===requestedConversation)){setSelected(requestedConversation);setMobileConversation(true);}setProblem('');}catch(e){setProblem(errorText(e));}};
@@ -956,6 +987,7 @@ export function AdminInbox() {
       setProblem('Open an investment conversation before sending an investment journey card.');
       return;
     }
+    if(manualInvestmentStage==='payment_reported'&&!window.confirm('Confirm that the customer explicitly reported sending the BTC payment. This records the payment as REPORTED only; management must still verify it independently with the appointed broker.'))return;
     setBusy(true);setProblem('');
     try{
       let structuredData:any={journey_step:manualInvestmentStage};
@@ -983,8 +1015,11 @@ export function AdminInbox() {
         }else if(manualInvestmentStage==='submitted'){
           if(latest?.journey_step!=='review'&&latest?.journey_step!=='submitted')throw new Error('Send the review card before the submission confirmation.');
           structuredData={journey_step:'submitted',title:'Enquiry submitted',status:'new',amount};
+        }else if(['payment_info','payment_waiting','payment_reported'].includes(manualInvestmentStage)){
+          if(!Number.isFinite(amount)||amount<=0)throw new Error('A valid investment amount is required before sending payment-stage cards.');
+          structuredData={journey_step:manualInvestmentStage,title:manualInvestmentStage==='payment_info'?'Bitcoin payment information':manualInvestmentStage==='payment_waiting'?'Waiting for Bitcoin address':'Payment reported',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',verification_status:manualInvestmentStage==='payment_reported'?'awaiting_management':undefined,reported_by_management:manualInvestmentStage==='payment_reported',reported_at:manualInvestmentStage==='payment_reported'?new Date().toISOString():undefined};
         }else{
-          throw new Error('Only information-enquiry cards are available in this conversation.');
+          throw new Error('Use the dedicated broker-address action to send a wallet address, so the address is validated and audited.');
         }
       }
       const {error:pauseError}=await supabase.from('support_conversations')
@@ -1017,6 +1052,81 @@ export function AdminInbox() {
     }catch(e){setProblem(errorText(e));}
     finally{setBusy(false);}
   };
+  const sendManualInvestmentPaymentCard=async()=>{
+    if(!selected||!user||busy)return;
+    const activeThread=threads.find(thread=>thread.id===selected);
+    if(!isInvestmentThread(activeThread)){setProblem('Open an investment conversation first.');return;}
+    setBusy(true);setProblem('');
+    try{
+      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(12);
+      if(latestError)throw latestError;
+      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
+      const amount=Number((stages||[]).map(row=>row.structured_data?.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
+      if(latestJourney?.journey_step!=='submitted'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must complete the investment enquiry before payment coordination can begin.');
+      const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
+      if(pauseError)throw pauseError;
+      const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment coordination · exact amount '+amount.toFixed(2)+' USD',message_type:'investment_summary',structured_data:{journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',logo:'bitcoin',status:'awaiting_customer_continue'}});
+      if(error)throw error;
+      await recordAdminAction('admin_investment_btc_payment_card_sent',{amount,currency:'USD',payment_method:'BTC'});
+      await loadMessages();await loadThreads();
+    }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
+  };
+  const sendManualInvestmentWalletCard=async()=>{
+    if(!selected||!user||busy||!manualInvestmentWalletAddress.trim())return;
+    const activeThread=threads.find(thread=>thread.id===selected);
+    if(!isInvestmentThread(activeThread)){setProblem('Open an investment conversation first.');return;}
+    setBusy(true);setProblem('');
+    try{
+      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(18);
+      if(latestError)throw latestError;
+      const journeyRows=(stages||[]).map(row=>row.structured_data||{}).filter(data=>data.journey_step);
+      const latestJourney=journeyRows[0];
+      const amount=Number(journeyRows.map(data=>data.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
+      const address=manualInvestmentWalletAddress.trim();
+      const {data:paymentSettingsRow,error:paymentSettingsError}=await supabase.from('site_settings').select('value').eq('key','payment_account_details').maybeSingle();
+      if(paymentSettingsError)throw paymentSettingsError;
+      const configuredBtc=paymentSettingsRow?.value?.['Bitcoin (BTC)'];
+      if(configuredBtc?.enabled!==true)throw new Error('Bitcoin (BTC) must be enabled in Admin Payment Settings before an address can be sent.');
+      if(String(configuredBtc?.address||'').trim()!==address)throw new Error('The address must exactly match the saved Bitcoin (BTC) wallet in Admin Payment Settings.');
+      if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(address))throw new Error('Enter the valid saved Bitcoin mainnet address from Admin Payment Settings.');
+      if(!Number.isFinite(amount)||amount<=0)throw new Error('A valid saved investment amount is required before sending a broker address.');
+      const currentStep=String(latestJourney?.journey_step||'');
+      const canSendAddress=['submitted','payment_info','payment_waiting'].includes(currentStep)||(currentStep==='payment_address'&&latestJourney?.wallet_address===address);
+      if(!canSendAddress)throw new Error('A broker address can only be sent after the enquiry is submitted and before the customer reports payment. A previously sent identical address may be resent.');
+      if(currentStep==='submitted'||currentStep==='payment_info'){
+        const {error:waitingError}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Waiting for Bitcoin address',message_type:'investment_summary',structured_data:{journey_step:'payment_waiting',title:'Waiting for Bitcoin address',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',status:'waiting_for_broker_address'}});
+        if(waitingError)throw waitingError;
+      }
+      const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
+      if(pauseError)throw pauseError;
+      const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Authorized broker Bitcoin payment address',message_type:'investment_summary',structured_data:{journey_step:'payment_address',title:'Your Bitcoin payment address',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',wallet_address:address,source:'admin_supplied_authorized_broker'}});
+      if(error)throw error;
+      await recordAdminAction('admin_investment_btc_address_sent',{amount,currency:'USD',network:'Bitcoin',address_suffix:address.slice(-8)});
+      setManualInvestmentWalletAddress('');await loadMessages();await loadThreads();
+    }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
+  };
+  const sendManualInvestmentVerificationCard=async()=>{
+    if(!selected||!user||busy)return;
+    const activeThread=threads.find(thread=>thread.id===selected);
+    if(!isInvestmentThread(activeThread)){setProblem('Open an investment conversation before verifying payment.');return;}
+    if(!window.confirm('Confirm that you have independently verified this BTC payment with the authorized broker and its transaction records?'))return;
+    setBusy(true);setProblem('');
+    try{
+      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(18);
+      if(latestError)throw latestError;
+      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
+      if(latestJourney?.journey_step!=='payment_reported')throw new Error('The customer must report payment before verification can be completed.');
+      const amount=Number(latestJourney.amount||0);
+      if(!Number.isFinite(amount)||amount<=0)throw new Error('The reported payment does not contain a valid investment amount.');
+      const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
+      if(pauseError)throw pauseError;
+      const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment verified by management',message_type:'investment_summary',structured_data:{journey_step:'payment_verified',title:'Payment verification completed',amount,currency:'USD',payment_method:'BTC',verification_status:'verified_by_management',verified_at:new Date().toISOString()}});
+      if(error)throw error;
+      await recordAdminAction('admin_investment_btc_payment_verified',{amount,currency:'USD',payment_method:'BTC',verification:'authorized_broker_confirmed'});
+      await loadMessages();await loadThreads();
+    }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
+  };
+
   const sendInvestmentInfoCard=async()=>{
     if(!selected||!user||busy)return;
     const activeThread=threads.find(thread=>thread.id===selected);
@@ -1053,7 +1163,7 @@ export function AdminInbox() {
       setProblem('Open the customer conversation linked to the submitted investment enquiry before sending a status update.');
       return;
     }
-    if(investmentProgressStage==='completed'&&!window.confirm('Close this information enquiry? This does not confirm a share purchase or payment.'))return;
+    if(investmentProgressStage==='completed'&&!window.confirm('Confirm that the broker has directly verified completion? This sends the final thank-you card and closes the investment enquiry.'))return;
     const updates={
       under_review:{
         status:'under_review',
@@ -1063,18 +1173,18 @@ export function AdminInbox() {
         body:'Tesla Markets Management is reviewing your investment enquiry. We will share the next update in this conversation.'
       },
       broker_follow_up:{
-        status:'awaiting_response',
-        title:'Broker information',
-        subtitle:'REGULATED BROKERAGE INFORMATION',
-        label:'Broker information',
-        body:'For share purchases, contact a regulated brokerage authorised to serve your country. Tesla Markets does not process share orders or payments.'
+        status:'referred_for_verification',
+        title:'Broker follow-up',
+        subtitle:'REFERRED TO BROKER',
+        label:'Broker follow-up',
+        body:'Your enquiry has been referred to the broker, who will coordinate the next steps directly with you.'
       },
       completed:{
         status:'closed',
-        title:'Enquiry closed',
-        subtitle:'INFORMATION REQUEST COMPLETED',
-        label:'Closed',
-        body:'Your information enquiry has been closed. This does not represent a share purchase, payment or brokerage transaction.'
+        title:'Thank you',
+        subtitle:'BROKER CONFIRMATION RECEIVED',
+        label:'Completed',
+        body:'The broker has confirmed completion of your requested process. Thank you for working with Tesla Markets Management. Your broker remains the source for your official account and transaction records.'
       }
     } as const;
     const update=updates[investmentProgressStage];
@@ -1083,7 +1193,7 @@ export function AdminInbox() {
       if(investmentProgressStage==='completed'){
         const {data:latestStages,error:latestStageError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(1);
         if(latestStageError)throw latestStageError;
-        if(!['submitted','review','details','amount','welcome','payment_info','payment_waiting','payment_address','payment_reported','payment_verified'].includes(String(latestStages?.[0]?.structured_data?.journey_step||'')))throw new Error('This conversation cannot be closed from its current state.');
+        if(latestStages?.[0]?.structured_data?.journey_step!=='payment_verified')throw new Error('Send the independently verified BTC payment and final thank-you card before closing this investment enquiry.');
       }
       let enquiry:any=null;
       const {data:linkedEnquiry,error:enquiryReadError}=await supabase.from('investment_enquiries')
@@ -1254,12 +1364,20 @@ export function AdminInbox() {
   <div className="tm-admin-workspace-group">
     <div className="tm-admin-workspace-group-heading"><b>01 · Customer journey cards</b><small>Choose a stage and send it directly. Management sends automatically pause the AI.</small></div>
     <label>Journey stage
-      <select aria-label="Investment journey stage" value={manualInvestmentStage} onChange={e=>setManualInvestmentStage(e.target.value as 'welcome'|'amount'|'details'|'review'|'submitted')}>
-        <option value="welcome">Welcome card</option><option value="amount">Investment amount card</option><option value="details">Contact details card</option><option value="review">Review card</option><option value="submitted">Submission confirmation</option>
+      <select aria-label="Investment journey stage" value={manualInvestmentStage} onChange={e=>setManualInvestmentStage(e.target.value as 'welcome'|'amount'|'details'|'review'|'submitted'|'payment_info'|'payment_waiting'|'payment_reported')}>
+        <option value="welcome">Welcome card</option><option value="amount">Investment amount card</option><option value="details">Contact details card</option><option value="review">Review card</option><option value="submitted">Submission confirmation</option><option value="payment_info">BTC payment information</option><option value="payment_waiting">Waiting for broker BTC address</option><option value="payment_reported">Payment reported · pending verification</option>
       </select>
     </label>
     {manualInvestmentStage==='details'&&<label>Intended investment amount (USD)<input type="number" min="0.01" max="1000000000000" step="0.01" value={manualInvestmentAmount} onChange={e=>setManualInvestmentAmount(e.target.value)} placeholder="Enter amount in USD"/></label>}
     <button type="button" disabled={busy||!selected||(manualInvestmentStage==='details'&&(!manualInvestmentAmount.trim()||Number(manualInvestmentAmount)<=0))} onClick={()=>void sendManualInvestmentJourneyCard()}>{busy?'Sending…':'Send selected journey card'}</button>
+  </div>
+  <div className="tm-admin-workspace-group">
+    <div className="tm-admin-workspace-group-heading"><b>02 · Broker payment coordination</b><small>Use only the exact BTC mainnet address supplied by the appointed broker. Never generate or guess wallet details.</small></div>
+    <button type="button" onClick={()=>void sendManualInvestmentPaymentCard()} disabled={busy||!selected}>Send BTC payment information</button>
+    <label>Broker-supplied BTC wallet address<input value={manualInvestmentWalletAddress} onChange={e=>setManualInvestmentWalletAddress(e.target.value)} placeholder="Paste the broker-approved BTC address" autoComplete="off" spellCheck={false}/></label>
+    <button type="button" onClick={()=>void sendManualInvestmentWalletCard()} disabled={busy||!manualInvestmentWalletAddress.trim()}>{busy?'Sending…':'Send broker BTC address'}</button>
+    <button type="button" className="tm-admin-verify-action" onClick={()=>void sendManualInvestmentVerificationCard()} disabled={busy}>Verify BTC payment</button>
+    <small className="tm-admin-workspace-note">Verification is available only after the customer reports payment and management independently confirms it with the broker.</small>
   </div>
   <div className="tm-admin-workspace-group">
     <div className="tm-admin-workspace-group-heading"><b>03 · Additional investment actions</b><small>Information and status cards for the same customer conversation.</small></div>
