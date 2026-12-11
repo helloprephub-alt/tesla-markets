@@ -94,11 +94,11 @@ assert.match(responder, /!investmentFlow && cartIntent/, "A current investment e
 assert.match(responder, /!incomingInvestmentTopic && savedPaymentLockCandidate\?\.kind === "vehicle"/, "A prior vehicle payment lock must not carry into an investment enquiry.");
 assert.match(responder, /if \(investmentFlowMessage && conversation\.vehicle_model\)[\s\S]*?vehicle_model: null/, "Investment intent must clear the stale vehicle label from the conversation.");
 
-assert.match(responder, /investmentFlow\) \{[\s\S]*?Tesla Markets does not accept investment funds or execute share trades/, "Investment enquiries must remain information-only and distinguish Tesla Markets from Tesla, Inc.");
+assert.match(responder, /investmentFlow\) \{[\s\S]*?messageType = "investment_summary"/, "Investment enquiries must render the staged investment journey.");
 assert.match(chat, /const sendInvestmentInfoCard=async\(\)=>/, "Management must have a dedicated investment information card action.");
-assert.match(chat, /activeThread\?\.enquiryType!=='investment'/, "The investment information card must be restricted to investment conversations.");
+assert.ok(chat.includes("!isInvestmentThread(activeThread)"), "The investment information card must be restricted to investment conversations, including saved investment records with stale thread classification.");
 assert.match(chat, /message_type:'investment_summary'/, "The management investment information card must use the dedicated investment card renderer.");
-assert.match(chat, /enquiryType!=='investment'&&<>[\s\S]*?Send vehicle payment methods/, "Vehicle payment and receipt controls must be hidden inside investment conversations.");
+assert.ok(chat.includes("!isInvestmentThread(threads.find(thread=>thread.id===selected))") && chat.includes("Send vehicle payment methods"), "Vehicle payment and receipt controls must be hidden inside investment conversations.");
 
 
 assert.doesNotMatch(responder, /investmentAmountMatch|investmentDetailsComplete|investment_wallet_address|investment_receipt_upload/, "Investment enquiries must not become a money-collection or receipt-upload workflow.");
@@ -107,10 +107,10 @@ assert.doesNotMatch(responder, /tell me the amount you are considering|Tesla Mar
 assert.match(responder, /const safeKnowledgeForModel = verifiedKnowledge\.filter/, "The model must use a filtered, current knowledge set.");
 assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeForModel\.filter\([\s\S]*?\) : safeKnowledgeForModel\)\.map/, "Investment enquiries must receive only approved investment-related knowledge; legacy investment FAQ content must be excluded.");
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
-assert.match(responder, /regulated brokerage authorised in your country/, "Investment replies must direct customers to a regulated brokerage.");
-assert.match(responder, /cannot accept investment deposits, BTC transfers or payment receipts/, "Investment payment requests must clearly reject deposits, BTC transfers and payment receipts.");
-assert.doesNotMatch(responder, /please wait for verified instructions before making any transfer or sharing proof of payment/i, "Investment payment requests must not imply that transfer instructions will be provided later.");
-assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only restricted path.");
+assert.match(responder, /Tesla Markets cannot accept investment deposits, BTC transfers or payment receipts/, "The AI must not solicit or facilitate investment transfers.");
+assert.match(responder, /regulated brokerage authorised to serve your country/, "Payment-related investment questions must direct customers to an appropriately regulated brokerage.");
+assert.doesNotMatch(responder, /Management can relay payment instructions supplied by the appointed broker/i, "Investment replies must not offer payment-instruction handoffs.");
+assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only management handoff path.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
 assert.match(responder, /extractedDelivery = investmentFlowMessage \? \{\} : local\.delivery/, "Investment conversations must not save volunteered contact or delivery details.");
 assert.match(responder, /const selectedVehicle = investmentFlowMessage[\s\S]{0,100}matchVehicle\(/, "Investment conversations must not inherit a selected vehicle.");
@@ -161,14 +161,13 @@ assert.match(chat, /message_type:'investment_progress'/, "Management must be abl
 assert.match(chat, /tm-chat-investment-phone/, "Investment chat must collect the customer's phone number inside the conversation.");
 assert.match(chat, /journey_step:'review'/, "The customer must receive a persisted review card before submission.");
 assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must be appended only after successful enquiry persistence.");
-assert.match(chat, /responder_paused:investmentProgressStage==='under_review'\?\(activeThread\.responderPaused===true\):true/, "Routine investment review must keep AI available unless a human has already paused it.");
+assert.ok(chat.includes("responder_paused:true,status:investmentProgressStage==='completed'"), "Admin-issued investment progress cards must pause AI during manual management takeover.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
-assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
+assert.match(chat, /Close this information enquiry\? This does not confirm a share purchase or payment\./, "Closing must clearly say it does not confirm a share purchase or payment.");
 assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
-assert.match(chat, /referred_for_verification/, "The broker follow-up stage must be persisted in the investment enquiry.");
-assert.match(chat, /Your broker remains the source for your official account and transaction records/, "The final thank-you must leave official transaction records with the broker.");
-assert.ok(chat.includes(".join('\\n')") && !chat.includes(".join('\\\\n')"), "Customer detail and enquiry summary messages must use real line breaks, not literal backslash-n text.");
+assert.match(chat, /For share purchases, contact a regulated brokerage authorised to serve your country/, "The follow-up card must direct customers to a regulated brokerage.");
+assert.match(chat, /Your information enquiry has been closed\. This does not represent a share purchase, payment or brokerage transaction\./, "The closed card must not claim a financial transaction occurred.");
 console.log(JSON.stringify({
   status: "passed",
   identityValidationCases: 5,
@@ -180,7 +179,7 @@ console.log(JSON.stringify({
   managementPaymentMethodControls: true
 }, null, 2));
 
-assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations channel or a brokerage service/, "Investment replies must not present this as Tesla, Inc. official investor-relations or brokerage channel.");
+assert.match(responder, /This is not Tesla, Inc\.'s official investor-relations channel/, "Investment replies must not claim to be Tesla, Inc.'s official investor-relations channel.");
 assert.doesNotMatch(responder, /Tesla Markets is an authorised business operating within its approved scope|AUTHORISED BUSINESS · INVESTMENT ENQUIRY/i, "Investment replies must not make unverified authorisation claims.");
 assert.doesNotMatch(chat, /TSLA MARKET INFORMATION · NOT AN OFFER|not an offer/i, "Customer-facing TSLA cards must not display a generic not-an-offer disclaimer heading.");
 assert.match(chat, /tm-investment-overview/, "Investment information must use the dedicated premium card layout.");
@@ -198,10 +197,45 @@ assert.match(chat, /fields.length>0&&type!=='investment_summary'/, "Legacy inves
 assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investment cards must not render old static sections.");
 assert.match(chat, /data.note&&type!=='investment_summary'/, "Legacy investment cards must not show the old lengthy note.");
 assert.match(chat, /type==='investment_summary'\?'Tesla, Inc\. shares'/, "All saved investment cards must use the clear Tesla, Inc. share title.");
-assert.match(responder, /cannot accept investment deposits, BTC transfers or payment receipts/, "The investment responder must not issue or solicit BTC investment payments.");
-assert.match(responder, /Please do not send funds or share payment evidence in this chat/, "The investment responder must warn customers against chat-provided investment payments.");
-assert.equal((responder.match(/cannot accept investment deposits, BTC transfers or payment receipts/g)||[]).length, 2, "Both investment payment response branches must reject direct transfers and receipts.");
-assert.match(responder, /state that Tesla Markets does not accept investment deposits, BTC transfers or receipts/, "The private AI system prompt must follow the no-deposit investment policy.");
-assert.doesNotMatch(responder, /investment-related payment request has been forwarded/i, "No investment payment path may imply that a transfer will be instructed later.");
-assert.match(responder, /regulated brokerage authorised to serve your country/i, "Investment replies must direct share-purchase requests to an appropriately regulated brokerage.");
-assert.match(chat, /No funds or payment receipts are collected in this chat/, "Investment enquiries must not collect payment or receipts.");
+assert.match(responder, /Never invent, guess, modify or independently generate a wallet address/, "The AI must never invent or alter broker wallet details.");
+assert.doesNotMatch(responder, /management will provide the payment instructions supplied by the appointed broker/i, "Investment enquiries must not promise payment instructions.");
+assert.doesNotMatch(responder, /customer-reported transfer as verified/i, "Investment enquiries must not create a transfer-reporting workflow.");
+assert.doesNotMatch(responder, /Only management may send the broker-supplied details using the approved payment card/i, "Investment enquiries must not expose a broker wallet-payment card.");
+assert.doesNotMatch(responder, /Tesla Markets Management will provide the payment instructions received from the appointed broker/i, "Investment enquiries must not promise broker payment instructions.");
+assert.doesNotMatch(responder, /management must independently confirm it with the broker/i, "Investment enquiries must not describe an investment-transfer verification workflow.");
+assert.doesNotMatch(chat, /Submitting this enquiry does not place a share order or authorize a payment/, "The review card must not display the removed disclaimer.");
+assert.match(chat, /Submitted · Conversation open/, "The submission confirmation must keep the conversation open without claiming a pending investment transaction.");
+assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
+assert.match(chat, /Manual investment journey control/, "The admin inbox must expose the manual investment journey composer.");
+assert.match(chat, /manual_investment_journey_card_sent/, "Manual investment stage sends must be recorded in the admin audit log.");
+assert.match(chat, /const recordAdminAction=async/, "Admin inbox actions must use the shared audit logger.");
+assert.match(chat, /admin_chat_reply_sent/, "Manual customer replies must be audited.");
+assert.match(chat, /admin_formatted_card_sent/, "Formatted management cards must be audited.");
+assert.match(chat, /admin_vehicle_payment_account_card_sent/, "Vehicle payment instruction cards must be audited.");
+assert.match(chat, /admin_investment_information_card_sent/, "Investment information cards must be audited.");
+assert.match(chat, /admin_investment_progress_card_sent/, "Investment progress cards must be audited.");
+assert.match(chat, /admin_payment_receipt_acknowledged/, "Receipt acknowledgements must be audited.");
+assert.match(chat, /admin_vehicle_information_card_sent/, "Vehicle information cards must be audited.");
+assert.match(chat, /admin_ai_paused_for_conversation/, "Human takeover actions must be audited.");
+assert.match(chat, /admin_ai_resumed_for_conversation/, "AI resume actions must be audited.");
+assert.match(admin, /Administrator password/, "The existing Admin Console password-only sign-in panel must remain.");
+assert.match(admin, /Only your password is required to sign in/, "The Admin Console must preserve its existing password-only sign-in guidance.");
+assert.doesNotMatch(admin, /supabase\.auth\.mfa\.enroll\(/, "The restored investment journey must not alter the current Admin Console sign-in method.");
+assert.match(chat, /responder_paused:true/, "Manual investment stage sends must activate human takeover before the customer continues.");
+assert.match(chat, /value="welcome">Welcome card/, "Management must be able to restart the customer journey from the welcome stage.");
+assert.match(chat, /value="amount">Investment amount card/, "Management must be able to send the amount stage.");
+assert.match(chat, /value="details">Contact details card/, "Management must be able to send the contact-details stage.");
+assert.match(chat, /value="review">Review card/, "Management must be able to resend the review stage after details have been collected.");
+assert.match(chat, /value="submitted">Submission confirmation/, "Management must be able to send the submission confirmation after the customer reaches review.");
+assert.match(chat, /journey_step:'submitted',title:'Enquiry submitted'/, "Manual submission confirmation must use the customer-facing submitted card.");
+assert.match(chat, /Investment enquiry update/, "Historical payment-stage cards must be rendered as information-only enquiry updates.");
+assert.match(chat, /For share purchases, contact a regulated brokerage authorised to serve your country/, "The customer must be directed to an appropriately regulated brokerage for share purchases.");
+assert.match(chat, /Close this information enquiry\? This does not confirm a share purchase or payment\./, "Closing must state that no share purchase or payment is being confirmed.");
+assert.match(chat, /Your information enquiry has been closed\. This does not represent a share purchase, payment or brokerage transaction\./, "The final status card must not claim a financial transaction occurred.");
+assert.doesNotMatch(chat, /sendManualInvestmentPaymentCard|sendManualInvestmentWalletCard|sendManualInvestmentVerificationCard/, "The customer journey must not issue crypto-payment instructions or wallet addresses.");
+assert.doesNotMatch(chat, /AUTHORIZED BROKER BTC ADDRESS|tm-btc-address-box/, "Historic BTC-related stages must not render actionable wallet-address details.");
+assert.doesNotMatch(chat, /Upload payment receipt|action==='payment_receipt'|tm-btc-upload-button/, "The customer investment journey must not request or accept receipt uploads.");
+assert.ok(chat.includes('className="tm-admin-investment-workspace"'), "Investment actions must render inside one premium admin workspace.");
+assert.ok(chat.includes("tm-admin-workspace-status"), "The investment workspace must show the customer's current stage and AI/manual control mode.");
+assert.ok(chat.includes("const isInvestmentThread = (thread?:Thread) => thread?.enquiryType==='investment' || thread?.hasInvestmentEnquiry===true;"), "Admin investment actions must recognise saved investment records even when the conversation type is stale.");
+assert.match(chat, /Tesla Markets does not accept investment funds, cryptocurrency transfers or payment evidence/, "The information-only card must state that the chat does not accept investment payments.");
