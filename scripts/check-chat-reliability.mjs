@@ -109,7 +109,7 @@ assert.match(responder, /approved_documents: \(investmentFlow \? safeKnowledgeFo
 assert.match(responder, /Tesla Markets Investment Information & Customer FAQ/, "The legacy investment FAQ must be explicitly identified for exclusion.");
 assert.match(responder, /Tesla Markets cannot accept investment deposits, BTC transfers or payment receipts/, "The AI must not solicit or facilitate investment transfers.");
 assert.match(responder, /regulated brokerage authorised to serve your country/, "Payment-related investment questions must direct customers to an appropriately regulated brokerage.");
-assert.doesNotMatch(responder, /Never invent, guess, modify or independently generate a wallet address/, "The AI must not generate wallet addresses or transfer instructions.");
+assert.doesNotMatch(responder, /Management can relay payment instructions supplied by the appointed broker/i, "Investment replies must not offer payment-instruction handoffs.");
 assert.match(responder, /intent = "investment_payment_restricted"/, "Investment payment requests must remain in the investment-only management handoff path.");
 assert.match(responder, /investment_information_only/, "Investment context must remain informational.");
 assert.match(responder, /extractedDelivery = investmentFlowMessage \? \{\} : local\.delivery/, "Investment conversations must not save volunteered contact or delivery details.");
