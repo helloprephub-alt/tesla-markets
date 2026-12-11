@@ -19,7 +19,7 @@ const pages = {
     ]
   },
   shop: {
-    title: 'Tesla Accessories, Charging & Lifestyle Catalogue | Tesla Markets',
+    title: 'Tesla Accessories, Charging & Lifestyle | Tesla Markets',
     description: 'Browse a catalogue of Tesla-related accessories, charging products, apparel and energy items. Check product details and availability before ordering.',
     heading: 'Browse the Tesla-related product catalogue',
     intro: 'Explore product listings across vehicle accessories, EV charging, apparel, lifestyle and home-energy categories. Product availability, compatibility, seller identity and fulfilment must be confirmed for your location before purchase.',
@@ -31,7 +31,7 @@ const pages = {
     ]
   },
   about: {
-    title: 'About Tesla Markets | Independent Vehicle & Product Catalogue',
+    title: 'About Tesla Markets | Independent Catalogue',
     description: 'Learn about Tesla Markets, an independent website for Tesla-related vehicle information, product catalogue browsing and customer enquiries.',
     heading: 'About Tesla Markets',
     intro: 'Tesla Markets is an independently operated website that brings together vehicle information, Tesla-related product catalogue listings and customer enquiries in one place.',
@@ -78,7 +78,7 @@ const pages = {
     ]
   },
   markets: {
-    title: 'Tesla Market Information & Research Enquiries | Tesla Markets',
+    title: 'Tesla Market Information & Enquiries | Tesla Markets',
     description: 'Explore general public-market information about Tesla, Inc. (NASDAQ: TSLA) and submit an enquiry for further information.',
     heading: 'Tesla market information',
     intro: 'This section provides a starting point for exploring publicly available information about Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA).',

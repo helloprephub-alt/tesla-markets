@@ -46,3 +46,9 @@ assert.match(app, /noindex, nofollow/);
 assert.match(sitemap, /models\.map/);
 assert.match(sitemap, /storeProducts\.map/);
 console.log(JSON.stringify({status:'passed',publicLandingRoutes:expected.length,uniqueMetadata:'present',canonicalTags:'present',privateRouteNoindex:'present',sitemapCoverage:'present'},null,2));
+
+const homepageHtml = read('index.html');
+assert.ok(homepageHtml.includes('id="seo-home-fallback"'));
+assert.ok(homepageHtml.includes('Tesla vehicle information'));
+assert.ok(homepageHtml.includes('/vehicle/model-y'));
+assert.ok(homepageHtml.includes('not affiliated with or endorsed by Tesla, Inc.'));
