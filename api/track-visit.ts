@@ -7,7 +7,6 @@ const value = (input: unknown, max = 180) => typeof input === 'string' ? input.t
 const decodeHeader = (input: string) => { try { return decodeURIComponent(input).slice(0,120); } catch { return input.slice(0,120); } };
 function getHeader(req: Request, name: string): string { const raw=req.headers[name.toLowerCase()]; return Array.isArray(raw) ? raw[0] || '' : raw || ''; }
 function classify(userAgent: string) {
- const ua=userAgent.toLowerCase();
  const device=/ipad|tablet/.test(ua)?'tablet':/mobile|iphone|android/.test(ua)?'mobile':'desktop';
  const browser=/edg\//i.test(userAgent)?'Edge':/firefox\//i.test(userAgent)?'Firefox':/chrome\//i.test(userAgent)?'Chrome':/safari\//i.test(userAgent)?'Safari':'Other';
  const os=/windows/i.test(userAgent)?'Windows':/android/i.test(userAgent)?'Android':/iphone|ipad|ios/i.test(userAgent)?'iOS':/mac os/i.test(userAgent)?'macOS':/linux/i.test(userAgent)?'Linux':'Other';
@@ -23,7 +22,8 @@ export default async function handler(req: Request,res: ServerResponse) {
  const allowedHost=host==='teslamarketsofficial.com'||host==='www.teslamarketsofficial.com'||/^tesla-markets-[a-z0-9-]+-tesla-5c9c\.vercel\.app$/.test(host);
  if(!allowedHost)return send(403,{error:'Origin not allowed'});
  if(origin){try{if(new URL(origin).host.toLowerCase()!==host)return send(403,{error:'Origin not allowed'});}catch{return send(403,{error:'Origin not allowed'});}}
- if(getHeader(req,'dnt')==='1'||getHeader(req,'sec-gpc')==='1')return send(202,{ok:true,tracked:false,reason:'privacy-preference'});\n const userAgent=getHeader(req,'user-agent');
+ if(getHeader(req,'dnt')==='1'||getHeader(req,'sec-gpc')==='1')return send(202,{ok:true,tracked:false,reason:'privacy-preference'});
+ const userAgent=getHeader(req,'user-agent');
  if(!userAgent||/bot|crawler|spider|slurp|facebookexternalhit|whatsapp|telegrambot|headless|lighthouse|pagespeed/i.test(userAgent))return send(202,{ok:true,tracked:false,reason:'automated-or-unidentified-client'});
  let payload: VisitPayload;
  try{const raw=typeof req.body==='string'?JSON.parse(req.body):req.body;if(!raw||typeof raw!=='object')return send(400,{error:'Invalid visit payload'});payload=raw as VisitPayload;}catch{return send(400,{error:'Invalid visit payload'});}
