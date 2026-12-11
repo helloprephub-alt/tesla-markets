@@ -852,7 +852,8 @@ export function AdminConsole() {
       if(saveError)throw saveError;
       const {data:verified,error:readError}=await supabase.from('site_settings').select('value,updated_at').eq('key','payment_account_details').single();
       if(readError)throw readError;
-      if(!verified?.value||JSON.stringify(verified.value)!==JSON.stringify(value))throw new Error('The database did not return the same payment settings that were submitted. Please retry.');
+      const stable=(input:any):string=>input&&typeof input==='object'?Array.isArray(input)?'['+input.map(stable).join(',')+']':'{'+Object.keys(input).sort().map(key=>JSON.stringify(key)+':'+stable(input[key])).join(',')+'}':JSON.stringify(input);
+      if(!verified?.value||stable(verified.value)!==stable(value))throw new Error('The database did not return the same payment settings that were submitted. Please retry.');
       setPaymentAccountDetails(verified.value);
       setGiftCardEnabled(verified.value.giftCardEnabled===true);
       setPaymentSaveMessage('Saved and verified · '+new Date(verified.updated_at||Date.now()).toLocaleString());
