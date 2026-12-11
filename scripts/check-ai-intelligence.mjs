@@ -125,14 +125,14 @@ assert.ok(!chat.includes("<InvestmentJourney")&&!chat.includes("import { Investm
   "The old replaceable single-component investment form must not be mounted in the chat.");
 assert.ok(responder.includes('journey_step: "welcome"'),
   "Free-text investment intent must return the same first welcome card.");
-assert.ok(responder.includes('if (investmentFlow && !investmentConversation && intent === "investment_information")')&&responder.includes("activeInvestmentStage?.structured_data?.journey_step")&&responder.includes('messageType = "investment_summary"'),
-  "A first-time investment intent must create one welcome card, while an already-active stage is preserved without generic prose.");
+assert.ok(responder.includes("activeInvestmentStage?.structured_data?.journey_step")&&responder.includes("investment_journey_active"),
+  "The responder must suppress generic AI prose once a persisted investment journey stage exists.");
 assert.ok(responder.includes('update({ enquiry_type: "investment", vehicle_model: null'),
   "A free-text investment intent must persist the investment conversation type and clear stale vehicle context.");
 assert.ok(responder.includes('if (investmentFlowMessage && intent !== "investment_information")'),
   "The initial investment welcome message must not create an incomplete enquiry record before the customer submits the chat journey.");
-assert.ok(responder.includes('if (investmentFlow && intent === "investment_information") reply = "Welcome to Tesla Markets — your guided investment information enquiry starts here."'),
-  "The responder welcome card must retain a non-empty message body so database content constraints do not reject the structured card.");
+assert.ok(chat.includes("body:'Welcome to Tesla Markets — your guided investment information enquiry starts here.'")&&chat.includes("journey_step:'welcome'"),
+  "The chat must save a non-empty welcome card in the same conversation before the customer begins the guided journey.");
 assert.ok(chat.includes("const startsInvestmentJourney=")&&chat.includes("if(startsInvestmentJourney&&!hasInvestmentJourney)"),
   "A first free-text investment message must open the welcome card immediately without invoking the legacy generic responder.");
 assert.ok(chat.includes('/\\b(invest(?:ment|ing)?|tsla')&&chat.includes('stock\\s+(?:market|price|ticker)'),
