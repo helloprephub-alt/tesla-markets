@@ -1,4 +1,5 @@
-import { buildVisitTrackingScript } from './_lib/visit-tracking.js';\nimport { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
+import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
 
