@@ -164,10 +164,10 @@ assert.match(chat, /journey_step:'submitted'/, "The final confirmation card must
 assert.ok(chat.includes("responder_paused:true,status:investmentProgressStage==='completed'"), "Admin-issued investment progress cards must pause AI during manual management takeover.");
 assert.match(chat, /status:investmentProgressStage==='completed'\?'closed':investmentProgressStage==='broker_follow_up'\?'pending':'open'/, "Broker handoff must enter pending status and broker completion must close the conversation.");
 assert.match(chat, /responder_paused:activeThread\.responderPaused===true/, "A failed status-card send must restore the conversation's previous responder state.");
-assert.match(chat, /Confirm that the broker has directly verified completion/, "The final thank-you action must require explicit broker-confirmation by management.");
+assert.match(chat, /Close this information enquiry\? This does not confirm a share purchase or payment\./, "Closing must clearly say it does not confirm a share purchase or payment.");
 assert.match(chat, /Tesla Markets Management is reviewing your investment enquiry/, "The customer must receive an under-review progress update.");
-assert.match(chat, /referred_for_verification/, "The broker follow-up stage must be persisted in the investment enquiry.");
-assert.match(chat, /Your broker remains the source for your official account and transaction records/, "The final thank-you must leave official transaction records with the broker.");
+assert.match(chat, /For share purchases, contact a regulated brokerage authorised to serve your country/, "The follow-up card must direct customers to a regulated brokerage.");
+assert.match(chat, /Your information enquiry has been closed\. This does not represent a share purchase, payment or brokerage transaction\./, "The closed card must not claim a financial transaction occurred.");
 console.log(JSON.stringify({
   status: "passed",
   identityValidationCases: 5,
