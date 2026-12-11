@@ -198,11 +198,11 @@ assert.match(chat, /type!=='investment_summary'&&sections.map/, "Legacy investme
 assert.match(chat, /data.note&&type!=='investment_summary'/, "Legacy investment cards must not show the old lengthy note.");
 assert.match(chat, /type==='investment_summary'\?'Tesla, Inc\. shares'/, "All saved investment cards must use the clear Tesla, Inc. share title.");
 assert.match(responder, /Never invent, guess, modify or independently generate a wallet address/, "The AI must never invent or alter broker wallet details.");
-assert.match(responder, /management will provide the payment instructions supplied by the appointed broker/i, "Customers must be told to wait for management's broker-supplied payment card.");
-assert.match(responder, /Never describe a customer-reported transfer as verified/, "A customer-reported transfer must remain pending until management verifies it with the broker.");
-assert.match(responder, /Only management may send the broker-supplied details using the approved payment card/, "Only management may send broker-supplied wallet details.");
-assert.match(responder, /Tesla Markets Management will provide the payment instructions received from the appointed broker/, "Payment requests must remain in the management handoff flow.");
-assert.match(responder, /management must independently confirm it with the broker/i, "Management must independently verify transfers with the broker.");
+assert.doesNotMatch(responder, /management will provide the payment instructions supplied by the appointed broker/i, "Investment enquiries must not promise payment instructions.");
+assert.doesNotMatch(responder, /customer-reported transfer as verified/i, "Investment enquiries must not create a transfer-reporting workflow.");
+assert.doesNotMatch(responder, /Only management may send the broker-supplied details using the approved payment card/i, "Investment enquiries must not expose a broker wallet-payment card.");
+assert.doesNotMatch(responder, /Tesla Markets Management will provide the payment instructions received from the appointed broker/i, "Investment enquiries must not promise broker payment instructions.");
+assert.doesNotMatch(responder, /management must independently confirm it with the broker/i, "Investment enquiries must not describe an investment-transfer verification workflow.");
 assert.doesNotMatch(chat, /Submitting this enquiry does not place a share order or authorize a payment/, "The review card must not display the removed disclaimer.");
 assert.match(chat, /Submitted · Conversation open/, "The submission confirmation must keep the conversation open without claiming a pending investment transaction.");
 assert.match(chat, /sendManualInvestmentJourneyCard/, "Management must be able to send the interactive investment journey stages manually.");
