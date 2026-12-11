@@ -403,7 +403,45 @@ function App() {
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (manifest) manifest.href = page === 'admin' ? '/admin-manifest.webmanifest' : '/manifest.webmanifest';
-    document.title = page === 'admin' ? 'Tesla Markets Admin | Private Management' : page === 'shop' ? 'Tesla Markets | Shop' : 'Tesla Markets';
+    const pageSeo: Record<Page, { title: string; description: string; canonical: string }> = {
+      home: { title: 'Tesla Markets | Tesla Vehicles, Products & Energy', description: 'Explore Tesla vehicle listings, accessories, apparel and energy products. Compare featured models and browse the Tesla Markets marketplace.', canonical: '/' },
+      vehicles: { title: 'Tesla Vehicle Information & Model Guides | Tesla Markets', description: 'Explore Tesla Model 3, Model Y, Cybertruck, Roadster and Semi information, configurations and vehicle enquiry options.', canonical: '/vehicles' },
+      shop: { title: 'Tesla Accessories, Charging & Lifestyle Catalogue | Tesla Markets', description: 'Browse a catalogue of Tesla-related accessories, charging products, apparel and energy items. Check product details and availability before ordering.', canonical: '/shop' },
+      about: { title: 'About Tesla Markets | Independent Vehicle & Product Catalogue', description: 'Learn about Tesla Markets, an independent website for Tesla-related vehicle information, product catalogue browsing and customer enquiries.', canonical: '/about' },
+      contact: { title: 'Contact Tesla Markets | Product & Vehicle Enquiries', description: 'Contact Tesla Markets with questions about vehicle information, catalogue products, charging equipment and customer support.', canonical: '/contact' },
+      faq: { title: 'Frequently Asked Questions | Tesla Markets', description: 'Answers about Tesla Markets vehicle information, product listings, availability, compatibility, pricing and customer enquiries.', canonical: '/faq' },
+      how: { title: 'How Tesla Markets Works | Browse, Compare & Enquire', description: 'Learn how to browse vehicle and product information on Tesla Markets, check details and submit a customer enquiry.', canonical: '/how' },
+      markets: { title: 'Tesla Market Information & Research Enquiries | Tesla Markets', description: 'Explore general public-market information about Tesla, Inc. (NASDAQ: TSLA) and submit an enquiry for further information.', canonical: '/markets' },
+      'model-y': { title: 'Tesla Model Y Information & Configurations | Tesla Markets', description: 'Review Tesla Model Y catalogue configurations, vehicle information and details to confirm before making an enquiry.', canonical: '/vehicle/model-y' },
+      'model-3': { title: 'Tesla Model 3 Information & Configurations | Tesla Markets', description: 'Review Tesla Model 3 catalogue configurations, vehicle information and details to confirm before making an enquiry.', canonical: '/vehicle/model-3' },
+      cybertruck: { title: 'Tesla Cybertruck Information & Configurations | Tesla Markets', description: 'Review Tesla Cybertruck catalogue configurations, vehicle information and details to confirm before making an enquiry.', canonical: '/vehicle/cybertruck' },
+      roadster: { title: 'Tesla Roadster Information | Tesla Markets', description: 'Explore Tesla Roadster information and catalogue details. Confirm production specifications, pricing and availability before making an enquiry.', canonical: '/vehicle/roadster' },
+      semi: { title: 'Tesla Semi Information | Tesla Markets', description: 'Explore Tesla Semi commercial vehicle information and catalogue details. Confirm fleet specifications, pricing and availability before making an enquiry.', canonical: '/vehicle/semi' },
+      ai: { title: 'Market Research Tools & Information | Tesla Markets', description: 'Explore market research information and customer enquiry options on Tesla Markets.', canonical: '/markets' },
+      login: { title: 'Sign in | Tesla Markets', description: 'Sign in to your Tesla Markets account.', canonical: '/' },
+      signup: { title: 'Create an account | Tesla Markets', description: 'Create a Tesla Markets account.', canonical: '/' },
+      admin: { title: 'Tesla Markets Admin | Private Management', description: 'Private management workspace.', canonical: '/' },
+      chat: { title: 'Customer Support | Tesla Markets', description: 'Contact Tesla Markets customer support.', canonical: '/contact' },
+      dashboard: { title: 'Account Dashboard | Tesla Markets', description: 'Your private Tesla Markets account dashboard.', canonical: '/' },
+      portfolio: { title: 'Account Portfolio | Tesla Markets', description: 'Your private account workspace.', canonical: '/' },
+      history: { title: 'Account History | Tesla Markets', description: 'Your private account history.', canonical: '/' },
+      profile: { title: 'Account Profile | Tesla Markets', description: 'Your private account profile.', canonical: '/' },
+      orders: { title: 'My Orders | Tesla Markets', description: 'View your private order history.', canonical: '/' }
+    };
+    const seo = pageSeo[page];
+    document.title = seo.title;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (description) description.content = seo.description;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = 'https://teslamarketsofficial.com' + seo.canonical;
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const privatePage = ['admin','chat','login','signup','dashboard','portfolio','history','profile','orders'].includes(page);
+    if (robots) robots.content = privatePage ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
     const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (theme) theme.content = page === 'admin' ? '#101820' : '#e82127';
   }, [page]);
