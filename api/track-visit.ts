@@ -7,6 +7,7 @@ const value = (input: unknown, max = 180) => typeof input === 'string' ? input.t
 const decodeHeader = (input: string) => { try { return decodeURIComponent(input).slice(0,120); } catch { return input.slice(0,120); } };
 function getHeader(req: Request, name: string): string { const raw=req.headers[name.toLowerCase()]; return Array.isArray(raw) ? raw[0] || '' : raw || ''; }
 function classify(userAgent: string) {
+ const ua=userAgent.toLowerCase();
  const device=/ipad|tablet/.test(ua)?'tablet':/mobile|iphone|android/.test(ua)?'mobile':'desktop';
  const browser=/edg\//i.test(userAgent)?'Edge':/firefox\//i.test(userAgent)?'Firefox':/chrome\//i.test(userAgent)?'Chrome':/safari\//i.test(userAgent)?'Safari':'Other';
  const os=/windows/i.test(userAgent)?'Windows':/android/i.test(userAgent)?'Android':/iphone|ipad|ios/i.test(userAgent)?'iOS':/mac os/i.test(userAgent)?'macOS':/linux/i.test(userAgent)?'Linux':'Other';
