@@ -127,7 +127,7 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
     const amountValid=investmentAmount.trim()!==''&&Number.isFinite(Number(investmentAmount))&&Number(investmentAmount)>0&&Number(investmentAmount)<=1000000000000;
     const detailsValid=investmentName.trim().length>=2&&/^\S+@\S+\.\S+$/.test(investmentEmail.trim())&&investmentPhone.trim().length>=5&&investmentCountry.trim().length>=2;
     return <article className="tm-rich-card tm-rich-card-investment_summary tm-investment-stage-card">
-      <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span><span className="tm-investment-stage-step">{journeyStep==='welcome'?'WELCOME':journeyStep==='amount'?'STEP 01 OF 04':journeyStep==='details'?'STEP 02 OF 04':journeyStep==='review'?'STEP 03 OF 04':journeyStep==='submitted'?'CONFIRMATION':journeyStep==='payment_info'?'PAYMENT COORDINATION':journeyStep==='payment_waiting'?'WAITING FOR ADDRESS':journeyStep==='payment_address'?'BTC PAYMENT DETAILS':journeyStep==='payment_reported'?'PAYMENT REPORTED':'PAYMENT VERIFIED'}</span></div>
+      <div className="tm-rich-card-top"><span className="tm-rich-card-brand">TESLA MARKETS</span><span className="tm-investment-stage-step">{journeyStep==='welcome'?'WELCOME':journeyStep==='amount'?'STEP 01 OF 04':journeyStep==='details'?'STEP 02 OF 04':journeyStep==='review'?'STEP 03 OF 04':journeyStep==='submitted'?'CONFIRMATION':['payment_info','payment_waiting','payment_address','payment_reported','payment_verified'].includes(journeyStep)?'INFORMATION UPDATE':'CONFIRMATION'}</span></div>
       {journeyStep==='welcome'&&<>
         <div className="tm-rich-card-heading"><h3>Welcome to Tesla Markets</h3><p>Your investment information journey starts here.</p></div>
         <section className="tm-investment-overview"><div className="tm-investment-overview-kicker">MARKET IDENTIFIER · NASDAQ</div><div className="tm-investment-symbol-row"><strong>TSLA</strong><span>NASDAQ · COMMON STOCK</span></div><p className="tm-investment-positive-copy">Explore Tesla, Inc. and its publicly traded shares (NASDAQ: TSLA) through a guided, step-by-step conversation.</p><div className="tm-investment-next-step"><span>YOUR NEXT STEP</span><b>Select Continue to begin. We will guide you through each stage.</b></div></section>
@@ -816,20 +816,6 @@ export function AdminInbox() {
   const [investmentProgressStage,setInvestmentProgressStage]=useState<'under_review'|'broker_follow_up'|'completed'>('under_review');
   const [manualInvestmentStage,setManualInvestmentStage]=useState<'welcome'|'amount'|'details'|'review'|'submitted'>('welcome');
   const [manualInvestmentAmount,setManualInvestmentAmount]=useState('');
-  const [manualInvestmentWalletAddress,setManualInvestmentWalletAddress]=useState('');
-  useEffect(()=>{
-    if(!user)return;
-    let active=true;
-    void supabase.from('site_settings').select('value').eq('key','payment_account_details').maybeSingle()
-      .then(({data,error})=>{
-        if(!active)return;
-        if(error){setProblem(error.message);return;}
-        const btc=data?.value?.['Bitcoin (BTC)'];
-        setManualInvestmentWalletAddress(String(btc?.address||''));
-      });
-    return()=>{active=false;};
-  },[user?.id]);
-
   useEffect(()=>{let active=true;isCurrentUserAdmin().then(({user:current,isAdmin})=>{if(active)setUser(current&&isAdmin?{id:current.id,email:current.email||''}:null);}).catch(e=>setProblem(errorText(e))).finally(()=>{if(active)setChecking(false);});return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;supabase.from('vehicle_catalog').select('name,model,slug,description,price_usd,availability,images,specifications').eq('is_published',true).in('verification_status',['verified','verified_official','verified_independent','management_approved']).in('availability',['available','limited']).then(({data,error})=>{if(active){if(error)setProblem(error.message);else setManualVehicles(data||[]);}});return()=>{active=false;};},[]);
   const loadThreads=async()=>{try{const {data,error}=await supabase.from('support_conversations').select('id,customer_id,subject,status,updated_at,last_message_at,visitor_email,enquiry_type,enquiry_source,vehicle_model,contact_phone,responder_paused,preferred_language,visitor_id,visitor_country,visitor_city,visitor_region,visitor_source').order('last_message_at',{ascending:false,nullsFirst:false});if(error)throw error;const rows=data||[];const ids=rows.map(r=>r.customer_id);const [{data:profiles},{data:investmentRows,error:investmentError},{data:investmentStageRows,error:investmentStageError}]=await Promise.all([ids.length?supabase.from('customer_profiles').select('id,display_name,email,phone').in('id',ids):Promise.resolve({data:[]}),supabase.from('investment_enquiries').select('conversation_id').not('conversation_id','is',null),supabase.from('support_messages').select('conversation_id').eq('message_type','investment_summary')]);if(investmentError)throw investmentError;if(investmentStageError)throw investmentStageError;const submittedInvestmentConversationIds=new Set((investmentRows||[]).map(row=>row.conversation_id).filter(Boolean));const investmentConversationIds=new Set([...submittedInvestmentConversationIds,...(investmentStageRows||[]).map(row=>row.conversation_id).filter(Boolean)]);const names=new Map((profiles||[]).map(p=>[p.id,p]));const mapped=await Promise.all(rows.map(async r=>{const {data:last}=await supabase.from('support_messages').select('body,sender_role,created_at').eq('conversation_id',r.id).order('created_at',{ascending:false}).limit(1).maybeSingle();const profile=names.get(r.customer_id);return{id:r.id,customerId:r.customer_id,visitorName:profile?.display_name||'Website visitor',visitorEmail:r.visitor_email||profile?.email||'',phone:r.contact_phone||profile?.phone||'',preferredLanguage:r.preferred_language||'en',enquiryType:r.enquiry_type==='investment'||investmentConversationIds.has(r.id)?'investment':r.enquiry_type||'general',hasInvestmentEnquiry:submittedInvestmentConversationIds.has(r.id)||investmentStageRows?.some(row=>row.conversation_id===r.id)||false,enquirySource:r.enquiry_source||'Website chat',vehicleModel:r.vehicle_model||'',visitorId:r.visitor_id||null,visitorCountry:r.visitor_country||null,visitorCity:r.visitor_city||null,visitorRegion:r.visitor_region||null,visitorSource:r.visitor_source||r.enquiry_source||null,updatedAt:new Date(r.updated_at).getTime(),lastMessage:(last?.sender_role==='management'?'Tesla Markets Management: ':'Customer: ')+(last?.body||r.subject||'Conversation opened'),status:r.status,responderPaused:r.responder_paused===true};}));setThreads(mapped);const requestedConversation=new URLSearchParams(window.location.search).get('conversation')||new URLSearchParams(window.location.hash.split('?')[1]||'').get('conversation');if(requestedConversation&&mapped.some(thread=>thread.id===requestedConversation)){setSelected(requestedConversation);setMobileConversation(true);}setProblem('');}catch(e){setProblem(errorText(e));}};
@@ -1031,85 +1017,6 @@ export function AdminInbox() {
     }catch(e){setProblem(errorText(e));}
     finally{setBusy(false);}
   };
-  const sendManualInvestmentPaymentCard=async()=>{
-    if(!selected||!user||busy)return;
-    const activeThread=threads.find(thread=>thread.id===selected);
-    if(!isInvestmentThread(activeThread)){setProblem('Open an investment conversation first.');return;}
-    setBusy(true);setProblem('');
-    try{
-      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(12);
-      if(latestError)throw latestError;
-      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
-      const amount=Number((stages||[]).map(row=>row.structured_data?.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
-      if(latestJourney?.journey_step!=='submitted'||!Number.isFinite(amount)||amount<=0)throw new Error('The customer must complete the investment enquiry before payment coordination can begin.');
-      const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
-      if(pauseError)throw pauseError;
-      const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment coordination · exact amount '+amount.toFixed(2)+' USD',message_type:'investment_summary',structured_data:{journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',logo:'bitcoin',status:'awaiting_customer_continue'}});
-      if(error)throw error;
-      await recordAdminAction('admin_investment_btc_payment_card_sent',{amount,currency:'USD',payment_method:'BTC'});
-      await loadMessages();await loadThreads();
-    }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
-  };
-  const sendManualInvestmentWalletCard=async()=>{
-    if(!selected||!user||busy||!manualInvestmentWalletAddress.trim())return;
-    const activeThread=threads.find(thread=>thread.id===selected);
-    if(!isInvestmentThread(activeThread)){setProblem('Open an investment conversation first.');return;}
-    setBusy(true);setProblem('');
-    try{
-      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(18);
-      if(latestError)throw latestError;
-      const journeyRows=(stages||[]).map(row=>row.structured_data||{}).filter(data=>data.journey_step);
-      const latestJourney=journeyRows[0];
-      const amount=Number(journeyRows.map(data=>data.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
-      const address=manualInvestmentWalletAddress.trim();
-      const {data:paymentSettingsRow,error:paymentSettingsError}=await supabase.from('site_settings').select('value').eq('key','payment_account_details').maybeSingle();
-      if(paymentSettingsError)throw paymentSettingsError;
-      const configuredBtc=paymentSettingsRow?.value?.['Bitcoin (BTC)'];
-      const btcApproved=configuredBtc?.enabled===true
-        &&configuredBtc?.brokerVerified===true
-        &&configuredBtc?.managementApproved===true
-        &&configuredBtc?.approvedForInvestment===true
-        &&String(configuredBtc?.address||'').trim()===address;
-      if(!btcApproved)throw new Error('The saved BTC wallet is not approved for customer display. Bitcoin must be enabled, management-approved, broker-verified and approved for investment, and the address must match the saved setting.');
-      if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(address))throw new Error('Enter a valid Bitcoin mainnet address supplied by your authorized broker.');
-      if(!Number.isFinite(amount)||amount<=0)throw new Error('A valid saved investment amount is required before sending a broker address.');
-      const currentStep=String(latestJourney?.journey_step||'');
-      const canSendAddress=['submitted','payment_info','payment_waiting'].includes(currentStep)||(currentStep==='payment_address'&&latestJourney?.wallet_address===address);
-      if(!canSendAddress)throw new Error('A broker address can only be sent after the enquiry is submitted and before the customer reports payment. A previously sent identical address may be resent.');
-      if(currentStep==='submitted'||currentStep==='payment_info'){
-        const {error:waitingError}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Waiting for Bitcoin address',message_type:'investment_summary',structured_data:{journey_step:'payment_waiting',title:'Waiting for Bitcoin address',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',status:'waiting_for_broker_address'}});
-        if(waitingError)throw waitingError;
-      }
-      const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
-      if(pauseError)throw pauseError;
-      const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Authorized broker Bitcoin payment address',message_type:'investment_summary',structured_data:{journey_step:'payment_address',title:'Your Bitcoin payment address',amount,currency:'USD',payment_method:'BTC',network:'Bitcoin',wallet_address:address,source:'admin_supplied_authorized_broker'}});
-      if(error)throw error;
-      await recordAdminAction('admin_investment_btc_address_sent',{amount,currency:'USD',network:'Bitcoin',address_suffix:address.slice(-8)});
-      setManualInvestmentWalletAddress('');await loadMessages();await loadThreads();
-    }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
-  };
-  const sendManualInvestmentVerificationCard=async()=>{
-    if(!selected||!user||busy)return;
-    const activeThread=threads.find(thread=>thread.id===selected);
-    if(!isInvestmentThread(activeThread)){setProblem('Open an investment conversation before verifying payment.');return;}
-    if(!window.confirm('Confirm that you have independently verified this BTC payment with the authorized broker and its transaction records?'))return;
-    setBusy(true);setProblem('');
-    try{
-      const {data:stages,error:latestError}=await supabase.from('support_messages').select('structured_data').eq('conversation_id',selected).eq('message_type','investment_summary').order('created_at',{ascending:false}).limit(18);
-      if(latestError)throw latestError;
-      const latestJourney=(stages||[]).find(row=>row.structured_data?.journey_step)?.structured_data;
-      if(latestJourney?.journey_step!=='payment_reported')throw new Error('The customer must report payment before verification can be completed.');
-      const amount=Number(latestJourney.amount||0);
-      if(!Number.isFinite(amount)||amount<=0)throw new Error('The reported payment does not contain a valid investment amount.');
-      const {error:pauseError}=await supabase.from('support_conversations').update({responder_paused:true,updated_at:new Date().toISOString()}).eq('id',selected);
-      if(pauseError)throw pauseError;
-      const {error}=await supabase.from('support_messages').insert({conversation_id:selected,sender_id:user.id,sender_role:'management',body:'Bitcoin payment verified by management',message_type:'investment_summary',structured_data:{journey_step:'payment_verified',title:'Payment verification completed',amount,currency:'USD',payment_method:'BTC',verification_status:'verified_by_management',verified_at:new Date().toISOString()}});
-      if(error)throw error;
-      await recordAdminAction('admin_investment_btc_payment_verified',{amount,currency:'USD',payment_method:'BTC',verification:'authorized_broker_confirmed'});
-      await loadMessages();await loadThreads();
-    }catch(e){setProblem(errorText(e));}finally{setBusy(false);}
-  };
-
   const sendInvestmentInfoCard=async()=>{
     if(!selected||!user||busy)return;
     const activeThread=threads.find(thread=>thread.id===selected);
