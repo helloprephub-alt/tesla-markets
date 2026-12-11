@@ -21,6 +21,23 @@ const getSite = (req: Request) => {
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
 
+function getVehicleBuyingGuidance(vehicle: typeof models[number]): string {
+  switch (vehicle.id) {
+    case 'model-y':
+      return 'When comparing Model Y configurations, check seating and cargo needs, drive configuration, wheel choice, range estimate, charging access and the equipment included in the exact trim. Confirm model year and regional specification because features and available configurations can vary by market.';
+    case 'model-3':
+      return 'When comparing Model 3 configurations, check the exact trim, rear-wheel or all-wheel drive, wheel selection, range estimate, acceleration specification and included interior or software features. Confirm the model year and market-specific equipment before comparing catalogue prices.';
+    case 'cybertruck':
+      return 'When comparing Cybertruck configurations, verify the exact trim, battery and range claims, wheel and tyre package, towing or payload requirements, charging compatibility and local road-registration rules. Confirm dimensions, delivery-market eligibility and the equipment included in the quoted configuration.';
+    case 'roadster':
+      return 'For Roadster enquiries, distinguish announced or estimated specifications from a confirmed production configuration. Ask for current manufacturer documentation, production status, order eligibility, delivery-market availability and a written quotation. Do not treat an indicative catalogue price or estimated specification as a confirmed offer.';
+    case 'semi':
+      return 'For Semi fleet enquiries, assess the route profile, payload, operating climate, depot charging capacity, turnaround time, energy supply and local heavy-vehicle regulations. Request a fleet-specific operating and charging assessment, confirmed vehicle specification, service coverage and a written commercial quotation.';
+    default:
+      return 'Compare the exact trim, model year, drivetrain, range estimate, included equipment, charging compatibility and regional availability. Request a current written quotation that identifies the seller, vehicle condition, taxes, delivery terms and warranty.';
+  }
+}
+
 export default async function handler(req: Request, res: Response): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD'); res.status(405).send('Method not allowed'); return;
@@ -126,8 +143,10 @@ export default async function handler(req: Request, res: Response): Promise<void
     '<dt>Performance</dt><dd>' + escapeHtml(vehicle.performance) + '</dd>' +
     '<dt>Drivetrain</dt><dd>' + escapeHtml(vehicle.drivetrain) + '</dd>' +
     '</dl></section>' +
-    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' + reviewHtml +
+    '<section><h2>Features and notes</h2><ul>' + featureRows + '</ul></section>' +
+    '<section><h2>What to compare for this vehicle</h2><p>' + escapeHtml(getVehicleBuyingGuidance(vehicle)) + '</p><p>Before making an enquiry, request a current written quote identifying the exact trim, configuration, destination charges, taxes, delivery timing, warranty and selling entity. Catalogue prices and estimated specifications are for comparison and must be reconfirmed.</p></section>' + reviewHtml +
     '<figure><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(displayName + ' vehicle photo') + '" fetchpriority="high" loading="eager" decoding="async" style="max-width:100%;height:auto"></figure>' +
+    '<footer><p>Tesla Markets is independently operated and is not affiliated with or endorsed by Tesla, Inc.</p></footer>' +
     '<p><a href="' + escapeHtml(target) + '">Open full vehicle details in Tesla Markets</a></p></main>' + buildVisitTrackingScript('vehicle:' + vehicle.id) + '</body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
