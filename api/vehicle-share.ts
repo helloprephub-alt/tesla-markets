@@ -1,3 +1,4 @@
+import { truncateMetaDescription } from './_lib/meta-description.js';
 import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
 import { buildVehicleStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
@@ -48,10 +49,10 @@ export default async function handler(req: Request, res: Response): Promise<void
   })).filter((variant): variant is { name: string; price: number } => variant.price !== null);
   const firstPrice = pricedVariants[0]?.price;
   const priceText = firstPrice !== undefined ? 'Displayed starting offer: $' + firstPrice.toLocaleString('en-US') + ' USD.' : 'Pricing is available on request.';
-  const description = [
+  const description = truncateMetaDescription([
     vehicle.subtitle + '.', priceText, vehicle.priceNote,
     vehicle.range, vehicle.performance, vehicle.drivetrain, ...vehicle.features
-  ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
+  ].filter(Boolean).join(' '));
   const imagePath = vehicle.gallery[0] || '/icons/tesla-app-icon-512.png';
   const image = imagePath.startsWith('http://') || imagePath.startsWith('https://')
     ? imagePath
