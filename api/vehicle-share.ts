@@ -1,4 +1,5 @@
-import { buildVisitTrackingScript } from './_lib/visit-tracking.js';\nimport { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
+import { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
 import { buildVehicleStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
 
