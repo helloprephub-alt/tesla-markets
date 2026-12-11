@@ -40,8 +40,23 @@ export default async function handler(req: Request,res: ServerResponse) {
  const city=decodeHeader(getHeader(req,'x-vercel-ip-city')),region=decodeHeader(getHeader(req,'x-vercel-ip-country-region'));
  const referrerHost=safeReferrerHost(value(payload.referrer,1000)),utmSource=value(payload.utmSource,120),utmMedium=value(payload.utmMedium,120),utmCampaign=value(payload.utmCampaign,160);
  const agent=classify(userAgent);
- const row={page,visitor_id:visitorId,source:utmSource||referrerHost||'direct',referrer_host:referrerHost,country_code:countryCode||null,country_name:countryNames[countryCode]||countryCode||null,city:city||null,region:region||null,device_type:agent.device,browser_name:agent.browser,os_name:agent.os,utm_source:utmSource||null,utm_medium:utmMedium||null,utm_campaign:utmCampaign||null,landing_path:value(payload.landingPath,500)||'/',location_source:countryCode?'vercel-edge':'unavailable',is_visible:true};
- const {error}=await db.from('site_visits').insert(row);
+ const {error}=await db.rpc('record_site_visit',{
+  p_page:page,
+  p_visitor_id:visitorId,
+  p_referrer_host:referrerHost,
+  p_landing_path:value(payload.landingPath,500)||'/',
+  p_utm_source:utmSource||null,
+  p_utm_medium:utmMedium||null,
+  p_utm_campaign:utmCampaign||null,
+  p_country_code:countryCode||null,
+  p_country_name:countryNames[countryCode]||countryCode||null,
+  p_city:city||null,
+  p_region:region||null,
+  p_device_type:agent.device,
+  p_browser_name:agent.browser,
+  p_os_name:agent.os,
+  p_location_source:countryCode?'vercel-edge':'unavailable'
+ });
  if(error)return send(500,{error:'Could not record visit'});
  return send(200,{ok:true,tracked:true,locationAvailable:Boolean(countryCode)});
 }
