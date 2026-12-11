@@ -1083,7 +1083,12 @@ export function AdminInbox() {
       const latestJourney=journeyRows[0];
       const amount=Number(journeyRows.map(data=>data.amount).find(value=>Number.isFinite(Number(value))&&Number(value)>0)||0);
       const address=manualInvestmentWalletAddress.trim();
-      if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(address))throw new Error('Enter a valid Bitcoin mainnet address supplied by your authorized broker.');
+      const {data:paymentSettingsRow,error:paymentSettingsError}=await supabase.from('site_settings').select('value').eq('key','payment_account_details').maybeSingle();
+      if(paymentSettingsError)throw paymentSettingsError;
+      const configuredBtc=paymentSettingsRow?.value?.['Bitcoin (BTC)'];
+      if(configuredBtc?.enabled!==true)throw new Error('Bitcoin (BTC) must be enabled in Admin Payment Settings before an address can be sent.');
+      if(String(configuredBtc?.address||'').trim()!==address)throw new Error('The address must exactly match the saved Bitcoin (BTC) wallet in Admin Payment Settings.');
+      if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(address))throw new Error('Enter the valid saved Bitcoin mainnet address from Admin Payment Settings.');
       if(!Number.isFinite(amount)||amount<=0)throw new Error('A valid saved investment amount is required before sending a broker address.');
       const currentStep=String(latestJourney?.journey_step||'');
       const canSendAddress=['submitted','payment_info','payment_waiting'].includes(currentStep)||(currentStep==='payment_address'&&latestJourney?.wallet_address===address);
