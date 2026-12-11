@@ -94,3 +94,30 @@ Increase qualified organic visitors from the US and UK and turn those visits int
 
 ## Current status
 The foundational technical SEO release and visitor-attribution system are live. The site now has 128 sitemap URLs, seven new server-rendered landing pages, richer product/vehicle detail content, concise metadata and country/source-aware first-party visitor measurement. This is a starting baseline—not proof that organic traffic has already increased. Google has not yet discovered the seven new landing pages, and conversion attribution and the next performance audit remain in progress.
+
+## Production addendum — 2026-12-11
+
+### Latest production changes
+- [x] Homepage now includes a semantic, crawler-readable fallback inside the initial HTML. The React application still mounts into the same root for normal visitors.
+- [x] Shortened the About, Markets and Shop landing-page titles to fit the 60-character guideline.
+- [x] Production verification: homepage, /about, /markets and /shop return HTTP 200. Homepage source contains an H1, navigation, model links, product categories, buyer-verification guidance and the independent-site statement.
+- [x] Sitemap remains HTTP 200 with 128 URLs; robots.txt remains HTTP 200 and allows public pages while excluding admin, API and private account routes.
+- [x] IndexNow verification key is live at the root and returns HTTP 200 with the expected key.
+- [x] Submitted eight priority public URLs to IndexNow successfully. IndexNow notifies participating search engines such as Bing and Yandex; it does not submit URLs to Google.
+
+### Latest audit
+- Audit `1dfb07cd-bfe6-4938-a8a2-b64d304a5185` completed its 50-page free-plan crawl.
+- It found 31 issues: 27 thin-content warnings, one JavaScript-rendering warning on the old homepage shell (now addressed), and three long-title info warnings (now addressed).
+- Lighthouse produced only five usable results; 15 failed because the account did not have enough remaining credits. One completed mobile test for /about scored 100 performance, 100 accessibility, 96 best practices and 100 SEO, with LCP about 913 ms and CLS 0. Do not generalize this one-page result to the whole site. No credit top-up was purchased.
+
+### First attribution sample
+The first 24-hour sample after visitor-attribution rollout recorded 86 page visits and 35 distinct visitor IDs. 41 visits carried country/source attribution. Country breakdown: US 5 visits / 5 visitor IDs; Germany 6 / 5; Nigeria 30 / 2; unknown country 45 / 24. No UK visit was recorded in this sample. These are site-wide tracked visits, not Search Console organic clicks or independently verified human sessions.
+
+### Remaining priorities
+- [ ] Continue improving the 27 thin-content product pages with genuinely differentiated, verified specifications and buying information; do not add repetitive filler.
+- [ ] Request Google indexing for the seven new landing pages through Search Console URL Inspection. IndexNow is not a substitute for Google indexing requests.
+- [ ] Obtain complete US/UK keyword-volume and intent research only when available credits allow; no paid top-up without approval.
+- [ ] Re-run mobile performance checks when free audit credits are available, or use a no-cost local Lighthouse run.
+- [ ] Validate country/source attribution coverage and connect visitor IDs to completed enquiries/orders. Keep pageviews, clicks, visitor IDs and conversions separate.
+
+The technical SEO foundation and crawlable homepage fix are live. This is not proof that organic traffic has grown: the previous Search Console baseline remains 2 clicks from 60 impressions, and actual US/UK organic growth must be measured over time.
