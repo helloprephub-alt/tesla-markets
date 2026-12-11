@@ -36,7 +36,7 @@ assert.ok(trackingHelper.includes('/api/track-visit'));
 assert.ok(productShare.includes("buildVisitTrackingScript('product:'"));
 assert.ok(productShare.includes('getProductBuyingGuidance'));
 assert.ok(productShare.includes('relatedProducts'));
-assert.ok(productShare.includes('aria-label=\'Breadcrumb\''));
+assert.ok(productShare.includes('aria-label="Breadcrumb"'));
 assert.ok(productShare.includes('Browse the full product catalogue'));
 assert.ok(productShare.includes('truncateMetaDescription'));
 assert.ok(vehicleShare.includes("buildVisitTrackingScript('vehicle:'"));
