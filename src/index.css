@@ -4372,3 +4372,27 @@ html,body{margin:0!important;padding:0!important;overflow-x:hidden!important}
 .tm-investment-amount-summary button{border:1px solid rgba(220,190,132,.4);border-radius:8px;padding:7px 9px;background:rgba(220,190,132,.08);color:#f0d9ac;font-size:10px;font-weight:750}
 .tm-investment-wizard-card form label span{color:#aeb9c2;font-size:10px;font-weight:500}
 @media(max-width:480px){.tm-rich-card-investment_summary{padding:14px!important;border-radius:17px!important}.tm-investment-overview{padding:14px}.tm-investment-symbol-row strong{font-size:36px}.tm-investment-symbol-row span{font-size:8px}.tm-enquiry-card.tm-investment-wizard-card{width:calc(100% - 24px);padding:22px 19px;border-radius:18px}}
+
+/* Premium payment settings overview */
+.admin-payment-account-editor{overflow:hidden}
+.admin-payment-account-editor>h2{margin-bottom:7px}
+.admin-payment-account-editor>p{max-width:760px;line-height:1.65}
+.tm-payment-saved-overview{position:relative;display:grid;gap:13px;margin:20px 0 22px;padding:18px;border:1px solid rgba(190,157,99,.36);border-radius:17px;background:radial-gradient(ellipse at 0 0,rgba(195,158,91,.14),transparent 48%),linear-gradient(145deg,#111820,#202a34);color:#f6f3eb;box-shadow:0 14px 34px rgba(15,23,32,.13),inset 0 1px 0 rgba(255,255,255,.06)}
+.tm-payment-saved-top{display:flex;align-items:center;gap:13px;min-width:0}
+.tm-payment-saved-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(231,198,139,.48);border-radius:13px;background:rgba(229,190,116,.12);color:#f1d59f;font-size:26px;font-weight:800}
+.tm-payment-saved-top>div{display:grid;gap:3px;min-width:0;flex:1}
+.tm-payment-kicker{color:#d9bc84;font-size:8px;font-weight:850;letter-spacing:.18em}
+.tm-payment-saved-top strong{overflow-wrap:anywhere;color:#fff;font-size:15px}
+.tm-payment-saved-top small{color:#bdc7cf;font-size:10px}
+.tm-payment-state{padding:6px 9px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#d4dbe0;font-size:8px;font-weight:850;letter-spacing:.1em}
+.tm-payment-state.is-on{border-color:rgba(104,207,153,.45);background:rgba(60,167,111,.14);color:#a6e4c1}
+.tm-payment-saved-address{padding:12px;border:1px solid rgba(255,255,255,.11);border-radius:10px;background:rgba(0,0,0,.18);color:#e8e2d5;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
+.tm-payment-saved-logo{width:auto;max-width:112px;max-height:46px;object-fit:contain;object-position:left center}
+.tm-payment-save-status{color:#c9d1d8;font-size:10px;line-height:1.5}
+.tm-payment-save-button{min-height:48px;min-width:210px;letter-spacing:.02em}
+.admin-payment-account-method{padding:17px;border:1px solid rgba(24,36,49,.1);border-radius:15px;background:linear-gradient(180deg,#fff,#fafbfc);box-shadow:0 6px 18px rgba(18,29,42,.035)}
+.admin-payment-account-method h3{margin:0 0 12px;font-size:15px}
+.admin-payment-account-fields{gap:14px}
+.admin-payment-account-fields label{font-weight:650}
+.admin-payment-account-fields input,.admin-payment-account-fields textarea{border-radius:10px}
+@media(max-width:560px){.tm-payment-saved-overview{padding:14px;border-radius:14px}.tm-payment-saved-top{gap:10px}.tm-payment-saved-icon{flex-basis:40px;width:40px;height:40px}.tm-payment-state{padding:5px 7px;font-size:7px}.tm-payment-save-button{width:100%}}
