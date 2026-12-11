@@ -664,8 +664,24 @@ function App() {
     go(fallback[page] || 'home');
   };
   useEffect(() => {
+    const privatePage = ['admin','chat','login','signup','dashboard','portfolio','history','profile','orders'].includes(page);
+    if (privatePage) return;
     const visitorId = localStorage.getItem('tesla-markets-visitor-id') || (() => { const id='visitor_'+crypto.randomUUID(); localStorage.setItem('tesla-markets-visitor-id',id); return id; })();
-    void supabase.from('site_visits').insert({ page, visitor_id:visitorId }).then(()=>undefined);
+    const params = new URLSearchParams(window.location.search);
+    void fetch('/api/track-visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        page,
+        visitorId,
+        referrer: document.referrer,
+        landingPath: window.location.pathname,
+        utmSource: params.get('utm_source'),
+        utmMedium: params.get('utm_medium'),
+        utmCampaign: params.get('utm_campaign')
+      })
+    }).catch(() => undefined);
     const ping = () => supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
     void ping();
     const timer = window.setInterval(ping, 30000);

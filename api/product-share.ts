@@ -1,3 +1,5 @@
+import { truncateMetaDescription } from './_lib/meta-description.js';
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
@@ -20,6 +22,25 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': 
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
 const uniqueImages = (product: { image?: string; gallery?: string[] }) =>
   [...new Set([product.image, ...(product.gallery || [])].filter((value): value is string => Boolean(value)))];
+
+function getProductBuyingGuidance(product: typeof storeProducts[number]): string {
+  switch (product.department) {
+    case 'Apparel':
+      return 'Before ordering, compare the available sizes with the seller’s current size chart and confirm garment measurements, fit, fabric composition, care instructions, colour and stock. A size shown in the catalogue is not a guarantee that it is currently available.';
+    case 'Lifestyle':
+      return 'Before ordering, confirm the item’s dimensions, capacity, materials, care instructions, included components and packaging. For drinkware and travel items, verify any dishwasher, microwave or insulation claims against the current seller listing rather than assuming them from the product name.';
+    case 'Vehicle Accessories':
+      return 'Before ordering, confirm the exact vehicle model, model year, trim, regional version and mounting compatibility. Ask whether installation is required, which hardware is included, and whether the accessory affects sensors, cameras, safety systems or the vehicle warranty.';
+    case 'EV Charging':
+      return 'Before ordering, verify the connector standard, vehicle inlet compatibility, available electrical supply, circuit requirements, cable reach and installation location. Confirm charging speed for the specific vehicle and have fixed electrical equipment assessed and installed by a qualified professional.';
+    case 'Solar & Energy':
+      return 'Before ordering, confirm the system configuration, site requirements, local grid rules, inverter compatibility, installation certification, warranty and regional availability. Solar and home-energy equipment normally requires a site-specific assessment; request a written design and installation quotation.';
+    case 'Batteries & Inverters':
+      return 'Before ordering, compare battery chemistry, nominal voltage, usable capacity, continuous and peak output, inverter compatibility, battery-management requirements, installation certification and warranty. Ask a qualified installer to confirm that the complete system is suitable for the intended load and location.';
+    default:
+      return 'Confirm the exact product specification, included components, compatibility, current stock, delivery destination, total landed price and applicable return terms with the seller before ordering.';
+  }
+}
 
 export default async function handler(req: Request, res: Response): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -50,7 +71,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     : 0;
   const sizeText = product.sizes?.length ? 'Available sizes: ' + product.sizes.join(', ') + '.' : '';
   const priceText = price !== null ? 'Current catalogue price: $' + price.toLocaleString('en-US') + ' USD.' : 'Price on request.';
-  const description = [
+  const description = truncateMetaDescription([
     product.description,
     product.department + ' collection.',
     product.category + '.',
@@ -58,7 +79,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     discountPercent ? 'Catalogue discount: ' + discountPercent + ' percent.' : '',
     sizeText,
     product.availability
-  ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
+  ].filter(Boolean).join(' '));
   const image = product.image || site + '/icons/tesla-app-icon-512.png';
   const images = uniqueImages(product);
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -158,7 +179,9 @@ export default async function handler(req: Request, res: Response): Promise<void
     '</head><body><main><header><h1>' + escapeHtml(product.name) + '</h1><p>' + escapeHtml(product.description) + '</p></header>' +
     '<section><h2>Product photographs</h2>' + galleryHtml + '</section>' +
     '<section><h2>Product information</h2><dl>' + details + '</dl></section>' +
+    '<section><h2>What to check before ordering</h2><p>' + escapeHtml(getProductBuyingGuidance(product)) + '</p><p>Confirm the current catalogue price, shipping destination, taxes, delivery estimate, return conditions and seller identity in a written order summary before payment.</p></section>' +
     sourceLink + reviewHtml +
-    '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main></body></html>';
+    '<footer><p>Tesla Markets is independently operated and is not affiliated with or endorsed by Tesla, Inc.</p></footer>' +
+    '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main>' + buildVisitTrackingScript('product:' + product.id) + '</body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }

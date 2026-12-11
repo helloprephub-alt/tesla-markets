@@ -1,3 +1,4 @@
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { models } from '../src/vehicle-catalog.js';
 import { storeProducts } from '../src/marketplace-catalog.js';
 import { serializeJsonLd } from './_lib/seo-structured-data.js';
@@ -132,7 +133,7 @@ export default function handler(req: Request, res: Response): void {
     '<script type="application/ld+json">' + schema + '</script></head><body><main><header><p><a href="/">Tesla Markets</a></p><h1>' + escapeHtml(page.heading) + '</h1><p>' + escapeHtml(page.intro) + '</p></header>' +
     sections + itemList +
     '<footer><p>Tesla Markets is independently operated and is not affiliated with or endorsed by Tesla, Inc.</p><nav aria-label="Site links"><a href="/vehicles">Vehicles</a> · <a href="/shop">Shop</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/faq">FAQs</a> · <a href="/markets">Market information</a></nav></footer>' +
-    '<p><a href="/?page=' + (slug === 'markets' ? 'markets' : slug === 'vehicles' ? 'vehicles' : slug === 'shop' ? 'shop' : slug) + '">Open this section in Tesla Markets</a></p></main></body></html>';
+    '<p><a href="/?page=' + (slug === 'markets' ? 'markets' : slug === 'vehicles' ? 'vehicles' : slug === 'shop' ? 'shop' : slug) + '">Open this section in Tesla Markets</a></p></main>' + buildVisitTrackingScript('landing:' + slug) + '</body></html>';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');
