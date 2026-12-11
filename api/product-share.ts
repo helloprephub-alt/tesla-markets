@@ -1,4 +1,4 @@
-import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
+import { buildVisitTrackingScript } from './_lib/visit-tracking.js';\nimport { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
 
@@ -159,6 +159,6 @@ export default async function handler(req: Request, res: Response): Promise<void
     '<section><h2>Product photographs</h2>' + galleryHtml + '</section>' +
     '<section><h2>Product information</h2><dl>' + details + '</dl></section>' +
     sourceLink + reviewHtml +
-    '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main></body></html>';
+    '<p><a href="' + escapeHtml(target) + '">Open full product details in Tesla Markets</a></p></main>' + buildVisitTrackingScript('product:' + product.id) + '</body></html>';
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
