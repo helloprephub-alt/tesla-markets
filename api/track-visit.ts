@@ -2,7 +2,15 @@ import { createClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 type Request = IncomingMessage & { body?: unknown };
 type VisitPayload = { page?: unknown; visitorId?: unknown; referrer?: unknown; landingPath?: unknown; utmSource?: unknown; utmMedium?: unknown; utmCampaign?: unknown };
-const countryNames: Record<string,string> = { US:'United States', GB:'United Kingdom', NG:'Nigeria', CA:'Canada', AU:'Australia', IE:'Ireland', DE:'Germany', FR:'France', NL:'Netherlands', AL:'Albania', ZA:'South Africa', IN:'India', AE:'United Arab Emirates', SG:'Singapore' };
+function resolveCountry(codeHeader: string): { code: string; name: string } | null {
+ const code=codeHeader.trim().toUpperCase();
+ if(!/^[A-Z]{2}$/.test(code)) return null;
+ try {
+  const name=new Intl.DisplayNames(['en'],{type:'region'}).of(code);
+  if(!name || name===code || name==='Unknown Region') return null;
+  return {code,name};
+ } catch { return null; }
+}
 const value = (input: unknown, max = 180) => typeof input === 'string' ? input.trim().slice(0,max) : '';
 const decodeHeader = (input: string) => { try { return decodeURIComponent(input).slice(0,120); } catch { return input.slice(0,120); } };
 function getHeader(req: Request, name: string): string { const raw=req.headers[name.toLowerCase()]; return Array.isArray(raw) ? raw[0] || '' : raw || ''; }
@@ -36,8 +44,13 @@ export default async function handler(req: Request,res: ServerResponse) {
  // Public visit insertion is constrained by the existing site_visits RLS insert policy.
  // The publishable key is intentionally used; no service-role secret is required or exposed.
  const db=createClient(supabaseUrl,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
- const countryCode=getHeader(req,'x-vercel-ip-country').toUpperCase().slice(0,2);
- const city=decodeHeader(getHeader(req,'x-vercel-ip-city')),region=decodeHeader(getHeader(req,'x-vercel-ip-country-region'));
+ // Use Vercel's trusted request-geolocation headers. Do not infer a country from
+ // browser language, timezone, or an unverified client-supplied IP/header.
+ const geo=resolveCountry(getHeader(req,'x-vercel-ip-country'));
+ const countryCode=geo?.code||'';
+ const countryName=geo?.name||null;
+ const city=decodeHeader(getHeader(req,'x-vercel-ip-city'));
+ const region=decodeHeader(getHeader(req,'x-vercel-ip-country-region'));
  const referrerHost=safeReferrerHost(value(payload.referrer,1000)),utmSource=value(payload.utmSource,120),utmMedium=value(payload.utmMedium,120),utmCampaign=value(payload.utmCampaign,160);
  const agent=classify(userAgent);
  const {error}=await db.rpc('record_site_visit',{
@@ -49,13 +62,13 @@ export default async function handler(req: Request,res: ServerResponse) {
   p_utm_medium:utmMedium||null,
   p_utm_campaign:utmCampaign||null,
   p_country_code:countryCode||null,
-  p_country_name:countryNames[countryCode]||countryCode||null,
+  p_country_name:countryName,
   p_city:city||null,
   p_region:region||null,
   p_device_type:agent.device,
   p_browser_name:agent.browser,
   p_os_name:agent.os,
-  p_location_source:countryCode?'vercel-edge':'unavailable'
+  p_location_source:geo?'vercel-edge':'unavailable'
  });
  if(error)return send(500,{error:'Could not record visit'});
  return send(200,{ok:true,tracked:true,locationAvailable:Boolean(countryCode)});
