@@ -13,13 +13,10 @@ export const supabase = createClient(
 export async function isCurrentUserAdmin() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { user: null, isAdmin: false };
-  // Verify management access server-side with the service role. The customer_profiles
-  // table has a restrictive AAL2 read policy, while this product's established
-  // administrator login is password-only and issues a verified magic-link session.
-  // Never weaken RLS or expose service credentials to the browser.
-  const { data, error } = await supabase.functions.invoke('admin-key-login', {
-    body: { action: 'verify-session' },
-  });
+  // A narrow SECURITY DEFINER RPC checks only auth.uid() and is_admin. This
+  // preserves the restrictive profile RLS policy and the existing password-only
+  // administrator sign-in without exposing profile rows to the browser.
+  const { data, error } = await supabase.rpc('is_current_user_admin');
   if (error) throw error;
-  return { user, isAdmin: data?.isAdmin === true };
+  return { user, isAdmin: data === true };
 }
