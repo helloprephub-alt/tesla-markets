@@ -13,11 +13,10 @@ export const supabase = createClient(
 export async function isCurrentUserAdmin() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { user: null, isAdmin: false };
-  const { data, error } = await supabase
-    .from('customer_profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .maybeSingle();
+  // A narrow SECURITY DEFINER RPC checks only auth.uid() and is_admin. This
+  // preserves the restrictive profile RLS policy and the existing password-only
+  // administrator sign-in without exposing profile rows to the browser.
+  const { data, error } = await supabase.rpc('is_current_user_admin');
   if (error) throw error;
-  return { user, isAdmin: data?.is_admin === true };
+  return { user, isAdmin: data === true };
 }
