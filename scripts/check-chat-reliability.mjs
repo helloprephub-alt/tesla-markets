@@ -218,9 +218,12 @@ assert.match(chat, /admin_payment_receipt_acknowledged/, "Receipt acknowledgemen
 assert.match(chat, /admin_vehicle_information_card_sent/, "Vehicle information cards must be audited.");
 assert.match(chat, /admin_ai_paused_for_conversation/, "Human takeover actions must be audited.");
 assert.match(chat, /admin_ai_resumed_for_conversation/, "AI resume actions must be audited.");
-assert.match(admin, /Administrator password/, "The existing Admin Console password-only sign-in panel must remain.");
-assert.match(admin, /Only your password is required to sign in/, "The Admin Console must preserve its existing password-only sign-in guidance.");
-assert.doesNotMatch(admin, /supabase\.auth\.mfa\.enroll\(/, "The restored investment journey must not alter the current Admin Console sign-in method.");
+assert.match(admin, /Administrator password/, "The existing administrator password first-factor sign-in panel must remain.");
+assert.match(admin, /Enter the current 6-digit code from your Tesla Markets authenticator app/, "The Admin Console must require the enrolled authenticator after password sign-in.");
+assert.match(admin, /getAuthenticatorAssuranceLevel/, "The Admin Console must inspect the current and required authentication assurance levels.");
+assert.match(admin, /supabase\.auth\.mfa\.challenge\(/, "The Admin Console must create a TOTP challenge after password sign-in.");
+assert.match(admin, /supabase\.auth\.mfa\.verify\(/, "The Admin Console must verify the authenticator code before opening management.");
+assert.doesNotMatch(admin, /supabase\.auth\.mfa\.enroll\(/, "The restored login must reuse the existing verified authenticator rather than enrolling a new factor.");
 assert.match(chat, /responder_paused:true/, "Manual investment stage sends must activate human takeover before the customer continues.");
 assert.match(chat, /value="welcome">Welcome card/, "Management must be able to restart the customer journey from the welcome stage.");
 assert.match(chat, /value="amount">Investment amount card/, "Management must be able to send the amount stage.");

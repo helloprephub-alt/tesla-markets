@@ -13,9 +13,11 @@ export const supabase = createClient(
 export async function isCurrentUserAdmin() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { user: null, isAdmin: false };
-  // A narrow SECURITY DEFINER RPC checks only auth.uid() and is_admin. This
-  // preserves the restrictive profile RLS policy and the existing password-only
-  // administrator sign-in without exposing profile rows to the browser.
+  // Defense in depth: never treat an AAL1 password/magic-link session as an
+  // authorized management session, even if the role lookup succeeds.
+  const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError) throw assuranceError;
+  if (assurance?.currentLevel !== 'aal2') return { user: null, isAdmin: false };
   const { data, error } = await supabase.rpc('is_current_user_admin');
   if (error) throw error;
   return { user, isAdmin: data === true };
