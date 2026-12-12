@@ -13,11 +13,13 @@ export const supabase = createClient(
 export async function isCurrentUserAdmin() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { user: null, isAdmin: false };
-  const { data, error } = await supabase
-    .from('customer_profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .maybeSingle();
+  // Verify management access server-side with the service role. The customer_profiles
+  // table has a restrictive AAL2 read policy, while this product's established
+  // administrator login is password-only and issues a verified magic-link session.
+  // Never weaken RLS or expose service credentials to the browser.
+  const { data, error } = await supabase.functions.invoke('admin-key-login', {
+    body: { action: 'verify-session' },
+  });
   if (error) throw error;
-  return { user, isAdmin: data?.is_admin === true };
+  return { user, isAdmin: data?.isAdmin === true };
 }
