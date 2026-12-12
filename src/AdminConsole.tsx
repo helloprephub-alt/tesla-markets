@@ -453,38 +453,10 @@ export function AdminConsole() {
     const {data:{session},error:authError}=await supabase.auth.getSession();
     if(authError)throw authError;
     const current=session?.user ?? null;
-    if(!current){
-      setUser(null);
-      const {data:status,error:statusError}=await supabase.functions.invoke('admin-key-login',{body:{action:'status'}});
-      if(statusError)throw statusError;
-      if(status?.error)throw new Error(status.error);
-      setAuthStep(setupToken || !status?.setupComplete ? 'setup' : 'login');
-      return;
-    }
-
-    // The password endpoint issues a fresh magic-link session at AAL1.
-    // customer_profiles is protected by a restrictive AAL2 policy, so never
-    // query is_admin until the administrator has completed TOTP verification.
-    if((current.email||'').trim().toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
-      setUser(null);setAuthStep('login');setError('This account is not authorised for Tesla Markets management.');
-      await supabase.auth.signOut();return;
-    }
-    const {data:factors,error:factorError}=await supabase.auth.mfa.listFactors();
-    if(factorError)throw factorError;
-    const verified=factors.totp.find(factor=>factor.status==='verified');
-    if(!verified){setUser(null);setAuthStep('enroll');return;}
-    const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if(assuranceError)throw assuranceError;
-    if(assurance.currentLevel!=='aal2'){
-      const challenge=await supabase.auth.mfa.challenge({factorId:verified.id});
-      if(challenge.error)throw challenge.error;
-      setFactorId(verified.id);setChallengeId(challenge.data.id);setUser(null);setAuthStep('verify');return;
-    }
+    if(!current){setUser(null);const {data:status,error:statusError}=await supabase.functions.invoke('admin-key-login',{body:{action:'status'}});if(statusError)throw statusError;if(status?.error)throw new Error(status.error);setAuthStep(setupToken || !status?.setupComplete ? 'setup' : 'login');return;}
     const {isAdmin}=await isCurrentUserAdmin();
     if(!isAdmin){setUser(null);setAuthStep('login');setError('This account is not authorised for Tesla Markets management.');await supabase.auth.signOut();return;}
     setUser({email:current.email||''});setAuthStep('ready');setError('');
-    const keys=await supabase.auth.passkey.list();
-    if(!keys.error)setPasskeys(keys.data||[]);
   };
   const evaluateAdminSessionWithTimeout = async () => {
     let timeoutId:number|undefined;
@@ -548,32 +520,6 @@ export function AdminConsole() {
     return () => window.clearInterval(timer);
   }, [user?.email]);
 
-  const beginTotpEnrollment=async()=>{
-    setAuthBusy(true);setError('');
-    try{
-      const {data,error:enrollError}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'Tesla Markets Management'});
-      if(enrollError)throw enrollError;
-      setFactorId(data.id);setTotpQr(data.totp.qr_code);setTotpSecret(data.totp.secret);
-    }catch(e){setError(e instanceof Error?e.message:'Could not start authenticator setup.');}
-    finally{setAuthBusy(false);}
-  };
-  const verifyTotp=async()=>{
-    if(!factorId||authCode.trim().length!==6)return;
-    setAuthBusy(true);setError('');
-    try{
-      let activeChallenge=challengeId;
-      if(!activeChallenge){
-        const challenge=await supabase.auth.mfa.challenge({factorId});
-        if(challenge.error)throw challenge.error;
-        activeChallenge=challenge.data.id;
-      }
-      const {error:verifyError}=await supabase.auth.mfa.verify({factorId,challengeId:activeChallenge,code:authCode.trim()});
-      if(verifyError)throw verifyError;
-      setAuthCode('');setChallengeId('');setTotpQr('');setTotpSecret('');
-      await evaluateAdminSessionWithTimeout();
-    }catch(e){setError(e instanceof Error?e.message:'Authenticator verification failed. Check the current six-digit code.');}
-    finally{setAuthBusy(false);}
-  };
   const completeKeyAuth = async (action: 'setup'|'login') => {
     setAuthBusy(true);setError('');
     try {
@@ -972,8 +918,6 @@ export function AdminConsole() {
   if(!user)return <div className="admin-auth-state admin-auth-full"><ShieldCheck size={30}/><h2>Management access</h2>
     {authStep==='setup'&&<><p>Create your administrator password to activate the private management console. This is a one-time setup.</p><input className="admin-auth-input" type="password" autoComplete="new-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Create administrator password (14+ characters)"/><input className="admin-auth-input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Confirm administrator password"/><button className="btn btn-dark" onClick={saveInitialPassword} disabled={!supabaseConfigured||authBusy||loginPassword.length<14||loginPassword!==confirmPassword}>{authBusy?'Setting up…':'Create administrator password'}</button></>}
     {authStep==='login'&&<><p>Enter your administrator password to continue.</p><input className="admin-auth-input" type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Administrator password"/><button className="btn btn-dark" onClick={signIn} disabled={!supabaseConfigured||authBusy||!loginPassword}>{authBusy?'Signing in…':'Sign in'}</button></>}
-    {authStep==='enroll'&&<><p>Set up an authenticator app to secure management access. Scan this QR code with Google Authenticator, Microsoft Authenticator or another TOTP app.</p>{totpQr?<><img className="admin-auth-qr" src={totpQr.startsWith('data:')?totpQr:'data:image/svg+xml;utf8,'+encodeURIComponent(totpQr)} alt="Authenticator setup QR code"/><p className="admin-auth-secret">Manual setup key: <b>{totpSecret}</b></p><input className="admin-auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authCode} onChange={e=>setAuthCode(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="6-digit authenticator code"/><button className="btn btn-dark" onClick={verifyTotp} disabled={authBusy||authCode.length!==6}>{authBusy?'Verifying…':'Verify and secure account'}</button></>:<button className="btn btn-dark" onClick={beginTotpEnrollment} disabled={authBusy}>{authBusy?'Preparing…':'Set up authenticator app'}</button>}</>}
-    {authStep==='verify'&&<><p>Enter the current six-digit code from your registered authenticator app.</p><input className="admin-auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authCode} onChange={e=>setAuthCode(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="6-digit authenticator code"/><button className="btn btn-dark" onClick={verifyTotp} disabled={authBusy||authCode.length!==6}>{authBusy?'Verifying…':'Verify and continue'}</button></>}
     {error&&<p className="chat-error">{error}</p>}<a href="#home">Return to public website</a></div>;
 
   const activityBuckets = Array.from({length:14},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));const start=day.getTime();return {label:day.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:visits.filter(v=>v.createdAt>=start&&v.createdAt<start+86400000).length};});
