@@ -564,7 +564,7 @@ export function AdminConsole() {
     try{
       const {data,error:challengeError}=await supabase.auth.mfa.challenge({factorId});
       if(challengeError)throw challengeError;
-      setChallengeId(challenge.id);setAuthCode('');
+      setChallengeId(data.id);setAuthCode('');
     }catch(e){setError(e instanceof Error?e.message:'Could not start authenticator verification.');}
     finally{setAuthBusy(false);}
   };
