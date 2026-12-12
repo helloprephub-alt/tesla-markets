@@ -7,6 +7,7 @@ on:
       - repair/vehicle-checkout-production-20261124
       - feat/cart-remove-items-pay-now-v2-20261124
       - fix/authoritative-vehicle-version-journey-20261124
+      - fix/vehicle-enquiry-variant-resolution-20261212
 
 permissions:
   contents: read
