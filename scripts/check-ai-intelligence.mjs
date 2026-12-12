@@ -165,3 +165,11 @@ assert.ok(chat.includes("Confirm that the broker has directly verified completio
   "The final management action must require broker verification before the thank-you stage.");
 assert.ok(chat.includes("imageUrl=type==='investment_summary'||type==='cart_summary'?'':"),
   "Investment summary cards must never inherit a vehicle image.");
+
+
+// Regression: Cyberbeast is a named Cybertruck configuration, not a separate model.
+assert.ok(responder.includes("cyber ?beast"), "Cyberbeast and Cyber Beast must resolve to the existing Cybertruck catalogue record.");
+assert.ok(responder.includes("cyber\\s*beast"), "The explicit vehicle and prior-context matcher must recognize Cyberbeast wording.");
+assert.ok(responder.includes("const requestedVariant = listedVariants.find"), "Cyberbeast must continue through the existing catalogue-variant lookup.");
+assert.ok(responder.includes("const investmentFlowMessage = investmentConversation || incomingInvestmentTopic"), "The vehicle alias must not bypass the independent investment-intent guard.");
+assert.ok(responder.includes("const selectedVehicle = investmentFlowMessage ? null"), "Investment conversations must still suppress vehicle selection even when a vehicle name appears.");
