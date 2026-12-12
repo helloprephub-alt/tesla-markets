@@ -79,10 +79,10 @@ function canonicalVehicle(value: string) {
   // Premium" may appear after "Add Model Y to my cart"; it must not override
   // the base vehicle named by the customer at the start of the request.
   const t = normalized(value).replace(/[^a-z0-9]+/g, " ").trim();
-  const first = t.match(/\b(cube truck|cyber ?truck|roadster|(?:tesla )?semi|model ?yl|model ?[3ysx])\b/);
+  const first = t.match(/\b(cube truck|cyber ?truck|cyber ?beast|roadster|(?:tesla )?semi|model ?yl|model ?[3ysx])\b/);
   if (!first) return "";
   const name = first[1].replace(/\s+/g, " ");
-  if (/^(cube truck|cyber ?truck)$/.test(name)) return "Cybertruck";
+  if (/^(cube truck|cyber ?truck|cyber ?beast)$/.test(name)) return "Cybertruck";
   if (name === "roadster") return "Roadster";
   if (/^(tesla )?semi$/.test(name)) return "Tesla Semi";
   if (name === "model yl") return "Model YL";
@@ -105,7 +105,7 @@ function normalized(value: string) {
 }
 function isBareVehicleConfirmation(text:string){
  const t=normalized(text).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
- return /^(?:yes|yeah|yep|sure|okay|ok|alright|right|correct)\s+(?:the\s+)?(?:model\s*[3ysx]|model yl|cybertruck|roadster|tesla semi|semi)$/i.test(t);
+ return /^(?:yes|yeah|yep|sure|okay|ok|alright|right|correct)\s+(?:the\s+)?(?:model\s*[3ysx]|model yl|cybertruck|cyber\s*beast|roadster|tesla semi|semi)$/i.test(t);
 }
 function languageOf(text: string): "en"|"fr"|"es"|"de" {
   const t=normalized(text);
@@ -170,12 +170,12 @@ function independentReply(text: string, history: any[], catalogue: any[], vehicl
   const asksAllVehicles=!canonicalVehicle(text)&&has(/\b(list|show|display|all|every|available|cars|vehicles|showroom|inventory)\b/);
 
 
-  const modelPattern=/\b(model\s*yl|model\s*[3ysx]|cyber\s*truck|roadster|tesla\s*semi|semi)\b/i;
+  const modelPattern=/\b(model\s*yl|model\s*[3ysx]|cyber\s*truck|cyber\s*beast|roadster|tesla\s*semi|semi)\b/i;
   const explicitModel=text.match(modelPattern)?.[0];
   const priorModel=[...history].reverse().filter((row:any)=>row.sender_role==="customer").map((row:any)=>String(row.body||"").match(modelPattern)?.[0]).find(Boolean);
   const vehicleFollowUp = isVehicleFollowUpMessage(text);
   const rawModel=explicitModel||(!smallTalk&&vehicleFollowUp?(conversation.vehicle_model||priorModel):null)||null;
-  const mentionedModel=rawModel ? (/cyber\s*truck/i.test(rawModel)?"Cybertruck":/roadster/i.test(rawModel)?"Roadster":/semi/i.test(rawModel)?"Tesla Semi":rawModel.replace(/\s+/g," ").replace(/\bmodel\s*([3ysx])\b/i,(_match: string,v: string)=>"Model "+String(v).toUpperCase())) : undefined;
+  const mentionedModel=rawModel ? (/cyber\s*(?:truck|beast)/i.test(rawModel)?"Cybertruck":/roadster/i.test(rawModel)?"Roadster":/semi/i.test(rawModel)?"Tesla Semi":rawModel.replace(/\s+/g," ").replace(/\bmodel\s*([3ysx])\b/i,(_match: string,v: string)=>"Model "+String(v).toUpperCase())) : undefined;
   const name=vehicle?.name||vehicle?.model||mentionedModel||"your selected vehicle";
   const specsForVariant = vehicle?.specifications && typeof vehicle.specifications === "object" ? vehicle.specifications : {};
   const listedVariants = Array.isArray(specsForVariant.variants) ? specsForVariant.variants : [];
