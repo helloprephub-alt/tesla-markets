@@ -706,18 +706,13 @@ function App() {
       if (!control) return;
       const label = (control.getAttribute('aria-label') || control.textContent || control.getAttribute('href') || 'interactive element').trim().replace(/\\s+/g, ' ').slice(0, 120);
       void supabase.from('site_clicks').insert({ page, target:label }).then(()=>undefined);
-      const normalized = label.toLowerCase();
+      // Keep the existing click analytics intact, but never classify private/admin controls
+      // as public visitor activity. Funnel events are recorded at their actual action handlers.
+      if (['admin','chat','login','signup','dashboard','portfolio','history','profile','orders'].includes(page)) return;
       const href = control instanceof HTMLAnchorElement ? control.getAttribute('href') || '' : '';
-      let eventType = 'interaction';
-      if (page === 'shop' && /add to cart|add item/i.test(normalized)) eventType = 'cart_item_added';
-      else if (page === 'shop' && /cart|bag/i.test(normalized)) eventType = 'cart_opened';
-      else if (/checkout|place order|continue to payment/i.test(normalized)) eventType = page.startsWith('model-') || ['vehicles','cybertruck','roadster','semi'].includes(page) ? 'vehicle_checkout_started' : 'checkout_started';
-      else if (/invest|investment/i.test(normalized)) eventType = 'investment_started';
-      else if (/enquir|contact|request information|speak to/i.test(normalized)) eventType = page.startsWith('model-') || ['vehicles','cybertruck','roadster','semi'].includes(page) ? 'vehicle_enquiry_started' : 'enquiry_started';
-      else if (page === 'shop' && href) eventType = 'interaction';
       void supabase.from('visitor_activity_events').insert({
         visitor_id: localStorage.getItem('tesla-markets-visitor-id'),
-        event_type: eventType,
+        event_type: 'interaction',
         page,
         label,
         metadata: { destination: href.split('?')[0].slice(0, 180) }
