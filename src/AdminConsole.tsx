@@ -368,6 +368,11 @@ export function AdminConsole() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'store_payment_submissions' }, () => {
         if (active) void load();
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'visitor_activity_events' }, (payload) => {
+        if (!active) return;
+        const incoming = payload.new as { id:number; visitor_id:string; event_type:string; page:string; label:string|null; metadata:Record<string,unknown>; created_at:string };
+        setVisitorEvents(current => [incoming, ...current.filter(item => item.id !== incoming.id)].slice(0, 250));
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_presence' }, () => {
         if (active) void load();
       })
@@ -1057,6 +1062,7 @@ export function AdminConsole() {
     { id: 'media' as const, label: 'Media Library', icon: Image, group:'WEBSITE' },
     { id: 'announcements' as const, label: 'Content & Announcements', icon: Pencil, group:'WEBSITE' },
     { id: 'analytics' as const, label: 'Analytics & Reports', icon: Activity, group:'INSIGHTS' },
+    { id: 'visitors' as const, label: 'Visitor Intelligence', icon: Eye, group:'INSIGHTS' },
     { id: 'translations' as const, label: 'Language & Translation', icon: Globe, group:'INSIGHTS' },
     { id: 'activity' as const, label: 'Activity Logs', icon: FileClock, group:'INSIGHTS' },
     { id: 'notifications' as const, label: 'Notifications', icon: Bell, group:'SYSTEM' },
