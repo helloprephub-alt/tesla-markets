@@ -113,3 +113,18 @@
  .tm-admin-workspace-status{grid-template-columns:1fr 1fr;}
  .tm-admin-workspace-group{padding:11px;}
 }
+
+
+/* Additive customer safeguards for BTC address copying and payment-claim confirmation. */
+.tm-btc-copy-status{color:#bfe5c8;font-size:11px;font-weight:750;letter-spacing:.02em;}
+.tm-btc-copy-error{color:#ffd0c8;font-size:11px;line-height:1.5;}
+.tm-btc-confirm-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(5,12,17,.78);backdrop-filter:blur(8px);}
+.tm-btc-confirm-dialog{width:min(100%,430px);display:grid;gap:13px;padding:23px;border:1px solid rgba(229,207,157,.42);border-radius:20px;background:linear-gradient(155deg,#243741 0%,#101b22 82%);color:#f5f2e9;box-shadow:0 24px 70px rgba(0,0,0,.48);}
+.tm-btc-confirm-kicker{color:#e3ce9b;font-size:9px;font-weight:900;letter-spacing:.18em;}
+.tm-btc-confirm-dialog h3{margin:0;color:#fff;font-size:20px;line-height:1.25;letter-spacing:-.02em;}
+.tm-btc-confirm-dialog p{margin:0;color:#cbd5d9;font-size:13px;line-height:1.65;}
+.tm-btc-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:5px;}
+.tm-btc-confirm-actions button{min-height:45px;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px;border-radius:11px;font-size:12px;font-weight:850;cursor:pointer;}
+.tm-btc-confirm-secondary{border:1px solid rgba(229,207,157,.32);background:#263943;color:#f0dfb5;}
+.tm-btc-confirm-primary{border:1px solid #d6bd82;background:linear-gradient(110deg,#f0dfb2,#cba96a);color:#18242b;}
+@media(max-width:390px){.tm-btc-confirm-actions{grid-template-columns:1fr;}}
