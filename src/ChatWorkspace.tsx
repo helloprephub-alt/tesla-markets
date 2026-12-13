@@ -109,6 +109,10 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
   const [investmentEmail,setInvestmentEmail]=useState(String(data?.customer_email||""));
   const [investmentPhone,setInvestmentPhone]=useState(String(data?.customer_phone||""));
   const [investmentCountry,setInvestmentCountry]=useState(String(data?.customer_country||""));
+  const [btcAddressCopied,setBtcAddressCopied]=useState(false);
+  const [btcCopyError,setBtcCopyError]=useState("");
+  const [btcPaymentConfirmOpen,setBtcPaymentConfirmOpen]=useState(false);
+  useEffect(()=>{setBtcAddressCopied(false);setBtcCopyError("");setBtcPaymentConfirmOpen(false);},[data?.wallet_address]);
   const customization=data?.customization&&typeof data.customization==="object"?data.customization:{};
   const colorOptions=Array.isArray(customization.colors)?customization.colors.filter((value:any)=>typeof value==="string"&&value.trim()):[];
   const wheelOptions=Array.isArray(customization.wheels)?customization.wheels.filter((value:any)=>typeof value==="string"&&value.trim()):[];
@@ -178,9 +182,10 @@ function RichMessageCard({type,data,onAddToCart,onBuyNow,onSelectVariant,onChoos
         <div className="tm-rich-card-heading"><h3>Your Bitcoin payment address</h3><p>Use the BTC address provided by management and send exactly the requested amount over the Bitcoin network.</p></div>
         <div className="tm-btc-payment-brand"><span className="tm-btc-coin">₿</span><div><b>Bitcoin (BTC)</b><small>NETWORK · BTC ONLY</small></div></div>
         <section className="tm-btc-payment-amount"><span>EXACT REQUESTED AMOUNT</span><strong>{usd(String(data.amount||''))} USD</strong></section>
-        <div className="tm-btc-address-box"><span>AUTHORIZED BROKER BTC ADDRESS</span><code>{String(data.wallet_address||'')}</code><button type="button" onClick={()=>{void navigator.clipboard?.writeText(String(data.wallet_address||''));}}><Copy size={15}/> Copy address</button></div>
+        <div className="tm-btc-address-box"><span>AUTHORIZED BROKER BTC ADDRESS</span><code onCopy={()=>{setBtcAddressCopied(true);setBtcCopyError('');}}>{String(data.wallet_address||'')}</code><button type="button" aria-live="polite" onClick={async()=>{try{await navigator.clipboard.writeText(String(data.wallet_address||''));setBtcAddressCopied(true);setBtcCopyError('');}catch{setBtcAddressCopied(false);setBtcCopyError('Clipboard access was blocked. Please select and copy the address manually.');}}}><Copy size={15}/> {btcAddressCopied?'Address copied ✓':'Copy address'}</button>{btcAddressCopied&&<small className="tm-btc-copy-status">Address copied on this device.</small>}{btcCopyError&&<small className="tm-btc-copy-error" role="alert">{btcCopyError}</small>}</div>
         <p className="tm-rich-card-note">Network: Bitcoin (BTC). Confirm the address and network carefully before sending. Transfers may be irreversible.</p>
-        {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>onInvestmentStep('payment_sent',{})}>I have sent payment <ArrowRight size={17}/></button>}
+        {onInvestmentStep&&<button type="button" className="tm-investment-continue-button" onClick={()=>setBtcPaymentConfirmOpen(true)}>I have sent payment <ArrowRight size={17}/></button>}
+        {btcPaymentConfirmOpen&&<div className="tm-btc-confirm-overlay"><section className="tm-btc-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="tm-btc-payment-title"><span className="tm-btc-confirm-kicker">SECOND CONFIRMATION</span><h3 id="tm-btc-payment-title">Are you sure you have sent the Bitcoin payment?</h3><p>Only confirm if you have actually sent the requested Bitcoin payment. This notifies management to verify your payment; it does not mean the funds have been received.</p><div className="tm-btc-confirm-actions"><button type="button" className="tm-btc-confirm-secondary" onClick={()=>setBtcPaymentConfirmOpen(false)}>No, go back</button><button type="button" className="tm-btc-confirm-primary" onClick={()=>{setBtcPaymentConfirmOpen(false);onInvestmentStep?.('payment_sent',{});}}>Yes, I sent it</button></div></section></div>}
       </>}
       {journeyStep==='payment_reported'&&<>
         <div className="tm-rich-card-heading"><h3>Payment notification received</h3><p>Thank you for letting us know. Management is now checking the payment status with the authorized broker. No receipt upload is required.</p></div>

@@ -235,6 +235,11 @@ assert.match(chat, /journeyStep==='payment_info'/, "The customer must receive th
 assert.match(chat, /journeyStep==='payment_waiting'/, "The customer Continue action must persist the waiting-for-address card.");
 assert.match(chat, /journey_step:'payment_address'/, "The Admin Inbox must send the BTC address into the same saved conversation.");
 assert.match(chat, /journey_step:'payment_reported'/, "The customer's payment notification must be saved as pending verification.");
+assert.match(chat, /btcAddressCopied/, "The BTC payment card must track a successful address-copy action.");
+assert.match(chat, /Are you sure you have sent the Bitcoin payment\?/, "The payment-report action must require a one-time popup confirmation.");
+assert.match(chat, /onClick=\{\(\)=>setBtcPaymentConfirmOpen\(true\)\}/, "The existing payment button must open the temporary confirmation popup.");
+assert.doesNotMatch(chat, /btcCopyReminderOpen|Copy the payment address first/, "No extra copy-reminder step should remain in the payment flow.");
+assert.match(chat, /does not mean the funds have been received/, "The customer confirmation must not mark payment as received or verified.");
 assert.match(chat, /const sendManualInvestmentPaymentCard=async/);assert.match(chat, /const sendManualInvestmentWalletCard=async/);assert.match(chat, /const sendManualInvestmentVerificationCard=async/);
 assert.match(chat, /AUTHORIZED BROKER BTC ADDRESS/);assert.match(chat, /tm-btc-address-box/);
 assert.doesNotMatch(chat, /Upload payment receipt|action==='payment_receipt'|tm-btc-upload-button/, "The customer investment journey must not request or accept receipt uploads.");
