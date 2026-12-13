@@ -1,4 +1,4 @@
--- Additive visitor activity notifications. Existing notification triggers and functions are not modified.
+-- Visitor activity notification delivery is additive. Existing notification triggers remain unchanged.
 create or replace function public.notify_admins_of_visitor_activity_event()
 returns trigger
 language plpgsql
@@ -73,9 +73,7 @@ begin
     'investment_details_submitted','investment_enquiry_submitted','enquiry_submitted','account_signup'
   );
 
-  if not v_push then
-    return new;
-  end if;
+  if not v_push then return new; end if;
 
   select coalesce(
     jsonb_agg(jsonb_build_object(
@@ -90,16 +88,12 @@ begin
       s.user_id, s.endpoint, s.p256dh, s.auth
     from public.admin_push_subscriptions s
     join public.customer_profiles cp on cp.id = s.user_id and cp.is_admin = true
-    where s.endpoint is not null
-      and s.p256dh is not null
-      and s.auth is not null
+    where s.endpoint is not null and s.p256dh is not null and s.auth is not null
       and (s.expiration_time is null or s.expiration_time > now())
     order by s.user_id, s.updated_at desc nulls last, s.created_at desc
   ) active_sub;
 
-  if jsonb_array_length(v_subscriptions) = 0 then
-    return new;
-  end if;
+  if jsonb_array_length(v_subscriptions) = 0 then return new; end if;
 
   select decrypted_secret into v_secret
   from vault.decrypted_secrets
@@ -123,10 +117,7 @@ begin
       ),
       'subscriptions', v_subscriptions
     ),
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'x-tesla-push-secret', v_secret
-    ),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-tesla-push-secret', v_secret),
     timeout_milliseconds := 20000
   );
 
