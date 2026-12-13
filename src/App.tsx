@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { supabase } from './lib/supabase';
+import { recordVisitorActivity } from './visitor-intelligence';
 import { getInitialPublicLanguage, getSavedPublicLanguage, normalizePublicLanguage, publicText, savePublicLanguage, supportedPublicLanguages, type PublicLanguage } from './public-i18n';
 import { startPublicDomTranslation } from './dom-translation';
 const lazyWithChunkRecovery = <T extends ComponentType<any>,>(moduleKey: string, loader: () => Promise<{ default: T }>) => lazy<T>(async () => {
@@ -713,8 +714,7 @@ function App() {
       else if (/checkout|place order|continue to payment/i.test(normalized)) eventType = page.startsWith('model-') || ['vehicles','cybertruck','roadster','semi'].includes(page) ? 'vehicle_checkout_started' : 'checkout_started';
       else if (/invest|investment/i.test(normalized)) eventType = 'investment_started';
       else if (/enquir|contact|request information|speak to/i.test(normalized)) eventType = page.startsWith('model-') || ['vehicles','cybertruck','roadster','semi'].includes(page) ? 'vehicle_enquiry_started' : 'enquiry_started';
-      else if (page === 'shop' && href) eventType = 'product_viewed';
-      else if (page === 'shop') eventType = 'shop_opened';
+      else if (page === 'shop' && href) eventType = 'interaction';
       void supabase.from('visitor_activity_events').insert({
         visitor_id: localStorage.getItem('tesla-markets-visitor-id'),
         event_type: eventType,
@@ -1383,6 +1383,7 @@ function App() {
                   if (data.user?.identities?.length === 0) {
                     throw new Error('An account already exists for this email address. Please sign in or use Forgot Password.');
                   }
+                  if (data.user) recordVisitorActivity('account_signup','account','Customer account registered');
                   setForm(current => ({ ...current, password: '' }));
                   setConfirmPassword('');
                   if (data.session && data.user) {
@@ -1407,6 +1408,7 @@ function App() {
                     email: form.email.trim().toLowerCase(), password: form.password
                   });
                   if (error) throw error;
+                  recordVisitorActivity('account_login','account','Customer signed in');
                   if (localStorage.getItem('tesla-markets-enquiry-intent') || sessionStorage.getItem('tesla-markets-enquiry-intent')) go('chat');
                   else if (sessionStorage.getItem('tesla-markets-checkout-intent')) go('shop');
                   else go('dashboard');
