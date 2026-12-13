@@ -236,8 +236,9 @@ assert.match(chat, /journeyStep==='payment_waiting'/, "The customer Continue act
 assert.match(chat, /journey_step:'payment_address'/, "The Admin Inbox must send the BTC address into the same saved conversation.");
 assert.match(chat, /journey_step:'payment_reported'/, "The customer's payment notification must be saved as pending verification.");
 assert.match(chat, /btcAddressCopied/, "The BTC payment card must track a successful address-copy action.");
-assert.match(chat, /Copy the payment address first/, "The customer must be prompted to copy the exact BTC address before reporting payment.");
-assert.match(chat, /Have you actually sent the payment\?/, "The payment-report action must require a second explicit confirmation.");
+assert.match(chat, /Are you sure you have sent the Bitcoin payment\?/, "The payment-report action must require a one-time popup confirmation.");
+assert.match(chat, /onClick=\{\(\)=>setBtcPaymentConfirmOpen\(true\)\}/, "The existing payment button must open the temporary confirmation popup.");
+assert.doesNotMatch(chat, /btcCopyReminderOpen|Copy the payment address first/, "No extra copy-reminder step should remain in the payment flow.");
 assert.match(chat, /it does not verify that funds were received/, "The customer confirmation must not mark payment as received or verified.");
 assert.match(chat, /const sendManualInvestmentPaymentCard=async/);assert.match(chat, /const sendManualInvestmentWalletCard=async/);assert.match(chat, /const sendManualInvestmentVerificationCard=async/);
 assert.match(chat, /AUTHORIZED BROKER BTC ADDRESS/);assert.match(chat, /tm-btc-address-box/);
