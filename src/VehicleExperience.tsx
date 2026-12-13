@@ -1,6 +1,7 @@
 import { publicText, type PublicLanguage } from './public-i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { discountedVehiclePrice, models, vehicleMoney } from './vehicle-catalog';
+import { recordVisitorActivity } from './visitor-intelligence';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Maximize2, Palette, SlidersHorizontal, X } from 'lucide-react';
 
 export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, language = 'en' }: { modelId?: string; onBack: () => void; onEnquire: (context: string) => void; onSelectModel: (id: string) => void; language?: PublicLanguage; }) {
@@ -17,6 +18,10 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
   const gallery = useMemo(() => selected?.gallery ?? [], [selected]);
   const activeSlide = gallery.length ? ((slide % gallery.length) + gallery.length) % gallery.length : 0;
   const variant = selected?.variants.find(item => item.name === variantName) || selected?.variants[0];
+  useEffect(() => {
+    if (!modelId) recordVisitorActivity('vehicle_collection_viewed','vehicles','Vehicle collection opened');
+    else recordVisitorActivity('vehicle_selected','vehicle-'+modelId,selected?.name||modelId,{model_id:modelId});
+  }, [modelId]);
   const copyVehicleLink = async () => {
     if (!selected) return;
     const shareUrl = 'https://teslamarketsofficial.com/vehicle/' + encodeURIComponent(selected.id);
@@ -38,11 +43,14 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
     window.setTimeout(() => setShareCopied(false), 2200);
   };
 
-  const enquire = () => onEnquire([
+  const enquire = () => {
+    recordVisitorActivity('vehicle_enquiry_started', 'vehicle-'+(selected?.id||'unknown'), selected?.name||'Vehicle enquiry', {model_id:selected?.id||null,variant:variant?.name||null});
+    onEnquire([
     selected?.name || 'Vehicle enquiry', 'Selected version: ' + (variant?.name || 'Standard'),
     'Original catalogue price: ' + (variant?.price || 'Request a quote'), 'Promotional discount: ' + (variant?.discountPercent ? variant.discountPercent+'%' : 'No published discount'), 'Discount amount: ' + (variant?.discountPercent && variant?.price ? vehicleMoney(Number(variant.price.replace(/[^0-9.]/g,'')) - (discountedVehiclePrice(variant.price,variant.discountPercent) || 0)) : 'Not applicable'), 'Discounted offer price: ' + (variant?.discountPercent && variant?.price ? vehicleMoney(discountedVehiclePrice(variant.price,variant.discountPercent) || 0) : (variant?.price || 'Request a quote')), 'Displayed offer is subject to final written quotation and availability confirmation.', 'Lease: ' + (selected?.lease || 'Not listed'),
     'Colour preference: ' + color, 'Wheel preference: ' + (wheel || 'To be confirmed'), 'Payment preference: ' + payment,
   ].join(' · '));
+  };
 
   useEffect(() => {
     if (!viewerOpen) return;
@@ -79,15 +87,15 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
       </div>
       <div className="config-options">
         <div className="eyebrow dark">{tr(selected.subtitle)}</div><h1>{selected.name}</h1>
-        <div className="config-block"><div className="config-label">{tr('Choose your version')}</div><div className="config-choice-list">{selected.variants.map(item => {const offer=discountedVehiclePrice(item.price,item.discountPercent);return <button key={item.name} className={(variant?.name === item.name ? 'chosen ' : '') + (item.inviteOnly ? 'invite-choice' : '')} onClick={() => setVariantName(item.name)}><span>{item.name}{item.discountPercent&&<small className="vehicle-variant-discount">{item.discountPercent}% OFF</small>}</span><b>{offer!==null?<><del>{item.price}</del><strong>{vehicleMoney(offer)}</strong></>:item.price}</b></button>;})}</div></div>
+        <div className="config-block"><div className="config-label">{tr('Choose your version')}</div><div className="config-choice-list">{selected.variants.map(item => {const offer=discountedVehiclePrice(item.price,item.discountPercent);return <button key={item.name} className={(variant?.name === item.name ? 'chosen ' : '') + (item.inviteOnly ? 'invite-choice' : '')} onClick={() => { setVariantName(item.name); recordVisitorActivity('vehicle_configuration_updated','vehicle-'+selected.id,'Variant: '+item.name,{model_id:selected.id}); }}><span>{item.name}{item.discountPercent&&<small className="vehicle-variant-discount">{item.discountPercent}% OFF</small>}</span><b>{offer!==null?<><del>{item.price}</del><strong>{vehicleMoney(offer)}</strong></>:item.price}</b></button>;})}</div></div>
         <div className="config-price">{variant?.price === 'Invite only' ? 'Invite only' : discountedVehiclePrice(variant?.price||'',variant?.discountPercent)!==null ? vehicleMoney(discountedVehiclePrice(variant?.price||'',variant?.discountPercent)!) : variant?.price}</div>
         {variant?.discountPercent&&<div className="vehicle-offer-summary"><span>{variant.discountPercent}% promotional discount</span><del>{variant.price}</del><b>{vehicleMoney(discountedVehiclePrice(variant.price,variant.discountPercent)!)}</b></div>}
         <small className="config-price-note">{tr(selected.priceNote)}</small>
         {selected.lease && <div className="config-lease-price">{tr('Lease pricing:')} <b>{tr(selected.lease)}</b></div>}
-        <div className="config-block"><div className="config-label"><span><Palette size={16} /> Colour preference</span><b>{color}</b></div><div className="color-options">{selected.colors.map((choice, index) => <button key={tr(choice)} className={color === choice ? 'chosen' : ''} onClick={() => setColor(choice)} aria-label={tr(choice)}><i className={'swatch swatch-' + (index % 6)} /></button>)}</div><small>{tr('Preferences are requests only; confirm available finishes with management.')}</small></div>
-        <div className="config-block"><div className="config-label"><span><SlidersHorizontal size={16} /> Wheel / configuration preference</span></div><div className="config-choice-list">{selected.wheels.map(option => <button key={tr(option)} className={wheel === option ? 'chosen' : ''} onClick={() => setWheel(option)}>{tr(option)}{wheel === option && <Check size={15} />}</button>)}</div></div>
+        <div className="config-block"><div className="config-label"><span><Palette size={16} /> Colour preference</span><b>{color}</b></div><div className="color-options">{selected.colors.map((choice, index) => <button key={tr(choice)} className={color === choice ? 'chosen' : ''} onClick={() => { setColor(choice); recordVisitorActivity('vehicle_configuration_updated','vehicle-'+selected.id,'Colour preference updated',{model_id:selected.id}); }} aria-label={tr(choice)}><i className={'swatch swatch-' + (index % 6)} /></button>)}</div><small>{tr('Preferences are requests only; confirm available finishes with management.')}</small></div>
+        <div className="config-block"><div className="config-label"><span><SlidersHorizontal size={16} /> Wheel / configuration preference</span></div><div className="config-choice-list">{selected.wheels.map(option => <button key={tr(option)} className={wheel === option ? 'chosen' : ''} onClick={() => { setWheel(option); recordVisitorActivity('vehicle_configuration_updated','vehicle-'+selected.id,'Wheel preference updated',{model_id:selected.id}); }}>{tr(option)}{wheel === option && <Check size={15} />}</button>)}</div></div>
         <div className="config-block"><div className="config-label">{tr('Vehicle information')}</div><div className="config-specs"><div><small>{tr('Range')}</small><b>{tr(selected.range)}</b></div><div><small>{tr('Performance')}</small><b>{tr(selected.performance)}</b></div><div><small>{tr('Drivetrain')}</small><b>{tr(selected.drivetrain)}</b></div></div><ul className="config-features">{selected.features.map(feature => <li key={tr(feature)}><Check size={15} />{tr(feature)}</li>)}</ul></div>
-        <div className="config-block"><div className="config-label">{tr('Checkout preference')}</div><div className="config-choice-list"><button className={payment === 'Cash purchase enquiry' ? 'chosen' : ''} onClick={() => setPayment('Cash purchase enquiry')}>{tr('Cash')}</button><button className={payment === 'Lease enquiry' ? 'chosen' : ''} onClick={() => setPayment('Lease enquiry')}>{tr('Lease')}</button><button className={payment === 'Finance enquiry' ? 'chosen' : ''} onClick={() => setPayment('Finance enquiry')}>{tr('Finance')}</button></div></div>
+        <div className="config-block"><div className="config-label">{tr('Checkout preference')}</div><div className="config-choice-list"><button className={payment === 'Cash purchase enquiry' ? 'chosen' : ''} onClick={() => { setPayment('Cash purchase enquiry'); recordVisitorActivity('vehicle_configuration_updated','vehicle-'+selected.id,'Cash purchase preference selected',{model_id:selected.id}); }}>{tr('Cash')}</button><button className={payment === 'Lease enquiry' ? 'chosen' : ''} onClick={() => { setPayment('Lease enquiry'); recordVisitorActivity('vehicle_configuration_updated','vehicle-'+selected.id,'Lease preference selected',{model_id:selected.id}); }}>{tr('Lease')}</button><button className={payment === 'Finance enquiry' ? 'chosen' : ''} onClick={() => { setPayment('Finance enquiry'); recordVisitorActivity('vehicle_configuration_updated','vehicle-'+selected.id,'Finance preference selected',{model_id:selected.id}); }}>{tr('Finance')}</button></div></div>
         <div className="config-checkout-summary"><span>{tr('Selected vehicle')}</span><b>{selected.name} · {variant?.name}</b><span>Original catalogue price</span><del className="config-summary-original">{variant?.price}</del>{variant?.discountPercent ? <><span>Christmas promotional discount</span><b className="config-summary-discount">{variant.discountPercent}% OFF</b><span>Discounted offer price</span><strong className="config-summary-offer">{discountedVehiclePrice(variant.price,variant.discountPercent)!==null?vehicleMoney(discountedVehiclePrice(variant.price,variant.discountPercent)!):variant.price}</strong><small>You save {vehicleMoney(Number(variant.price.replace(/[^0-9.]/g,''))-(discountedVehiclePrice(variant.price,variant.discountPercent)||0))}</small></> : <><span>Offer price</span><strong>{variant?.price}</strong></>}{selected.lease && <small>{tr(selected.lease)}</small>}</div>
         <button type="button" className="btn config-share-link" onClick={() => void copyVehicleLink()} style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,width:'100%',marginTop:10,padding:'12px 16px',background:'transparent',border:'1px solid #999',borderRadius:6,color:'inherit',fontWeight:600,cursor:'pointer'}}><Copy size={15}/>{shareCopied ? 'Link copied' : 'Copy vehicle link'}</button>
         <button className="btn btn-dark config-submit" onClick={enquire}>{tr('Order now / Enquire')} <ArrowUpRight size={17} /></button>
