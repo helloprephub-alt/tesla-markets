@@ -682,6 +682,16 @@ function App() {
         utmCampaign: params.get('utm_campaign')
       })
     }).catch(() => undefined);
+    const recordActivity = (eventType: string, label?: string, metadata: Record<string, unknown> = {}) => {
+      void supabase.from('visitor_activity_events').insert({
+        visitor_id: visitorId,
+        event_type: eventType,
+        page,
+        label: label?.slice(0, 160) || null,
+        metadata
+      }).then(()=>undefined);
+    };
+    recordActivity('page_view', page, { path: window.location.pathname });
     const ping = () => supabase.rpc('record_site_presence', { p_visitor_id:visitorId, p_page:page }).then(()=>undefined);
     void ping();
     const timer = window.setInterval(ping, 30000);
@@ -691,10 +701,27 @@ function App() {
   useEffect(() => {
     const trackClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      const control = target?.closest('button, a');
+      const control = target?.closest('button, a, [role="button"]');
       if (!control) return;
       const label = (control.getAttribute('aria-label') || control.textContent || control.getAttribute('href') || 'interactive element').trim().replace(/\\s+/g, ' ').slice(0, 120);
       void supabase.from('site_clicks').insert({ page, target:label }).then(()=>undefined);
+      const normalized = label.toLowerCase();
+      const href = control instanceof HTMLAnchorElement ? control.getAttribute('href') || '' : '';
+      let eventType = 'interaction';
+      if (page === 'shop' && /add to cart|add item/i.test(normalized)) eventType = 'cart_item_added';
+      else if (page === 'shop' && /cart|bag/i.test(normalized)) eventType = 'cart_opened';
+      else if (/checkout|place order|continue to payment/i.test(normalized)) eventType = page.startsWith('model-') || ['vehicles','cybertruck','roadster','semi'].includes(page) ? 'vehicle_checkout_started' : 'checkout_started';
+      else if (/invest|investment/i.test(normalized)) eventType = 'investment_started';
+      else if (/enquir|contact|request information|speak to/i.test(normalized)) eventType = page.startsWith('model-') || ['vehicles','cybertruck','roadster','semi'].includes(page) ? 'vehicle_enquiry_started' : 'enquiry_started';
+      else if (page === 'shop' && href) eventType = 'product_viewed';
+      else if (page === 'shop') eventType = 'shop_opened';
+      void supabase.from('visitor_activity_events').insert({
+        visitor_id: localStorage.getItem('tesla-markets-visitor-id'),
+        event_type: eventType,
+        page,
+        label,
+        metadata: { destination: href.split('?')[0].slice(0, 180) }
+      }).then(()=>undefined);
     };
     document.addEventListener('click', trackClick);
     return () => document.removeEventListener('click', trackClick);
