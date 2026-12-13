@@ -726,10 +726,13 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
         : [...current, { id: product.id, quantity: Math.min(99, quantity), selectedSize: keySize || undefined }];
     });
     closeDetail();
+    recordVisitorActivity('cart_opened','shop','Shopping cart opened',{cart_lines:cart.length+1});
     setCartOpen(true);
   };
 
   const changeQty = (id: string, delta: number, size?: string) => {
+    const product=storeProducts.find(item=>item.id===id);
+    recordVisitorActivity('cart_updated','shop',product?.name||'Cart quantity changed',{product_id:id,quantity_change:delta});
     setCart(current => current.map(line =>
       line.id === id && (line.selectedSize || '') === (size || '')
         ? { ...line, quantity: Math.min(99, Math.max(1, line.quantity + delta)) } : line
