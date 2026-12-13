@@ -235,6 +235,10 @@ assert.match(chat, /journeyStep==='payment_info'/, "The customer must receive th
 assert.match(chat, /journeyStep==='payment_waiting'/, "The customer Continue action must persist the waiting-for-address card.");
 assert.match(chat, /journey_step:'payment_address'/, "The Admin Inbox must send the BTC address into the same saved conversation.");
 assert.match(chat, /journey_step:'payment_reported'/, "The customer's payment notification must be saved as pending verification.");
+assert.match(chat, /btcAddressCopied/, "The BTC payment card must track a successful address-copy action.");
+assert.match(chat, /Copy the payment address first/, "The customer must be prompted to copy the exact BTC address before reporting payment.");
+assert.match(chat, /Have you actually sent the payment\?/, "The payment-report action must require a second explicit confirmation.");
+assert.match(chat, /it does not verify that funds were received/, "The customer confirmation must not mark payment as received or verified.");
 assert.match(chat, /const sendManualInvestmentPaymentCard=async/);assert.match(chat, /const sendManualInvestmentWalletCard=async/);assert.match(chat, /const sendManualInvestmentVerificationCard=async/);
 assert.match(chat, /AUTHORIZED BROKER BTC ADDRESS/);assert.match(chat, /tm-btc-address-box/);
 assert.doesNotMatch(chat, /Upload payment receipt|action==='payment_receipt'|tm-btc-upload-button/, "The customer investment journey must not request or accept receipt uploads.");
