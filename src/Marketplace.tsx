@@ -216,6 +216,7 @@ function ProductCard({ product, onOpen, onAdd, saved, onSave }: {
 }
 
 export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
+  useEffect(() => { recordVisitorActivity('shop_opened','shop','Marketplace opened'); }, []);
   const [department, setDepartment] = useState<Department>('All products');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('Featured');
@@ -569,8 +570,8 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
         status: saveForLater ? 'saved_for_later' : 'awaiting_payment'
       });
       if (error) throw error;
-      recordVisitorActivity('order_submitted','shop','Shop order submitted',{order_reference:reference,cart_lines:items.length});
-      recordVisitorActivity('checkout_details_submitted','shop','Checkout details submitted',{cart_lines:items.length});
+      if(!saveForLater) recordVisitorActivity('order_submitted','shop','Shop order submitted',{order_reference:reference,cart_lines:items.length});
+      recordVisitorActivity('checkout_details_submitted','shop',saveForLater?'Order saved for later':'Checkout details submitted',{cart_lines:items.length});
       setCheckoutOrderId(orderId);
       setCheckoutReference(reference);
       setCheckoutAction(saveForLater ? 'save' : 'pay');
