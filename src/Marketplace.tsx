@@ -8,6 +8,7 @@ import { getDiscountedPrice, storeProducts, type StoreDepartment, type StoreProd
 import { productAssetUrl } from './product-assets.generated';
 import { supabase } from './lib/supabase';
 import { CustomerReviews } from './CustomerReviews';
+import { recordVisitorActivity } from './visitor-intelligence';
 
 type Props = { onOrders: () => void; onRequireAuth: () => void; onEnquire: (context: string) => void };
 type Department = StoreDepartment | 'All products';
@@ -459,6 +460,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
     if (error) { setCheckoutMessage(error.message); return; }
     if (!data.session?.user || !data.session.user.email_confirmed_at) { persistCheckoutIntent(); onRequireAuth(); return; }
     if (data.session.user.email) setCheckoutDetails(current => ({ ...current, email: data.session!.user.email! }));
+    recordVisitorActivity('checkout_started','shop','Shop checkout opened',{cart_lines:cartLines.length});
     setCartOpen(false);
     setCheckoutOpen(true);
   };
@@ -567,6 +569,8 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
         status: saveForLater ? 'saved_for_later' : 'awaiting_payment'
       });
       if (error) throw error;
+      recordVisitorActivity('order_submitted','shop','Shop order submitted',{order_reference:reference,cart_lines:items.length});
+      recordVisitorActivity('checkout_details_submitted','shop','Checkout details submitted',{cart_lines:items.length});
       setCheckoutOrderId(orderId);
       setCheckoutReference(reference);
       setCheckoutAction(saveForLater ? 'save' : 'pay');
@@ -618,6 +622,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
       }
       const { error: insertError } = await supabase.from('store_payment_submissions').insert(submissions);
       if (insertError) throw insertError;
+      recordVisitorActivity('payment_proof_submitted','shop','Shop payment proof submitted',{order_id:checkoutOrderId,files:submissions.length});
 
       // A submitted payment proof creates an order; the shopping cart is no
       // longer an active basket. Clear both guest and signed-in cart storage
@@ -712,6 +717,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
       return;
     }
     setCartNotice('');
+    recordVisitorActivity('cart_item_added','shop',product.name,{product_id:product.id,quantity,size:size||null});
     setCart(current => {
       const found = current.find(line => line.id === product.id && (line.selectedSize || '') === keySize);
       return found
@@ -730,6 +736,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
   };
 
   const openDetail = (product: StoreProduct) => {
+    recordVisitorActivity('product_viewed','shop',product.name,{product_id:product.id});
     const url = new URL(window.location.href);
     url.pathname = '/product/' + encodeURIComponent(product.id);
     url.searchParams.set('page', 'shop');
@@ -742,6 +749,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
   };
 
   const switchDepartment = (next: Department) => {
+    recordVisitorActivity('category_viewed','shop',String(next));
     setDepartment(next);
     setSavedOnly(false);
     setVehicleModelFilter('All models');
@@ -763,7 +771,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
         </label>
         <div className="tm-store-header-actions">
           <button className={savedOnly ? 'active' : ''} onClick={() => {setSavedOnly(v => !v);setDepartment('All products');setQuery('');}}><Heart size={17}/><span>Saved {saved.length ? '('+saved.length+')' : ''}</span></button>
-          <button onClick={() => setCartOpen(true)} className="tm-store-cart-button"><ShoppingBag size={18}/><span>Cart</span><b>{cartCount}</b></button>
+          <button onClick={() => { recordVisitorActivity('cart_opened','shop','Shopping cart opened',{cart_lines:cartLines.length}); setCartOpen(true); }} className="tm-store-cart-button"><ShoppingBag size={18}/><span>Cart</span><b>{cartCount}</b></button>
         </div>
       </header>
 
@@ -886,7 +894,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
               <div className="tm-store-cart-lines">
                 {cartLines.map(line => <div className="tm-store-cart-line" key={line.id + (line.selectedSize || '')}>
                   <div className="tm-store-cart-line-image"><ProductVisual product={line.product} variant="thumb" /></div>
-                  <div className="tm-store-cart-line-copy"><b>{line.product.name}</b>{line.selectedSize && <small>Size: {line.selectedSize}</small>}<span>{line.unitPrice < line.product.originalPrice ? <><s>{money(line.product.originalPrice)}</s> {money(line.unitPrice)}</> : money(line.unitPrice)} each</span><button onClick={() => void copyProductLink(line.product)}><Copy size={13}/> {copiedProductId === line.product.id ? 'Link copied' : 'Copy link'}</button><button onClick={() => setCart(current => current.filter(item => item.id !== line.id || item.selectedSize !== line.selectedSize))}>Remove</button></div>
+                  <div className="tm-store-cart-line-copy"><b>{line.product.name}</b>{line.selectedSize && <small>Size: {line.selectedSize}</small>}<span>{line.unitPrice < line.product.originalPrice ? <><s>{money(line.product.originalPrice)}</s> {money(line.unitPrice)}</> : money(line.unitPrice)} each</span><button onClick={() => void copyProductLink(line.product)}><Copy size={13}/> {copiedProductId === line.product.id ? 'Link copied' : 'Copy link'}</button><button onClick={() => { recordVisitorActivity('cart_item_removed','shop',line.product.name,{product_id:line.product.id}); setCart(current => current.filter(item => item.id !== line.id || item.selectedSize !== line.selectedSize)); }}>Remove</button></div>
                   <div className="tm-store-cart-qty"><button onClick={() => changeQty(line.id,-1,line.selectedSize)}>−</button><b>{line.quantity}</b><button onClick={() => changeQty(line.id,1,line.selectedSize)}>+</button></div>
                 </div>)}
               </div>
