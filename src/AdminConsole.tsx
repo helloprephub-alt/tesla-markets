@@ -112,8 +112,9 @@ export function AdminConsole() {
   const [updatingVehicleCatalog,setUpdatingVehicleCatalog]=useState<string|null>(null);
   const [updatingEnquiry,setUpdatingEnquiry]=useState<string|null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
-  const [livePresence,setLivePresence]=useState<Array<{visitor_id:string;page:string;last_seen_at:string;country?:string|null;city?:string|null;region?:string|null;source?:string|null;referrer_host?:string|null}>>([]);
+  const [livePresence,setLivePresence]=useState<Array<{visitor_id:string;page:string;last_seen_at:string;country?:string|null;country_code?:string|null;country_name?:string|null;city?:string|null;region?:string|null;source?:string|null;referrer_host?:string|null;device_type?:string|null;browser_name?:string|null;os_name?:string|null;utm_source?:string|null;utm_medium?:string|null;utm_campaign?:string|null;is_visible?:boolean;location_source?:string|null;started_at?:string|null}>>([]);
   const [visitorEvents,setVisitorEvents]=useState<Array<{id:number;visitor_id:string;event_type:string;page:string;label:string|null;metadata:any;created_at:string}>>([]);
+  const [selectedVisitorEvents,setSelectedVisitorEvents]=useState<Array<{id:number;visitor_id:string;event_type:string;page:string;label:string|null;metadata:any;created_at:string}>>([]);
   const [selectedVisitorId,setSelectedVisitorId]=useState<string|null>(null);
   const [orders,setOrders]=useState<OperationalOrder[]>([]);
   const [payments,setPayments]=useState<OperationalPayment[]>([]);
@@ -372,6 +373,9 @@ export function AdminConsole() {
         if (!active) return;
         const incoming = payload.new as { id:number; visitor_id:string; event_type:string; page:string; label:string|null; metadata:Record<string,unknown>; created_at:string };
         setVisitorEvents(current => [incoming, ...current.filter(item => item.id !== incoming.id)].slice(0, 250));
+        if (incoming.visitor_id === selectedVisitorId) {
+          setSelectedVisitorEvents(current => [...current.filter(item => item.id !== incoming.id), incoming].slice(-1000));
+        }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_presence' }, () => {
         if (active) void load();
@@ -381,7 +385,25 @@ export function AdminConsole() {
       })
       .subscribe((status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setNotificationStatus('Live message connection interrupted. Refresh the admin app to reconnect.'); });
     return () => { active = false; void supabase.removeChannel(channel); };
-  }, [user?.email]);
+  }, [user?.email, selectedVisitorId]);
+
+  useEffect(() => {
+    if (!user || !selectedVisitorId) {
+      setSelectedVisitorEvents([]);
+      return;
+    }
+    let active = true;
+    void supabase.from('visitor_activity_events')
+      .select('id,visitor_id,event_type,page,label,metadata,created_at')
+      .eq('visitor_id', selectedVisitorId)
+      .order('created_at', { ascending: true })
+      .limit(1000)
+      .then(({ data, error }) => {
+        if (!active) return;
+        setSelectedVisitorEvents(error ? [] : (data || []) as Array<{id:number;visitor_id:string;event_type:string;page:string;label:string|null;metadata:any;created_at:string}>);
+      });
+    return () => { active = false; };
+  }, [user?.email, selectedVisitorId]);
 
   // Reconcile durable server-side notifications whenever this device reconnects,
   // the admin app becomes visible again, or the browser regains focus.
@@ -470,10 +492,10 @@ export function AdminConsole() {
       setVisits((visitorLog.data||[]).map(row=>({id:row.id,page:row.page,createdAt:new Date(row.created_at).getTime(),country:row.country_name||row.country||null,countryCode:row.country_code||null,city:row.city||null,region:row.region||null,source:row.utm_source||row.source||null,referrerHost:row.referrer_host||null,deviceType:row.device_type||null,browserName:row.browser_name||null,osName:row.os_name||null,campaign:row.utm_campaign||null,landingPath:row.landing_path||null})));
       // New intelligence reads are isolated and optional until the additive migration is applied.
       const [liveRowsResult,eventRowsResult] = await Promise.all([
-        supabase.from('site_presence').select('visitor_id,page,last_seen_at,country,city,region,source,referrer_host').gte('last_seen_at',new Date(Date.now()-90000).toISOString()).order('last_seen_at',{ascending:false}).limit(200),
+        supabase.from('site_presence').select('visitor_id,page,last_seen_at,country,country_code,country_name,city,region,source,referrer_host,device_type,browser_name,os_name,utm_source,utm_medium,utm_campaign,is_visible,location_source,started_at').gte('last_seen_at',new Date(Date.now()-90000).toISOString()).order('last_seen_at',{ascending:false}).limit(200),
         supabase.from('visitor_activity_events').select('id,visitor_id,event_type,page,label,metadata,created_at').order('created_at',{ascending:false}).limit(250)
       ]);
-      setLivePresence(liveRowsResult.error?[]:(liveRowsResult.data||[]) as Array<{visitor_id:string;page:string;last_seen_at:string;country?:string|null;city?:string|null;region?:string|null;source?:string|null;referrer_host?:string|null}>);
+      setLivePresence(liveRowsResult.error?[]:(liveRowsResult.data||[]) as Array<{visitor_id:string;page:string;last_seen_at:string;country?:string|null;country_code?:string|null;country_name?:string|null;city?:string|null;region?:string|null;source?:string|null;referrer_host?:string|null;device_type?:string|null;browser_name?:string|null;os_name?:string|null;utm_source?:string|null;utm_medium?:string|null;utm_campaign?:string|null;is_visible?:boolean;location_source?:string|null;started_at?:string|null}>);
       setVisitorEvents(eventRowsResult.error?[]:(eventRowsResult.data||[]) as Array<{id:number;visitor_id:string;event_type:string;page:string;label:string|null;metadata:any;created_at:string}>);
       setOrders((orderRows.data||[]).map(row=>({id:row.id,reference:row.order_reference||row.id.slice(0,8),item:row.item_description||'Customer request',status:row.status||'draft',amount:Number(row.agreed_amount||0),currency:row.currency||'USD',customerId:row.customer_id,conversationId:row.conversation_id||null,paymentUrl:row.payment_url||null,createdAt:new Date(row.created_at).getTime()})));
       setPaymentLinks(Object.fromEntries((orderRows.data||[]).map(row=>[row.id,row.payment_url||''])));
@@ -1143,11 +1165,11 @@ export function AdminConsole() {
             </section>
             <section className="admin-console-panel">
               <div className="admin-console-panel-head"><div><div className="eyebrow dark">LIVE VISITOR INTELLIGENCE</div><h2>{livePresence.length} visitors active now</h2><p>Live sessions are based on the existing 90-second presence window. Refreshes use the existing admin data loader.</p></div></div>
-              {livePresence.length ? <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Current page</th><th>Location</th><th>Source</th><th>Last active</th></tr></thead><tbody>{livePresence.map(person=><tr key={person.visitor_id}><td><button type="button" className="btn btn-outline" onClick={()=>setSelectedVisitorId(person.visitor_id)}>#{person.visitor_id.slice(-8)} · Profile</button></td><td>{person.page}</td><td>{[person.city,person.region,person.country].filter(Boolean).join(' · ')||'Unknown'}</td><td>{person.source||person.referrer_host||'Direct / unknown'}</td><td>{new Date(person.last_seen_at).toLocaleTimeString()}</td></tr>)}</tbody></table></div> : <p className="admin-empty-note">No active visitors in the last 90 seconds.</p>}
+              {livePresence.length ? <div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Visitor</th><th>Current page</th><th>Location</th><th>Source</th><th>Device</th><th>Last active</th></tr></thead><tbody>{livePresence.map(person=><tr key={person.visitor_id}><td><button type="button" className="btn btn-outline" onClick={()=>setSelectedVisitorId(person.visitor_id)}>#{person.visitor_id.slice(-8)} · Profile</button></td><td>{person.page}</td><td>{[person.city,person.region,person.country_name||person.country].filter(Boolean).join(' · ')||'Unknown'}{person.country_code?<small style={{display:'block',opacity:.7}}>{person.country_code}</small>:null}</td><td>{person.source||person.utm_source||person.referrer_host||'Direct / unknown'}{person.utm_campaign?<small style={{display:'block',opacity:.7}}>Campaign: {person.utm_campaign}</small>:null}</td><td>{[person.device_type,person.browser_name,person.os_name].filter(Boolean).join(' · ')||'Unknown'}</td><td>{new Date(person.last_seen_at).toLocaleTimeString()}</td></tr>)}</tbody></table></div> : <p className="admin-empty-note">No active visitors in the last 90 seconds.</p>}
             </section>
             {selectedVisitorId && <section className="admin-console-panel">
               <div className="admin-console-panel-head"><div><div className="eyebrow dark">VISITOR PROFILE</div><h2>Visitor #{selectedVisitorId.slice(-8)}</h2><p>Session details and chronological activity for this anonymous visitor.</p></div><button type="button" className="btn btn-outline" onClick={()=>setSelectedVisitorId(null)}>Close profile</button></div>
-              {(() => { const person=livePresence.find(item=>item.visitor_id===selectedVisitorId); const timeline=visitorEvents.filter(item=>item.visitor_id===selectedVisitorId); return <><div className="tm-kpi-grid"><article className="tm-kpi-card"><div><small>Session status</small><strong>{person?'Active':'Inactive'}</strong></div></article><article className="tm-kpi-card"><div><small>Current page</small><strong>{person?.page||'Last recorded page'}</strong></div></article><article className="tm-kpi-card"><div><small>Location</small><strong>{person?[person.city,person.region,person.country].filter(Boolean).join(', ')||'Unknown':'Unavailable'}</strong></div></article><article className="tm-kpi-card"><div><small>Traffic source</small><strong>{person?.source||person?.referrer_host||'Unknown'}</strong></div></article></div><h3>Visitor journey</h3>{timeline.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Event</th><th>Page</th><th>Details</th><th>Time</th></tr></thead><tbody>{timeline.map(event=><tr key={event.id}><td><b>{event.event_type.replace(/_/g,' ')}</b></td><td>{event.page}</td><td>{event.label||'—'}</td><td>{new Date(event.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No activity events are available for this visitor in the loaded history.</p>}</>; })()}
+              {(() => { const person=livePresence.find(item=>item.visitor_id===selectedVisitorId); const timeline=selectedVisitorEvents; return <><div className="tm-kpi-grid"><article className="tm-kpi-card"><div><small>Session status</small><strong>{person?'Active':'Inactive'}</strong></div></article><article className="tm-kpi-card"><div><small>Current page</small><strong>{person?.page||'Last recorded page'}</strong></div></article><article className="tm-kpi-card"><div><small>Location</small><strong>{person?[person.city,person.region,person.country].filter(Boolean).join(', ')||'Unknown':'Unavailable'}</strong></div></article><article className="tm-kpi-card"><div><small>Traffic source</small><strong>{person?.source||person?.utm_source||person?.referrer_host||'Unknown'}</strong></div></article><article className="tm-kpi-card"><div><small>Device & browser</small><strong>{person?[person.device_type,person.browser_name,person.os_name].filter(Boolean).join(' · ')||'Unknown':'Unavailable'}</strong></div></article><article className="tm-kpi-card"><div><small>Session visibility</small><strong>{person?(person.is_visible===false?'Background':'Visible'):'Inactive'}</strong></div></article></div><h3>Visitor journey</h3>{timeline.length?<div className="admin-table-wrap"><table className="admin-record-table"><thead><tr><th>Event</th><th>Page</th><th>Details</th><th>Time</th></tr></thead><tbody>{timeline.map(event=><tr key={event.id}><td><b>{event.event_type.replace(/_/g,' ')}</b></td><td>{event.page}</td><td>{event.label||'—'}</td><td>{new Date(event.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>:<p className="admin-empty-note">No activity events are available for this visitor in the loaded history.</p>}</>; })()}
             </section>}
             <section className="admin-console-panel">
               <div className="admin-console-panel-head"><div><div className="eyebrow dark">LIVE ACTIVITY STREAM</div><h2>{visitorEvents.length} recent events</h2><p>Page views and recorded interactions across shop, vehicle, investment and enquiry journeys.</p></div></div>
