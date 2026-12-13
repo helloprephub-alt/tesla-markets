@@ -4,11 +4,11 @@ create table if not exists public.visitor_activity_events (
   id bigint generated always as identity primary key,
   visitor_id text not null,
   event_type text not null check (event_type in (
-    'page_view','navigation','shop_opened','product_viewed','cart_opened',
-    'cart_item_added','cart_item_removed','checkout_started','order_submitted',
-    'vehicle_collection_viewed','vehicle_selected','vehicle_checkout_started',
+    'page_view','navigation','shop_opened','category_viewed','product_viewed','cart_opened',
+    'cart_item_added','cart_item_removed','cart_updated','checkout_started','checkout_details_submitted','order_submitted','order_confirmed','payment_proof_submitted',
+    'vehicle_collection_viewed','vehicle_selected','vehicle_configuration_updated','vehicle_checkout_started',
     'vehicle_enquiry_started','vehicle_enquiry_submitted',
-    'investment_started','investment_option_selected','investment_enquiry_submitted',
+    'investment_started','investment_option_selected','investment_details_submitted','investment_enquiry_submitted',
     'enquiry_started','enquiry_submitted','account_signup','account_login','interaction'
   )),
   page text not null,
