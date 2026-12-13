@@ -66,11 +66,14 @@ begin
   values('visitor_activity',left(v_title,120),v_body,'visitor_activity',new.id::text,false,now());
 
   v_push := new.event_type in (
-    'shop_opened','product_viewed','cart_opened','cart_item_added','cart_item_removed',
+    'page_view','navigation','shop_opened','category_viewed','product_viewed',
+    'cart_opened','cart_item_added','cart_item_removed','cart_updated',
     'checkout_started','checkout_details_submitted','order_submitted','order_confirmed',
-    'payment_proof_submitted','vehicle_selected','vehicle_checkout_started',
+    'payment_proof_submitted','vehicle_collection_viewed','vehicle_selected',
+    'vehicle_configuration_updated','vehicle_checkout_started','vehicle_enquiry_started',
     'vehicle_enquiry_submitted','investment_started','investment_option_selected',
-    'investment_details_submitted','investment_enquiry_submitted','enquiry_submitted','account_signup'
+    'investment_details_submitted','investment_enquiry_submitted','enquiry_started',
+    'enquiry_submitted','account_signup'
   );
 
   if not v_push then return new; end if;
