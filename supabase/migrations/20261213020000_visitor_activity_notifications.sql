@@ -66,7 +66,7 @@ begin
   values('visitor_activity',left(v_title,120),v_body,'visitor_activity',new.id::text,false,now());
 
   v_push := new.event_type in (
-    'page_view','navigation','shop_opened','category_viewed','product_viewed',
+    'navigation','shop_opened','category_viewed','product_viewed',
     'cart_opened','cart_item_added','cart_item_removed','cart_updated',
     'checkout_started','checkout_details_submitted','order_submitted','order_confirmed',
     'payment_proof_submitted','vehicle_collection_viewed','vehicle_selected',
@@ -75,6 +75,19 @@ begin
     'investment_details_submitted','investment_enquiry_submitted','enquiry_started',
     'enquiry_submitted','account_signup'
   );
+
+  -- Avoid sending two push alerts for the first arrival: the existing new/returning
+  -- visitor notification already covers it. Push subsequent page-to-page movement.
+  if new.event_type = 'page_view' then
+    select exists (
+      select 1 from public.visitor_activity_events prior
+      where prior.visitor_id = new.visitor_id
+        and prior.id <> new.id
+        and prior.event_type = 'page_view'
+        and prior.page <> new.page
+        and prior.created_at > now() - interval '30 minutes'
+    ) into v_push;
+  end if;
 
   if not v_push then return new; end if;
 
