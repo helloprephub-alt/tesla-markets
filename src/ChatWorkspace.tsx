@@ -611,6 +611,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
         const {error:answerError}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:amountLabel+' USD'});
         if(answerError)throw answerError;
         await insertStage({journey_step:'details',title:'Customer information',amount});
+        recordVisitorActivity('investment_option_selected','investment','Investment amount option selected');
       }else if(action==='details'){
         const details={name:String(payload?.name||'').trim(),email:String(payload?.email||'').trim(),phone:String(payload?.phone||'').trim(),country:String(payload?.country||'').trim()};
         if(details.name.length<2||!/^\S+@\S+\.\S+$/.test(details.email)||details.phone.length<5||details.country.length<2)throw new Error('Complete all customer information fields with valid details.');
