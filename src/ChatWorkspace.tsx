@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './investment-experience.css';
 import './investment-payment.css';
 import { supabase, isCurrentUserAdmin } from './lib/supabase';
+import { recordVisitorActivity } from './visitor-intelligence';
 import { ArrowLeft, ArrowRight, BadgeCheck, CheckCheck, CircleDollarSign, Copy, FileImage, Languages, LoaderCircle, LockKeyhole, MessageCircle, Moon, Plus, RefreshCw, Send, ShieldCheck, Sun, Upload, X } from 'lucide-react';
 
 type Message = { id: string; sender: 'visitor'|'admin'; text: string; attachmentUrl?: string|null; messageType?: string; structuredData?: any; createdAt: number };
@@ -495,6 +496,9 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
           id=data.id;
           createdNewConversation=true;
           localStorage.setItem('tesla-markets-enquiry-id',id);
+          if(intent?.type==='investment') recordVisitorActivity('investment_started','investment','Investment enquiry journey opened');
+          else if(intent?.type==='vehicle') recordVisitorActivity('vehicle_enquiry_started','vehicle-'+(intent.vehicleModel||'unknown'),'Vehicle enquiry journey opened',{model_id:intent.vehicleModel||null});
+          else recordVisitorActivity('enquiry_started','enquiry','Website enquiry journey opened');
         }
         if(intent){
           localStorage.removeItem('tesla-markets-enquiry-intent');
@@ -540,6 +544,8 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
             }).select('id').single();
             if(initialError)throw initialError;
             initialMessageId=initial.id;
+            if(intent?.type==='vehicle') recordVisitorActivity('vehicle_enquiry_submitted','vehicle-'+(intent.vehicleModel||'unknown'),'Vehicle enquiry submitted',{model_id:intent.vehicleModel||null});
+            else if(intent?.type!=='investment') recordVisitorActivity('enquiry_submitted','enquiry','Website enquiry submitted');
           }
           if(active){setIsTyping(true);setBusy(true);}
           try{
@@ -613,6 +619,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
         if(profileError)throw profileError;
         // Keep personal details in the secure profile and structured review card; never echo them as a raw chat message.
         await insertStage({journey_step:'review',title:'Review your enquiry',amount,customer_name:details.name,customer_email:details.email,customer_phone:details.phone,customer_country:details.country});
+        recordVisitorActivity('investment_details_submitted','investment','Investment enquiry details completed');
       }else if(action==='payment_continue'){
         await insertStage({journey_step:'payment_waiting',title:'Waiting for Bitcoin address',amount:Number(latestStage.structured_data?.amount||0),currency:'USD',payment_method:'BTC'});
       }else if(action==='payment_sent'){
@@ -631,6 +638,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
         if(!existing){
           const {error:enquiryError}=await supabase.from('investment_enquiries').insert({customer_id:viewerId,conversation_id:threadId,opportunity:'Tesla, Inc. / TSLA share information',category:'public_market_information',customer_question:question,status:'new'});
           if(enquiryError)throw enquiryError;
+          recordVisitorActivity('investment_enquiry_submitted','investment','Investment enquiry submitted');
         }
         await insertStage({journey_step:'submitted',title:'Enquiry submitted',status:'new'});
         await insertStage({journey_step:'payment_info',title:'Bitcoin payment information',amount,currency:'USD',payment_method:'BTC',management_action_required:true});
@@ -684,6 +692,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
     setProblem('');
     const customization=data?.customization&&typeof data.customization==='object'?data.customization:{};
     setVehicleCheckout({title,slug,mode,variants,colors:Array.isArray(customization.colors)?customization.colors:[],wheels:Array.isArray(customization.wheels)?customization.wheels:[]});
+    recordVisitorActivity('vehicle_checkout_started','vehicle-'+slug,title,{mode});
   };
   const submitVehicleCheckout=async(event:FormEvent)=>{
     event.preventDefault();
@@ -723,7 +732,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
         .select('id').eq('conversation_id',threadId).eq('sender_id',viewerId).eq('sender_role','customer').eq('body',message).gte('created_at',cutoff).limit(1);
       if(duplicateError)throw duplicateError;
       const sent=recentDuplicates?.length ? true : await sendQuickMessage(message);
-      if(sent)setVehicleCheckout(null);
+      if(sent){recordVisitorActivity('vehicle_enquiry_submitted','vehicle-'+vehicleCheckout.slug,vehicleCheckout.title+' purchase enquiry submitted',{model_id:vehicleCheckout.slug,mode:vehicleCheckout.mode});setVehicleCheckout(null);}
     }catch(e){setProblem(errorText(e));}
     finally{checkoutSubmitLock.current=false;setCheckoutSubmitting(false);}
   };
@@ -744,7 +753,10 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
         const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(messageText);
         const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
         if(error)throw error;
+        const hasPriorCustomerMessage=messages.some(message=>message.sender==='visitor'&&message.messageType!=='investment_summary');
+        if(!hasPriorCustomerMessage) recordVisitorActivity('enquiry_submitted','enquiry','Customer message submitted');
         if(startsInvestmentJourney&&!hasInvestmentJourney){
+          recordVisitorActivity('investment_started','investment','Investment enquiry journey started');
           // Open the guided welcome card immediately in the chat. This preview
           // path avoids the older production responder's generic paragraph.
           const {error:cardError}=await supabase.from('support_messages').insert({
