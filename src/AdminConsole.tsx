@@ -375,6 +375,28 @@ export function AdminConsole() {
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [user?.email]);
 
+  // Reconcile durable server-side notifications whenever this device reconnects,
+  // the admin app becomes visible again, or the browser regains focus.
+  useEffect(() => {
+    if (!user) return;
+    let refreshQueued = false;
+    const refreshAfterReconnect = () => {
+      if (!navigator.onLine || document.visibilityState === 'hidden' || refreshQueued) return;
+      refreshQueued = true;
+      window.setTimeout(() => {
+        refreshQueued = false;
+        if (navigator.onLine && document.visibilityState !== 'hidden') void load();
+      }, 300);
+    };
+    window.addEventListener('online', refreshAfterReconnect);
+    window.addEventListener('focus', refreshAfterReconnect);
+    document.addEventListener('visibilitychange', refreshAfterReconnect);
+    return () => {
+      window.removeEventListener('online', refreshAfterReconnect);
+      window.removeEventListener('focus', refreshAfterReconnect);
+      document.removeEventListener('visibilitychange', refreshAfterReconnect);
+    };
+  }, [user?.email]);
 
   const load = async () => {
     setRefreshing(true);
@@ -402,6 +424,25 @@ export function AdminConsole() {
         supabase.from('translation_issues').select('id,target_language,issue_type,component,details,created_at').order('created_at',{ascending:false}).limit(100),
       ]);
       for (const result of [visitCount,clickCount,conversationCount,messageCount,presenceCount,visitorLog,conversationRows,customerCount,customerProfileRows,vehicleEnquiryRows,investmentEnquiryRows,vehicleCatalogRows,orderRows,paymentRows,storeOrderRows,storeProofRows,taskRows,noticeRows,auditRows,translationIssueRows]) if (result.error) throw result.error;
+
+      // The notification feed's recent-history query is intentionally bounded.
+      // Also page through every unread row so a long-offline admin never misses
+      // notifications merely because more than 100 arrived while disconnected.
+      const unreadNotices: AdminNotice[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data: page, error: pageError } = await supabase
+          .from('admin_notifications')
+          .select('id,title,body,type,is_read,created_at')
+          .eq('is_read', false)
+          .order('created_at', { ascending: false })
+          .range(offset, offset + 499);
+        if (pageError) throw pageError;
+        unreadNotices.push(...((page || []) as AdminNotice[]));
+        if (!page || page.length < 500) break;
+      }
+      const noticeById = new Map<string, AdminNotice>();
+      for (const notice of [...((noticeRows.data || []) as AdminNotice[]), ...unreadNotices]) noticeById.set(notice.id, notice);
+      const reconciledNotices = [...noticeById.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       setTranslationIssues((translationIssueRows.data||[]) as any[]);
       const rows=conversationRows.data||[];
       const profiles=customerProfileRows.data||[];
@@ -440,7 +481,7 @@ export function AdminConsole() {
           createdAt:new Date(row.created_at).getTime(),reviewedAt:row.reviewed_at||null};
       }));
       setShopProofs(signedShopProofs);
-      setTasks((taskRows.data||[]) as AdminTask[]);setNotices((noticeRows.data||[]) as AdminNotice[]);setAuditEntries((auditRows.data||[]) as AuditEntry[]);
+      setTasks((taskRows.data||[]) as AdminTask[]);setNotices(reconciledNotices);setAuditEntries((auditRows.data||[]) as AuditEntry[]);
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load management records.');
