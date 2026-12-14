@@ -14,7 +14,7 @@ const productShare = read('api/product-share.ts');
 const vehicleShare = read('api/vehicle-share.ts');
 const expected = ['vehicles','shop','about','contact','faq','how','markets'];
 for (const slug of expected) {
-  assert.ok(routes.some(route => route.source === '/' + slug && route.destination === '/api/landing-share?slug=' + slug), 'Missing public route rewrite: ' + slug);
+  assert.ok(routes.some(route => route.source === '/' + slug && route.destination === '/?page=' + slug), 'Public route must open the matching Tesla Markets app section: ' + slug);
   assert.ok(landing.includes(slug + ':'), 'Missing server-rendered landing page content: ' + slug);
   assert.ok(sitemap.includes("'/"+slug+"'"), 'Missing sitemap route: ' + slug);
 }
