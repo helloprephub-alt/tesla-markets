@@ -65,6 +65,12 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/vehicle/' + encodeURIComponent(vehicle.id);
   const target = site + '/?page=' + encodeURIComponent(vehicle.id);
+  if (req.method === 'GET' && !isSearchOrSocialCrawler(req)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(302).send('Redirecting to the vehicle in Tesla Markets.');
+    return;
+  }
   const displayName = vehicle.name.startsWith('Tesla ') ? vehicle.name : 'Tesla ' + vehicle.name;
   const pricedVariants = vehicle.variants.map(variant => ({
     name: variant.name, price: discountedVehiclePrice(variant.price, variant.discountPercent)
