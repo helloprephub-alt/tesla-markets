@@ -69,6 +69,12 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/product/' + encodeURIComponent(product.id);
   const target = site + '/?page=shop&product=' + encodeURIComponent(product.id);
+  if (req.method === 'GET' && !isSearchOrSocialCrawler(req)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(302).send('Redirecting to the product in Tesla Markets.');
+    return;
+  }
   const price = getDiscountedPrice(product);
   const originalPrice = product.originalPrice;
   const discountPercent = price !== null && originalPrice > price
