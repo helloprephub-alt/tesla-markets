@@ -27,6 +27,10 @@ assert.match(marketplaceSource, /Copy product link/, 'Product detail must expose
 assert.match(marketplaceSource, /Copy link/, 'Cart items must expose a copy-link action.');
 assert.ok(vehicleSource.includes('https://teslamarketsofficial.com/vehicle/'), 'Copied vehicle links must use the production domain and permanent vehicle path.');
 assert.match(vehicleSource, /Copy vehicle link/, 'Vehicle detail must expose a copy-link action.');
+assert.match(productShareSource, /isSearchOrSocialCrawler/, 'Product SEO pages must identify search and social crawlers.');
+assert.match(productShareSource, /status\(302\)/, 'Human visitors must be redirected into the full product app.');
+assert.match(vehicleShareSource, /isSearchOrSocialCrawler/, 'Vehicle SEO pages must identify search and social crawlers.');
+assert.match(vehicleShareSource, /status\(302\)/, 'Human visitors must be redirected into the full vehicle app.');
 assert.match(productShareSource, /og:title/, 'Product share responses must include crawler-readable Open Graph titles.');
 assert.match(productShareSource, /og:description/, 'Product share responses must include crawler-readable Open Graph descriptions.');
 assert.match(productShareSource, /og:image/, 'Product share responses must include crawler-readable Open Graph images.');
@@ -34,8 +38,11 @@ assert.match(productShareSource, /twitter:card/, 'Product share responses must i
 assert.match(vehicleShareSource, /og:title/, 'Vehicle share responses must include crawler-readable Open Graph titles.');
 assert.match(vehicleShareSource, /og:image/, 'Vehicle share responses must include crawler-readable Open Graph images.');
 assert.match(vehicleShareSource, /twitter:card/, 'Vehicle share responses must include large social preview metadata.');
-assert.match(vercelSource, /"source"\s*:\s*"\/product\/:productId"/, 'Production must route permanent product links to the metadata handler.');
-assert.match(vercelSource, /"source"\s*:\s*"\/vehicle\/:modelId"/, 'Production must route permanent vehicle links to the metadata handler.');
+const routeConfig = JSON.parse(vercelSource);
+assert.ok(routeConfig.rewrites.some(route => route.source === '/product/:productId' && route.destination === '/api/product-share?productId=:productId'), 'Permanent product URLs must open the selected product in the existing Shop app.');
+assert.ok(routeConfig.rewrites.some(route => route.source === '/vehicle/:modelId' && route.destination === '/api/vehicle-share?modelId=:modelId'), 'Permanent vehicle URLs must open the selected vehicle in the existing app.');
+assert.ok(routeConfig.rewrites.some(route => route.source === '/shop' && route.destination === '/?page=shop'), 'The public Shop URL must open the existing Shop app.');
+assert.ok(routeConfig.rewrites.some(route => route.source === '/vehicles' && route.destination === '/?page=vehicles'), 'The public Vehicles URL must open the existing vehicle collection app.');
 assert.match(marketplaceSource, /directImageFallback/, 'Tesla image proxy failures must attempt the original approved image URL before showing an unavailable state.');
 assert.ok(marketplaceSource.includes('Keep every catalog item visible, even when a primary image is missing'), 'Products without a primary image field must remain visible in the catalogue.');
 const productIds = [...catalogSource.matchAll(/\{id:'([^']+)'/g)].map((match) => match[1]);

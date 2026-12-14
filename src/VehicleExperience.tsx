@@ -19,6 +19,52 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
   const activeSlide = gallery.length ? ((slide % gallery.length) + gallery.length) % gallery.length : 0;
   const variant = selected?.variants.find(item => item.name === variantName) || selected?.variants[0];
   useEffect(() => {
+    const imageUrl = selected?.gallery?.[0]
+      ? new URL(selected.gallery[0], window.location.origin).href
+      : 'https://teslamarketsofficial.com/resources/tesla-hero.jpg';
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLMetaElement) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[property="og:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:image'); return element;
+    });
+    setMeta('meta[name="twitter:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:image'; return element;
+    });
+    const schemaId = 'tm-vehicle-structured-data';
+    let structuredData = document.getElementById(schemaId) as HTMLScriptElement | null;
+    if (selected) {
+      const offers = selected.variants
+        .map(item => ({ name: item.name, price: discountedVehiclePrice(item.price, item.discountPercent) }))
+        .filter((item): item is { name: string; price: number } => item.price !== null)
+        .map(item => ({ '@type': 'Offer', name: item.name, price: item.price, priceCurrency: 'USD', url: window.location.origin + window.location.pathname }));
+      const schema = {
+        '@context': 'https://schema.org',
+        '@type': ['Product', 'Vehicle'],
+        name: 'Tesla ' + selected.name,
+        category: selected.subtitle,
+        description: selected.priceNote,
+        image: imageUrl,
+        url: window.location.origin + window.location.pathname,
+        ...(offers.length ? { offers } : {})
+      };
+      if (!structuredData) {
+        structuredData = document.createElement('script');
+        structuredData.id = schemaId;
+        structuredData.type = 'application/ld+json';
+        document.head.appendChild(structuredData);
+      }
+      structuredData.textContent = JSON.stringify(schema);
+    } else {
+      structuredData?.remove();
+    }
+  }, [selected]);
+  useEffect(() => {
     if (!modelId) recordVisitorActivity('vehicle_collection_viewed','vehicles','Vehicle collection opened');
     else recordVisitorActivity('vehicle_selected','vehicle-'+modelId,selected?.name||modelId,{model_id:modelId});
   }, [modelId]);

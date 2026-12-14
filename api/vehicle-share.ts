@@ -21,6 +21,11 @@ const getSite = (req: Request) => {
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
 
+const isSearchOrSocialCrawler = (req: Request) => {
+  const raw = req.headers?.['user-agent'] || '';
+  const userAgent = Array.isArray(raw) ? raw[0] || '' : raw;
+  return /googlebot|google-inspectiontool|bingbot|duckduckbot|yandexbot|baiduspider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterestbot|applebot|redditbot/i.test(userAgent);
+};
 function getVehicleBuyingGuidance(vehicle: typeof models[number]): string {
   switch (vehicle.id) {
     case 'model-y':
@@ -60,6 +65,12 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/vehicle/' + encodeURIComponent(vehicle.id);
   const target = site + '/?page=' + encodeURIComponent(vehicle.id);
+  if (req.method === 'GET' && !isSearchOrSocialCrawler(req)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(302).send('Redirecting to the vehicle in Tesla Markets.');
+    return;
+  }
   const displayName = vehicle.name.startsWith('Tesla ') ? vehicle.name : 'Tesla ' + vehicle.name;
   const pricedVariants = vehicle.variants.map(variant => ({
     name: variant.name, price: discountedVehiclePrice(variant.price, variant.discountPercent)

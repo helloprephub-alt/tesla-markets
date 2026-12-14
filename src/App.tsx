@@ -379,9 +379,11 @@ function App() {
     () => {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
+      const path = location.pathname.replace(/^\/+|\/+$/g, '');
+      const pathPage = path.startsWith('product/') ? 'shop' : path.startsWith('vehicle/') ? path.slice('vehicle/'.length) : path;
       const savedPage = (() => { try { return localStorage.getItem('tesla-markets-last-page') || ''; } catch { return ''; } })();
-      const requested = route || hash || (location.pathname.replace(/^\/+|\/+$/g, '') === 'admin' ? 'admin' : savedPage);
       const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const requested = route || hash || (allowed.includes(pathPage as Page) ? pathPage : savedPage);
       return allowed.includes(requested as Page) ? requested as Page : 'home';
     }
   );
@@ -439,7 +441,31 @@ function App() {
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = 'https://teslamarketsofficial.com' + seo.canonical;
+    const canonicalUrl = 'https://teslamarketsofficial.com' + seo.canonical;
+    canonical.href = canonicalUrl;
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLMetaElement) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[property="og:title"]', 'content', seo.title, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:title'); return element;
+    });
+    setMeta('meta[property="og:description"]', 'content', seo.description, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:description'); return element;
+    });
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:url'); return element;
+    });
+    setMeta('meta[name="twitter:title"]', 'content', seo.title, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:title'; return element;
+    });
+    setMeta('meta[name="twitter:description"]', 'content', seo.description, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:description'; return element;
+    });
     const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     const privatePage = ['admin','chat','login','signup','dashboard','portfolio','history','profile','orders'].includes(page);
     if (robots) robots.content = privatePage ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
@@ -452,8 +478,9 @@ function App() {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
       const path = location.pathname.replace(/^\/+|\/+$/g, '');
-      const requested = route || hash || (path === 'admin' ? 'admin' : 'home');
-      const allowed: Page[] = ['home','how','markets','ai','shop','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const pathPage = path.startsWith('product/') ? 'shop' : path.startsWith('vehicle/') ? path.slice('vehicle/'.length) : path;
+      const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const requested = route || hash || (allowed.includes(pathPage as Page) ? pathPage : 'home');
       if (allowed.includes(requested as Page)) setPage(requested as Page);
     };
     window.addEventListener('hashchange', syncRoute);

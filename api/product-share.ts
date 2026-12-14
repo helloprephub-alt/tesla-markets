@@ -20,6 +20,11 @@ const getSite = (req: Request) => {
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
+const isSearchOrSocialCrawler = (req: Request) => {
+  const raw = req.headers?.['user-agent'] || '';
+  const userAgent = Array.isArray(raw) ? raw[0] || '' : raw;
+  return /googlebot|google-inspectiontool|bingbot|duckduckbot|yandexbot|baiduspider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterestbot|applebot|redditbot/i.test(userAgent);
+};
 const uniqueImages = (product: { image?: string; gallery?: string[] }) =>
   [...new Set([product.image, ...(product.gallery || [])].filter((value): value is string => Boolean(value)))];
 
@@ -64,6 +69,12 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/product/' + encodeURIComponent(product.id);
   const target = site + '/?page=shop&product=' + encodeURIComponent(product.id);
+  if (req.method === 'GET' && !isSearchOrSocialCrawler(req)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(302).send('Redirecting to the product in Tesla Markets.');
+    return;
+  }
   const price = getDiscountedPrice(product);
   const originalPrice = product.originalPrice;
   const discountPercent = price !== null && originalPrice > price

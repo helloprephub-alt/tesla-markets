@@ -303,11 +303,80 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
 
 
   useEffect(() => {
-    document.title = selected ? selected.name + ' | Tesla Markets Shop' : 'Tesla Markets | Shop';
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (description) description.content = selected
+    const title = selected ? selected.name + ' | Tesla Markets Shop' : 'Tesla Markets | Shop';
+    const descriptionText = selected
       ? selected.name + ' product details, current listed price and availability at Tesla Markets.'
       : 'Browse Tesla Markets apparel, lifestyle products, accessories and energy products.';
+    const canonicalUrl = selected
+      ? 'https://teslamarketsofficial.com/product/' + encodeURIComponent(selected.id)
+      : 'https://teslamarketsofficial.com/shop';
+    const imageUrl = selected?.image
+      ? new URL(productAssetUrl(selected.image), window.location.origin).href
+      : 'https://teslamarketsofficial.com/resources/tesla-hero.jpg';
+    document.title = title;
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLMetaElement) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[name="description"]', 'content', descriptionText, () => {
+      const element = document.createElement('meta'); element.name = 'description'; return element;
+    });
+    setMeta('meta[property="og:title"]', 'content', title, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:title'); return element;
+    });
+    setMeta('meta[property="og:description"]', 'content', descriptionText, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:description'); return element;
+    });
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:url'); return element;
+    });
+    setMeta('meta[property="og:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:image'); return element;
+    });
+    setMeta('meta[name="twitter:title"]', 'content', title, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:title'; return element;
+    });
+    setMeta('meta[name="twitter:description"]', 'content', descriptionText, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:description'; return element;
+    });
+    setMeta('meta[name="twitter:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:image'; return element;
+    });
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+    const schemaId = 'tm-product-structured-data';
+    let structuredData = document.getElementById(schemaId) as HTMLScriptElement | null;
+    if (selected) {
+      const price = productPrice(selected);
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: selected.name,
+        productID: selected.id,
+        description: selected.description,
+        image: imageUrl,
+        url: canonicalUrl,
+        ...(price !== null ? { offers: { '@type': 'Offer', price, priceCurrency: 'USD', url: canonicalUrl } } : {})
+      };
+      if (!structuredData) {
+        structuredData = document.createElement('script');
+        structuredData.id = schemaId;
+        structuredData.type = 'application/ld+json';
+        document.head.appendChild(structuredData);
+      }
+      structuredData.textContent = JSON.stringify(schema);
+    } else {
+      structuredData?.remove();
+    }
   }, [selected]);
 
   useEffect(() => {
