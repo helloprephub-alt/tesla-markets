@@ -439,7 +439,31 @@ function App() {
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = 'https://teslamarketsofficial.com' + seo.canonical;
+    const canonicalUrl = 'https://teslamarketsofficial.com' + seo.canonical;
+    canonical.href = canonicalUrl;
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLMetaElement) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[property="og:title"]', 'content', seo.title, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:title'); return element;
+    });
+    setMeta('meta[property="og:description"]', 'content', seo.description, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:description'); return element;
+    });
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:url'); return element;
+    });
+    setMeta('meta[name="twitter:title"]', 'content', seo.title, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:title'; return element;
+    });
+    setMeta('meta[name="twitter:description"]', 'content', seo.description, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:description'; return element;
+    });
     const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     const privatePage = ['admin','chat','login','signup','dashboard','portfolio','history','profile','orders'].includes(page);
     if (robots) robots.content = privatePage ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
