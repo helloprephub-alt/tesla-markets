@@ -353,6 +353,30 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
       document.head.appendChild(canonical);
     }
     canonical.href = canonicalUrl;
+    const schemaId = 'tm-product-structured-data';
+    let structuredData = document.getElementById(schemaId) as HTMLScriptElement | null;
+    if (selected) {
+      const price = productPrice(selected);
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: selected.name,
+        productID: selected.id,
+        description: selected.description,
+        image: imageUrl,
+        url: canonicalUrl,
+        ...(price !== null ? { offers: { '@type': 'Offer', price, priceCurrency: 'USD', url: canonicalUrl } } : {})
+      };
+      if (!structuredData) {
+        structuredData = document.createElement('script');
+        structuredData.id = schemaId;
+        structuredData.type = 'application/ld+json';
+        document.head.appendChild(structuredData);
+      }
+      structuredData.textContent = JSON.stringify(schema);
+    } else {
+      structuredData?.remove();
+    }
   }, [selected]);
 
   useEffect(() => {
