@@ -20,6 +20,11 @@ const getSite = (req: Request) => {
 };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 const getOne = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || '' : value || '';
+const isSearchOrSocialCrawler = (req: Request) => {
+  const raw = req.headers?.['user-agent'] || '';
+  const userAgent = Array.isArray(raw) ? raw[0] || '' : raw;
+  return /googlebot|google-inspectiontool|bingbot|duckduckbot|yandexbot|baiduspider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|pinterestbot|applebot|redditbot/i.test(userAgent);
+};
 const uniqueImages = (product: { image?: string; gallery?: string[] }) =>
   [...new Set([product.image, ...(product.gallery || [])].filter((value): value is string => Boolean(value)))];
 
