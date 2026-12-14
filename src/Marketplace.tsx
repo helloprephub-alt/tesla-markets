@@ -308,7 +308,7 @@ export function Marketplace({ onOrders, onRequireAuth, onEnquire }: Props) {
       ? selected.name + ' product details, current listed price and availability at Tesla Markets.'
       : 'Browse Tesla Markets apparel, lifestyle products, accessories and energy products.';
     const canonicalUrl = selected
-      ? window.location.origin + window.location.pathname
+      ? 'https://teslamarketsofficial.com/product/' + encodeURIComponent(selected.id)
       : 'https://teslamarketsofficial.com/shop';
     const imageUrl = selected?.image
       ? new URL(productAssetUrl(selected.image), window.location.origin).href
