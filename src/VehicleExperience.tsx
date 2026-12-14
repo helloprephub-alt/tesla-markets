@@ -36,6 +36,33 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
     setMeta('meta[name="twitter:image"]', 'content', imageUrl, () => {
       const element = document.createElement('meta'); element.name = 'twitter:image'; return element;
     });
+    const schemaId = 'tm-vehicle-structured-data';
+    let structuredData = document.getElementById(schemaId) as HTMLScriptElement | null;
+    if (selected) {
+      const offers = selected.variants
+        .map(item => ({ name: item.name, price: discountedVehiclePrice(item.price, item.discountPercent) }))
+        .filter((item): item is { name: string; price: number } => item.price !== null)
+        .map(item => ({ '@type': 'Offer', name: item.name, price: item.price, priceCurrency: 'USD', url: window.location.origin + window.location.pathname }));
+      const schema = {
+        '@context': 'https://schema.org',
+        '@type': ['Product', 'Vehicle'],
+        name: 'Tesla ' + selected.name,
+        category: selected.subtitle,
+        description: selected.priceNote,
+        image: imageUrl,
+        url: window.location.origin + window.location.pathname,
+        ...(offers.length ? { offers } : {})
+      };
+      if (!structuredData) {
+        structuredData = document.createElement('script');
+        structuredData.id = schemaId;
+        structuredData.type = 'application/ld+json';
+        document.head.appendChild(structuredData);
+      }
+      structuredData.textContent = JSON.stringify(schema);
+    } else {
+      structuredData?.remove();
+    }
   }, [selected]);
   useEffect(() => {
     if (!modelId) recordVisitorActivity('vehicle_collection_viewed','vehicles','Vehicle collection opened');
