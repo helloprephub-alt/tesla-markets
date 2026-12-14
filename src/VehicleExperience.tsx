@@ -19,6 +19,25 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
   const activeSlide = gallery.length ? ((slide % gallery.length) + gallery.length) % gallery.length : 0;
   const variant = selected?.variants.find(item => item.name === variantName) || selected?.variants[0];
   useEffect(() => {
+    const imageUrl = selected?.gallery?.[0]
+      ? new URL(selected.gallery[0], window.location.origin).href
+      : 'https://teslamarketsofficial.com/resources/tesla-hero.jpg';
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLMetaElement) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[property="og:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:image'); return element;
+    });
+    setMeta('meta[name="twitter:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:image'; return element;
+    });
+  }, [selected]);
+  useEffect(() => {
     if (!modelId) recordVisitorActivity('vehicle_collection_viewed','vehicles','Vehicle collection opened');
     else recordVisitorActivity('vehicle_selected','vehicle-'+modelId,selected?.name||modelId,{model_id:modelId});
   }, [modelId]);
