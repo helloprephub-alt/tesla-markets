@@ -379,9 +379,11 @@ function App() {
     () => {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
+      const path = location.pathname.replace(/^\/+|\/+$/g, '');
+      const pathPage = path.startsWith('product/') ? 'shop' : path.startsWith('vehicle/') ? path.slice('vehicle/'.length) : path;
       const savedPage = (() => { try { return localStorage.getItem('tesla-markets-last-page') || ''; } catch { return ''; } })();
-      const requested = route || hash || (location.pathname.replace(/^\/+|\/+$/g, '') === 'admin' ? 'admin' : savedPage);
       const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const requested = route || hash || (allowed.includes(pathPage as Page) ? pathPage : savedPage);
       return allowed.includes(requested as Page) ? requested as Page : 'home';
     }
   );
@@ -476,8 +478,9 @@ function App() {
       const route = new URLSearchParams(location.search).get('page');
       const hash = location.hash.replace(/^#\/?/, '');
       const path = location.pathname.replace(/^\/+|\/+$/g, '');
-      const requested = route || hash || (path === 'admin' ? 'admin' : 'home');
-      const allowed: Page[] = ['home','how','markets','ai','shop','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const pathPage = path.startsWith('product/') ? 'shop' : path.startsWith('vehicle/') ? path.slice('vehicle/'.length) : path;
+      const allowed: Page[] = ['home','how','markets','ai','shop','vehicles','about','contact','faq','login','signup','dashboard','portfolio','history','profile','orders','admin','chat','model-y','model-3','cybertruck','roadster','semi'];
+      const requested = route || hash || (allowed.includes(pathPage as Page) ? pathPage : 'home');
       if (allowed.includes(requested as Page)) setPage(requested as Page);
     };
     window.addEventListener('hashchange', syncRoute);
