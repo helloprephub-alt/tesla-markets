@@ -88,6 +88,59 @@ export function VehicleExperience({ modelId, onBack, onEnquire, onSelectModel, l
   ].join(' · '));
 
   useEffect(() => {
+    const title = selected ? selected.name + ' | Tesla Markets Vehicles' : 'Tesla Markets | Vehicles';
+    const descriptionText = selected
+      ? selected.name + ' — ' + selected.subtitle + '. Explore vehicle photographs, versions, specifications and enquiry details at Tesla Markets.'
+      : 'Explore Tesla vehicle collections, compare models and send a vehicle enquiry to Tesla Markets.';
+    const canonicalUrl = selected
+      ? window.location.origin + window.location.pathname
+      : window.location.origin + '/';
+    const imageUrl = selected?.gallery?.[0]
+      ? new URL(selected.gallery[0], window.location.origin).href
+      : 'https://teslamarketsofficial.com/resources/tesla-hero.jpg';
+    document.title = title;
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLMetaElement) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[name="description"]', 'content', descriptionText, () => {
+      const element = document.createElement('meta'); element.name = 'description'; return element;
+    });
+    setMeta('meta[property="og:title"]', 'content', title, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:title'); return element;
+    });
+    setMeta('meta[property="og:description"]', 'content', descriptionText, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:description'); return element;
+    });
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:url'); return element;
+    });
+    setMeta('meta[property="og:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.setAttribute('property', 'og:image'); return element;
+    });
+    setMeta('meta[name="twitter:title"]', 'content', title, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:title'; return element;
+    });
+    setMeta('meta[name="twitter:description"]', 'content', descriptionText, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:description'; return element;
+    });
+    setMeta('meta[name="twitter:image"]', 'content', imageUrl, () => {
+      const element = document.createElement('meta'); element.name = 'twitter:image'; return element;
+    });
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+  }, [selected]);
+
+  useEffect(() => {
     if (!viewerOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setViewerOpen(false);
