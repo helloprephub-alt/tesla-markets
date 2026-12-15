@@ -4396,3 +4396,75 @@ html,body{margin:0!important;padding:0!important;overflow-x:hidden!important}
 .admin-payment-account-fields label{font-weight:650}
 .admin-payment-account-fields input,.admin-payment-account-fields textarea{border-radius:10px}
 @media(max-width:560px){.tm-payment-saved-overview{padding:14px;border-radius:14px}.tm-payment-saved-top{gap:10px}.tm-payment-saved-icon{flex-basis:40px;width:40px;height:40px}.tm-payment-state{padding:5px 7px;font-size:7px}.tm-payment-save-button{width:100%}}
+
+
+/* Admin notification feed: restore a readable, responsive card layout.
+   Scoped to saved notification rows; no notification data or actions change. */
+.admin-console-standalone .admin-notice-row {
+  display: grid !important;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 16px;
+  row-gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.admin-console-standalone .admin-notice-row > span {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px;
+  min-height: 48px;
+  flex: none !important;
+  border-radius: 14px;
+}
+.admin-console-standalone .admin-notice-row > div {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex: none !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.admin-console-standalone .admin-notice-row > div > b {
+  display: block;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.admin-console-standalone .admin-notice-row > div > p {
+  margin: 7px 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.admin-console-standalone .admin-notice-row > div > small {
+  display: block;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.admin-console-standalone .admin-notice-row > button {
+  justify-self: end;
+  align-self: start;
+  white-space: nowrap;
+  margin: 0 !important;
+}
+@media (max-width: 640px) {
+  .admin-console-standalone .admin-notice-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 14px;
+  }
+  .admin-console-standalone .admin-notice-row > span {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .admin-console-standalone .admin-notice-row > button {
+    grid-column: 2;
+    justify-self: start;
+    margin: 2px 0 0 !important;
+  }
+}
