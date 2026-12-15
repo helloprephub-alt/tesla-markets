@@ -148,6 +148,7 @@ export default function handler(req: Request, res: Response): void {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Vary', 'User-Agent');
   res.setHeader('X-Robots-Tag', 'index, follow, max-image-preview:large');
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
