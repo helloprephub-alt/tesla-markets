@@ -3,6 +3,7 @@ import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
+import { isCrawlerRequest } from './_lib/is-crawler.js';
 
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
@@ -64,6 +65,15 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/product/' + encodeURIComponent(product.id);
   const target = site + '/?page=shop&product=' + encodeURIComponent(product.id);
+  // Search/social crawlers receive the complete product metadata. Real visitors
+  // are sent into the branded React storefront with this exact product selected.
+  if (!isCrawlerRequest(req.headers)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'User-Agent');
+    res.status(302).send(req.method === 'HEAD' ? '' : 'Redirecting to the Tesla Markets product page.');
+    return;
+  }
   const price = getDiscountedPrice(product);
   const originalPrice = product.originalPrice;
   const discountPercent = price !== null && originalPrice > price
