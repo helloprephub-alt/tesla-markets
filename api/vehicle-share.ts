@@ -130,6 +130,7 @@ export default async function handler(req: Request, res: Response): Promise<void
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Vary', 'User-Agent');
   res.setHeader('X-Robots-Tag', robots);
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + escapeHtml(displayName + ' | Tesla Markets') + '</title>' +
