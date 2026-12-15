@@ -3,6 +3,7 @@ import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { discountedVehiclePrice, models } from '../src/vehicle-catalog.js';
 import { buildVehicleStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
+import { isCrawlerRequest } from './_lib/is-crawler.js';
 
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
@@ -60,6 +61,15 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/vehicle/' + encodeURIComponent(vehicle.id);
   const target = site + '/?page=' + encodeURIComponent(vehicle.id);
+  // Keep rich vehicle metadata available to crawlers while sending visitors
+  // directly into the branded vehicle experience.
+  if (!isCrawlerRequest(req.headers)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'User-Agent');
+    res.status(302).send(req.method === 'HEAD' ? '' : 'Redirecting to the Tesla Markets vehicle page.');
+    return;
+  }
   const displayName = vehicle.name.startsWith('Tesla ') ? vehicle.name : 'Tesla ' + vehicle.name;
   const pricedVariants = vehicle.variants.map(variant => ({
     name: variant.name, price: discountedVehiclePrice(variant.price, variant.discountPercent)
