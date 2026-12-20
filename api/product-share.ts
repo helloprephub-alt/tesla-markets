@@ -3,6 +3,7 @@ import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { storeProducts, getDiscountedPrice } from '../src/marketplace-catalog.js';
 import { buildProductStructuredData, serializeJsonLd } from './_lib/seo-structured-data.js';
 import { createClient } from '@supabase/supabase-js';
+import { isCrawlerRequest } from './_lib/is-crawler.js';
 
 type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
@@ -64,6 +65,15 @@ export default async function handler(req: Request, res: Response): Promise<void
 
   const canonical = PRODUCTION_SITE + '/product/' + encodeURIComponent(product.id);
   const target = site + '/?page=shop&product=' + encodeURIComponent(product.id);
+  // Search/social crawlers receive the complete product metadata. Real visitors
+  // are sent into the branded React storefront with this exact product selected.
+  if (!isCrawlerRequest(req.headers)) {
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'User-Agent');
+    res.status(302).send(req.method === 'HEAD' ? '' : 'Redirecting to the Tesla Markets product page.');
+    return;
+  }
   const price = getDiscountedPrice(product);
   const originalPrice = product.originalPrice;
   const discountPercent = price !== null && originalPrice > price
@@ -137,7 +147,7 @@ export default async function handler(req: Request, res: Response): Promise<void
     image, gallery: product.gallery
   }, canonical, price, commerce, reviewSummary)) : '';
   const reviewHtml = reviewSummary?.reviewCount > 0
-    ? '<section><h2>Customer reviews</h2><p><strong>' + escapeHtml(String(reviewSummary.ratingValue)) + ' out of 5</strong> from ' + Number(reviewSummary.reviewCount).toLocaleString('en-US') + ' published reviews</p>' + (latestReview ? '<article><h3>' + escapeHtml(latestReview.customer_name) + '</h3><p>' + escapeHtml(latestReview.review_text) + '</p><p>' + Number(latestReview.rating) + ' out of 5 · ' + escapeHtml(latestReview.review_date) + '</p></article>' : '') + '</section>'
+    ? '<section><h2>Customer reviews</h2><p><strong>' + escapeHtml(String(reviewSummary.ratingValue)) + ' out of 5</strong> from ' + Number(reviewSummary.reviewCount).toLocaleString('en-US') + ' published reviews</p>' + (latestReview ? '<article><h3>' + escapeHtml(latestReview.author) + '</h3><p>' + escapeHtml(latestReview.reviewBody) + '</p><p>' + Number(latestReview.ratingValue) + ' out of 5 · ' + escapeHtml(latestReview.datePublished) + '</p></article>' : '') + '</section>'
     : '';
 
   const galleryHtml = images.map((src, index) =>
@@ -172,6 +182,7 @@ export default async function handler(req: Request, res: Response): Promise<void
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Vary', 'User-Agent');
   res.setHeader('X-Robots-Tag', robots);
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + escapeHtml(product.name + ' | Tesla Markets') + '</title>' +

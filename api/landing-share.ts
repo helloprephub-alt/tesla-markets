@@ -2,8 +2,9 @@ import { buildVisitTrackingScript } from './_lib/visit-tracking.js';
 import { models } from '../src/vehicle-catalog.js';
 import { storeProducts } from '../src/marketplace-catalog.js';
 import { serializeJsonLd } from './_lib/seo-structured-data.js';
+import { isCrawlerRequest } from './_lib/is-crawler.js';
 
-type Request = { method?: string; query?: Record<string, string | string[] | undefined> };
+type Request = { method?: string; query?: Record<string, string | string[] | undefined>; headers?: Record<string, string | string[] | undefined> };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; send(body: string): void };
 const SITE = 'https://teslamarketsofficial.com';
 const pages = {
@@ -109,6 +110,16 @@ export default function handler(req: Request, res: Response): void {
     return;
   }
   const canonical = SITE + '/' + slug;
+  // Search/social crawlers receive server-rendered SEO content. Visitors get
+  // the actual Tesla Markets application and its full responsive page design.
+  if (!isCrawlerRequest(req.headers)) {
+    const target = SITE + '/?page=' + encodeURIComponent(slug);
+    res.setHeader('Location', target);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'User-Agent');
+    res.status(302).send(req.method === 'HEAD' ? '' : 'Redirecting to Tesla Markets.');
+    return;
+  }
   const sections = page.sections.map(([heading, body]) => '<section><h2>' + escapeHtml(heading) + '</h2><p>' + escapeHtml(body) + '</p></section>').join('');
   const items = slug === 'vehicles' ? links.vehicles : slug === 'shop' ? links.shop : [];
   const itemList = items.length ? '<section><h2>' + (slug === 'vehicles' ? 'Vehicle model pages' : 'Product categories') + '</h2><ul>' + items.map(item => '<li><a href="' + escapeHtml(item.href) + '">' + escapeHtml(item.label) + '</a><p>' + escapeHtml(item.detail) + '</p></li>').join('') + '</ul></section>' : '';
@@ -137,6 +148,7 @@ export default function handler(req: Request, res: Response): void {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Vary', 'User-Agent');
   res.setHeader('X-Robots-Tag', 'index, follow, max-image-preview:large');
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }

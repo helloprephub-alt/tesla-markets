@@ -48,6 +48,20 @@ assert.match(app, /const pageSeo: Record<Page/);
 assert.match(app, /noindex, nofollow/);
 assert.match(sitemap, /models\.map/);
 assert.match(sitemap, /storeProducts\.map/);
+const crawlerHelper = read('api/_lib/is-crawler.ts');
+assert.match(productShare, /isCrawlerRequest\(req\.headers\)/);
+assert.match(vehicleShare, /isCrawlerRequest\(req\.headers\)/);
+assert.match(landing, /isCrawlerRequest\(req\.headers\)/);
+for (const source of [productShare, vehicleShare, landing]) {
+  assert.match(source, /res\.status\(302\)/, 'Human visitors must be routed into the branded app.');
+  assert.match(source, /Cache-Control', 'private, no-store'/, 'Human redirects must not be cached across user agents.');
+  assert.match(source, /Vary', 'User-Agent'/, 'SEO route responses must vary by crawler/browser user agent.');
+}
+assert.match(crawlerHelper, /google-inspectiontool/);
+assert.match(crawlerHelper, /facebookexternalhit/);
+assert.match(productShare, /page=shop&product=/, 'Product visitors must land on the exact selected product.');
+assert.match(vehicleShare, /page=' \+ encodeURIComponent\(vehicle\.id\)/, 'Vehicle visitors must land on the selected vehicle.');
+
 console.log(JSON.stringify({status:'passed',publicLandingRoutes:expected.length,uniqueMetadata:'present',canonicalTags:'present',privateRouteNoindex:'present',sitemapCoverage:'present'},null,2));
 
 const homepageHtml = read('index.html');
