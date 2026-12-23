@@ -12,6 +12,8 @@ type VehicleCheckoutDraft = { title:string; slug:string; mode:'cart'|'purchase';
 type VehicleCheckoutForm = { fullName:string; email:string; phone:string; country:string; city:string; address:string; variant:string; color:string; wheels:string; instructions:string };
 const emptyVehicleCheckoutForm:VehicleCheckoutForm={fullName:'',email:'',phone:'',country:'',city:'',address:'',variant:'',color:'',wheels:'',instructions:''};
 
+const normalizeIntentText=(value:string)=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+
 const isLikelyCustomerName=(value:string)=>{
  const candidate=String(value||'').trim().replace(/[.!?]+$/g,'');
  const words=candidate.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s+/).filter(Boolean);
@@ -652,7 +654,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
     setBusy(true);setProblem('');
     try{
       const hasInvestmentJourney=messages.some(message=>message.messageType==='investment_summary'&&!!message.structuredData?.journey_step);
-      const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(messageText);
+      const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(normalizeIntentText(messageText));
       const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
       if(error)throw error;
       if(startsInvestmentJourney&&!hasInvestmentJourney){
@@ -751,7 +753,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
       }else{
         const messageText=draft.trim();
         const hasInvestmentJourney=messages.some(message=>message.messageType==='investment_summary'&&!!message.structuredData?.journey_step);
-        const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(messageText);
+        const startsInvestmentJourney=/\b(invest(?:ment|ing)?|tsla|shares?|stock\s+(?:market|price|ticker)|portfolio|brokerage|dividend)\b/i.test(normalizeIntentText(messageText));
         const {data:insertedMessage,error}=await supabase.from('support_messages').insert({conversation_id:threadId,sender_id:viewerId,sender_role:'customer',body:messageText}).select('id').single();
         if(error)throw error;
         const hasPriorCustomerMessage=messages.some(message=>message.sender==='visitor'&&message.messageType!=='investment_summary');
