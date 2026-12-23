@@ -56,7 +56,7 @@ async function generatePrivateCustomerReply(input:{customerMessage:string;histor
  const context=JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",18000)});
  const geminiKey=cleanString(Deno.env.get("GEMINI_API_KEY"),500);
  if(geminiKey){
-  const model=cleanString(Deno.env.get("TESLA_GEMINI_MODEL"),100)||"gemini-2.5-flash";
+  const model=cleanString(Deno.env.get("TESLA_GEMINI_MODEL"),100)||"gemini-3.8-flash";
   const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
   let response:Response;
   try{response=await fetch(url,{method:"POST",headers:{"x-goog-api-key":geminiKey,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:TESLA_MARKETS_AI_SYSTEM_PROMPT}]},contents:[{role:"user",parts:[{text:context}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200,responseMimeType:"application/json"}}),signal:AbortSignal.timeout(22000)});}
