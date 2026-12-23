@@ -63,10 +63,18 @@ async function ensureCustomerSession(details?:{name:string;email:string;phone:st
   if (!user) throw new Error('Could not establish a secure customer session.');
   // Never let an authenticated management account become the owner of a public customer conversation.
   // This prevents management replies sent from the public chat route being stored as customer messages.
-  const { data: currentProfile, error: roleError } = await supabase.from('customer_profiles').select('is_admin').eq('id',user.id).maybeSingle();
+  const { data: currentProfile, error: roleError } = await supabase.from('customer_profiles').select('is_admin,display_name,email,phone').eq('id',user.id).maybeSingle();
   if (roleError) throw roleError;
   if (currentProfile?.is_admin) throw new Error('You are signed in with the management account. Sign out of management or open the public website in a private browser window to test customer chat.');
-  const { error: profileError } = await supabase.from('customer_profiles').upsert({ id:user.id, display_name:details?.name||'Website visitor', email:details?.email||null, phone:details?.phone||null, is_admin:false }, { onConflict:'id' });
+  // Reuse verified account/profile details when the enquiry was started from an
+  // existing signed-in account. Never overwrite saved contact data with blanks.
+  const metadataName = typeof user.user_metadata?.name === 'string' ? user.user_metadata.name.trim() : '';
+  const resolvedName = details?.name?.trim() || currentProfile?.display_name?.trim() || metadataName || 'Website visitor';
+  const resolvedEmail = details?.email?.trim() || currentProfile?.email?.trim() || user.email || null;
+  const resolvedPhone = details?.phone?.trim() || currentProfile?.phone?.trim() || null;
+  const { error: profileError } = await supabase.from('customer_profiles').upsert({
+    id:user.id, display_name:resolvedName, email:resolvedEmail, phone:resolvedPhone, is_admin:false
+  }, { onConflict:'id' });
   if (profileError) throw profileError;
   return user;
 }
@@ -462,8 +470,10 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
     let active=true;
     (async()=>{
       const isInvestmentIntent=intent?.type==='investment';
-      if(intent && !isInvestmentIntent && (!customerDetails.name || !customerDetails.email)){setBooting(false);return;}
       try {
+        // Vehicle enquiries must still open when an existing signed-in customer
+        // has no cached browser contact details. ensureCustomerSession restores
+        // their saved profile/email instead of silently leaving a dead composer.
         const user=await ensureCustomerSession(customerDetails.name?customerDetails:undefined);
         if(!active)return;
         setViewerId(user.id);
@@ -488,9 +498,9 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
             status:'open',
             preferred_language:language,
             visitor_id:localStorage.getItem('tesla-markets-visitor-id')||null,
-            visitor_email:customerDetails.email||null,
+            visitor_email:customerDetails.email||user.email||null,
             contact_phone:customerDetails.phone||null,
-            enquiry_type:intent?.type==='vehicle'?enquiryKind:(intent?.type||'general'),
+            enquiry_type:intent?.type==='vehicle'?'vehicle':(intent?.type||'general'),
             enquiry_source:intent?.source||'Website chat',
             vehicle_model:intent?.vehicleModel||null
           }).select('id').single();
@@ -817,7 +827,7 @@ function LegacyChatWorkspace({ onBack, language = 'en' }: { onBack: () => void; 
       })}{isTyping&&<><style>{`@keyframes tmTypingBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}.tm-typing-bubble{display:flex;align-items:center;gap:5px;padding:13px 16px;min-width:64px}.tm-typing-bubble i{display:block;width:7px;height:7px;border-radius:50%;background:#87919b;animation:tmTypingBounce 1.05s infinite}.tm-typing-bubble i:nth-child(2){animation-delay:.15s}.tm-typing-bubble i:nth-child(3){animation-delay:.3s}`}</style><div className="chat-message-row theirs"><div className="chat-bubble team tm-typing-bubble" aria-label="Tesla Markets is typing"><i/><i/><i/></div></div></>}
       </div>
       {images.length>0&&<div className="chat-image-previews" aria-label={images.length+' images selected'}><div className="chat-image-preview-heading">{images.length} {tr(images.length===1?'image selected':'images selected')}</div><div className="chat-image-preview-list">{images.map((file,index)=><div className="chat-image-preview-item" key={file.name+'-'+file.size+'-'+file.lastModified}><FileImage size={13}/><span>{file.name}</span><button type="button" onClick={()=>setImages(current=>current.filter((_,i)=>i!==index))} aria-label={'Remove '+file.name}><X size={13}/></button></div>)}</div></div>}{(problem||booting)&&<p className="chat-error" role="status">{problem||tr('Opening secure chat…')}</p>}
-      <form className="chat-compose live-chat-compose" onSubmit={send}><div className="chat-attach-wrap"><button type="button" className={'chat-plus-button '+(attachOpen?'active':'')} onClick={()=>setAttachOpen(!attachOpen)} aria-label={tr('Add attachments')}><Plus size={19}/></button>{attachOpen&&<div className="chat-attach-menu"><button type="button" onClick={()=>document.getElementById('customer-chat-file')?.click()}><FileImage size={17}/> {tr('Choose images')}</button><small>{tr("Select multiple JPG, PNG, WEBP or GIF images. Each image can be up to 3 MB.")}</small></div>}<input id="customer-chat-file" className="chat-file-input" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{const selected=Array.from(e.target.files||[]);setImages(current=>[...current,...selected.filter(file=>!current.some(existing=>existing.name===file.name&&existing.size===file.size&&existing.lastModified===file.lastModified))]);setAttachOpen(false);e.currentTarget.value='';}}/></div><textarea value={draft} rows={1} onChange={e=>setDraft(e.target.value)} placeholder={tr("Type a message…")} aria-label={tr('Write your message')} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/><button className="chat-send-button" disabled={busy||booting||(!draft.trim()&&!images.length)} aria-label="Send message">{busy?<LoaderCircle className="spin" size={18}/>:<Send size={17}/>}</button></form>
+      <form className="chat-compose live-chat-compose" onSubmit={send}><div className="chat-attach-wrap"><button type="button" className={'chat-plus-button '+(attachOpen?'active':'')} onClick={()=>setAttachOpen(!attachOpen)} aria-label={tr('Add attachments')}><Plus size={19}/></button>{attachOpen&&<div className="chat-attach-menu"><button type="button" onClick={()=>document.getElementById('customer-chat-file')?.click()}><FileImage size={17}/> {tr('Choose images')}</button><small>{tr("Select multiple JPG, PNG, WEBP or GIF images. Each image can be up to 3 MB.")}</small></div>}<input id="customer-chat-file" className="chat-file-input" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{const selected=Array.from(e.target.files||[]);setImages(current=>[...current,...selected.filter(file=>!current.some(existing=>existing.name===file.name&&existing.size===file.size&&existing.lastModified===file.lastModified))]);setAttachOpen(false);e.currentTarget.value='';}}/></div><textarea value={draft} rows={1} onChange={e=>setDraft(e.target.value)} placeholder={tr("Type a message…")} aria-label={tr('Write your message')} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/><button className="chat-send-button" disabled={busy||booting||!threadId||!viewerId||(!draft.trim()&&!images.length)} aria-label="Send message">{busy?<LoaderCircle className="spin" size={18}/>:<Send size={17}/>}</button></form>
       </div></div></div>
     {vehicleCheckout&&<div className="tm-checkout-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!checkoutSubmitting&&!busy)setVehicleCheckout(null);}}>
       <section className="tm-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="tm-checkout-title">
