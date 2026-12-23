@@ -1109,6 +1109,7 @@ export function AdminInbox() {
       if(paymentSettingsError)throw paymentSettingsError;
       const configuredBtc=paymentSettingsRow?.value?.['Bitcoin (BTC)'];
       if(configuredBtc?.enabled!==true)throw new Error('Bitcoin (BTC) must be enabled in Admin Payment Settings before an address can be sent.');
+      if(configuredBtc?.brokerVerified!==true||configuredBtc?.managementApproved!==true||configuredBtc?.approvedForInvestment!==true)throw new Error('Bitcoin investment payments are not approved yet. Broker verification, management approval and investment approval must all be completed in Admin Payment Settings before a wallet address can be sent.');
       if(String(configuredBtc?.address||'').trim()!==address)throw new Error('The address must exactly match the saved Bitcoin (BTC) wallet in Admin Payment Settings.');
       if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,90}$/.test(address))throw new Error('Enter the valid saved Bitcoin mainnet address from Admin Payment Settings.');
       if(!Number.isFinite(amount)||amount<=0)throw new Error('A valid saved investment amount is required before sending a broker address.');
