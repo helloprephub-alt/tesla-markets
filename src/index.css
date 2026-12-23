@@ -4468,3 +4468,24 @@ html,body{margin:0!important;padding:0!important;overflow-x:hidden!important}
     margin: 2px 0 0 !important;
   }
 }
+
+
+/* Additive detailed notification centre */
+.admin-notification-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.admin-notification-summary article{display:grid;gap:4px;padding:14px;border:1px solid var(--admin-border);border-radius:13px;background:var(--admin-panel-2)}
+.admin-notification-summary strong{font-size:24px;line-height:1.1}.admin-notification-summary span{font-size:11px;color:var(--admin-muted)}
+.admin-notification-search{display:grid;gap:7px;margin:14px 0;font-size:12px;font-weight:650}
+.admin-notification-search input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-panel);color:inherit;font:inherit}
+.admin-notification-filters{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+.admin-notification-filters button{flex:0 0 auto;padding:9px 13px;border:1px solid var(--admin-border);border-radius:999px;background:var(--admin-panel-2);color:inherit;font:inherit;font-size:12px;font-weight:650}
+.admin-notification-filters button.active{background:#b51f2b;border-color:#b51f2b;color:#fff}
+.admin-notice-card{align-items:flex-start!important;padding:17px!important;margin:12px 0!important}
+.admin-notice-card.is-unread{border-color:rgba(190,35,48,.55);background:color-mix(in srgb,var(--admin-panel) 94%,#b51f2b 6%)}
+.admin-notice-card-content{display:grid;gap:9px;min-width:0;flex:1}
+.admin-notice-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.admin-notice-card-top>span{font-size:10px;font-weight:800;letter-spacing:.07em;padding:5px 8px;border-radius:999px;background:var(--admin-panel-2);color:var(--admin-muted)}
+.admin-notice-card-top>span.action{background:rgba(194,143,40,.15);color:#d6a84d}.admin-notice-card-top>span.critical{background:rgba(190,35,48,.16);color:#ef7b84}.admin-notice-card-top>span.new{background:rgba(48,126,190,.15);color:#69aee4}
+.admin-notice-details{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--admin-muted);font-size:11px}
+.admin-notice-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.admin-notice-actions .btn{min-height:36px}
+@media(max-width:640px){.admin-notification-summary article{padding:10px}.admin-notification-summary strong{font-size:20px}.admin-notice-card{gap:10px!important;padding:13px!important}.admin-notice-card-top{align-items:flex-start;flex-direction:column}.admin-notice-actions{width:100%}.admin-notice-actions .btn{flex:1 1 100%}}
