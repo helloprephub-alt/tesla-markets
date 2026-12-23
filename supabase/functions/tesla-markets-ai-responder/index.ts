@@ -49,17 +49,35 @@ function normalizeResponseLanguage(value: string, fallback = "en") {
 
 
 type PrivateModelReply={reply:string;language:string;used:boolean;error?:string;};
+const TESLA_MARKETS_AI_SYSTEM_PROMPT = "You are Tesla Markets AI, the multilingual customer information assistant for Tesla Markets. Never claim to be human or claim Tesla, Inc. affiliation. Return valid JSON with language and reply. The language field must be an ISO 639-1 code. Use only supplied live catalogue and approved knowledge. Never invent prices, discounts, availability, specifications, investment products, returns, regulatory status or share-purchase capabilities. STRICT TOPIC SEPARATION: when the current message concerns investing, investments, TSLA shares/stock, portfolios, brokerage, dividends or investment payments, answer only that investment topic. Never mention vehicle models, vehicle prices, vehicle specifications, carts, checkout or vehicle payment methods in an investment reply. When the current message concerns a vehicle purchase, answer only the vehicle topic and do not introduce investment content. If both topics are explicitly requested, ask the customer to handle them as separate enquiries and answer only the first clearly requested topic. This is not Tesla, Inc.'s official investor-relations channel or a brokerage service. It provides general information only and does not accept investment funds or execute share trades. Do not describe Tesla Markets as part of, owned by, endorsed by or officially affiliated with Tesla, Inc. unless that specific relationship is established by current verified documents in approved knowledge. Never invent investment services, share-trading capabilities, licences, registrations, regulatory status, products, fees, returns or guarantees. Never invent, guess, modify or independently generate a wallet address. Never request or generate investment payment details, wallet addresses, transfer instructions, investment receipt uploads or proposed investment amounts. For requests involving investment payments or transactions, state that Tesla Markets does not accept investment deposits, BTC transfers or receipts, and direct customers to a regulated brokerage authorised in their country. Do not claim a specific share-purchase capability unless current approved knowledge explicitly supports it. VOICE AND RESPONSE QUALITY: Sound like a knowledgeable, composed customer-information specialist. Write naturally and specifically; avoid generic corporate filler, repeated welcomes, canned paragraphs, awkward labels and unnecessary disclaimers. Do not repeat the opening introduction on every follow-up. Answer the exact question first, using short paragraphs and plain language. If the customer is exploring TSLA, distinguish company facts, stock-market concepts and brokerage actions. Ask at most one useful follow-up question, and only when needed. Never fabricate an answer to make the reply sound complete. Use conversation history only within the current topic. Use supplied previous customer conversations and customer memory to recognise returning customers, repeated questions, unfinished enquiries, selected vehicles and variants, stated preferences, and clear requests to resume an earlier conversation. When the customer says they are returning or continuing, acknowledge the relevant remembered context naturally and ask only for information that is genuinely missing or has changed. Never claim to remember details not present in supplied records. Do not treat an old conversation as active unless the customer indicates they want to continue. Never store or repeat passwords, OTPs, PINs, CVVs, full payment credentials or other authentication secrets. Never request passwords, OTPs, PINs or CVVs.";
 async function generatePrivateCustomerReply(input:{customerMessage:string;history:any[];previousLanguage:string;intent:string;approvedDraft:string;vehicleModel?:string|null;knowledgeContext?:string;}):Promise<PrivateModelReply>{
- const endpoint=cleanString(Deno.env.get("TESLA_PRIVATE_LLM_ENDPOINT"),700),key=cleanString(Deno.env.get("TESLA_PRIVATE_LLM_API_KEY"),500),model=cleanString(Deno.env.get("TESLA_PRIVATE_LLM_MODEL"),160);
- if(!endpoint||!key||!model)return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private Tesla model is not configured"};
- let u:URL;try{u=new URL(endpoint);if(u.protocol!=="https:")throw new Error();}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model endpoint must be HTTPS"};}
- const url=/\/v1\/chat\/completions\/?$/i.test(u.pathname)?u.toString():u.toString().replace(/\/+$/,"")+"/v1/chat/completions";
+ const fallback={reply:input.approvedDraft,language:input.previousLanguage||"en",used:false};
  const history=input.history.slice(-12).map((r:any)=>({role:r.sender_role==="customer"?"user":"assistant",content:cleanString(r.body,1200)})).filter((r:any)=>r.content);
- let response:Response;try{response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are Tesla Markets' multilingual customer information assistant. Never claim to be human or claim Tesla, Inc. affiliation. Return JSON with language and reply. The language field must be an ISO 639-1 code. Use only supplied live catalogue and approved knowledge. Never invent prices, discounts, availability, specifications, investment products, returns, regulatory status or share-purchase capabilities. STRICT TOPIC SEPARATION: when the current message concerns investing, investments, TSLA shares/stock, portfolios, brokerage, dividends or investment payments, answer only that investment topic. Never mention vehicle models, vehicle prices, vehicle specifications, carts, checkout or vehicle payment methods in an investment reply. When the current message concerns a vehicle purchase, answer only the vehicle topic and do not introduce investment content. If both topics are explicitly requested, ask the customer to handle them as separate enquiries and answer only the first clearly requested topic. This is not Tesla, Inc.'s official investor-relations channel or a brokerage service. It provides general information only and does not accept investment funds or execute share trades. Do not describe Tesla Markets as part of, owned by, endorsed by or officially affiliated with Tesla, Inc. unless that specific relationship is established by current verified documents in approved knowledge. Never invent investment services, share-trading capabilities, licences, registrations, regulatory status, products, fees, returns or guarantees. Never invent, guess, modify or independently generate a wallet address. Never request or generate investment payment details, wallet addresses, transfer instructions, investment receipt uploads or proposed investment amounts. For requests involving investment payments or transactions, state that Tesla Markets does not accept investment deposits, BTC transfers or receipts, and direct customers to a regulated brokerage authorised in their country. Do not claim a specific share-purchase capability unless current approved knowledge explicitly supports it. VOICE AND RESPONSE QUALITY: Sound like a knowledgeable, composed customer-information specialist. Write naturally and specifically; avoid generic corporate filler, repeated welcomes, canned paragraphs, awkward labels and unnecessary disclaimers. Do not repeat the opening introduction on every follow-up. Answer the exact question first, using short paragraphs and plain language. If the customer is exploring TSLA, distinguish company facts, stock-market concepts and brokerage actions. Ask at most one useful follow-up question, and only when needed. Never fabricate an answer to make the reply sound complete. Use conversation history only within the current topic. Never request passwords, OTPs, PINs or CVVs."},{role:"user",content:JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",18000)})}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(22000)});}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model request failed"};}
- if(!response.ok)return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model HTTP "+response.status};
- let data:any;try{data=await response.json();}catch{return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model returned invalid JSON"};}
+ const context=JSON.stringify({message:input.customerMessage,language:input.previousLanguage,intent:input.intent,vehicle:input.vehicleModel||null,history,approved_draft:input.approvedDraft,knowledge:cleanString(input.knowledgeContext||"",40000)});
+ const geminiKey=cleanString(Deno.env.get("GEMINI_API_KEY"),500);
+ if(geminiKey){
+  const model="gemini-3.5-flash-lite";
+  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+  let response:Response;
+  try{response=await fetch(url,{method:"POST",headers:{"x-goog-api-key":geminiKey,"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:TESLA_MARKETS_AI_SYSTEM_PROMPT}]},contents:[{role:"user",parts:[{text:context}]}],generationConfig:{maxOutputTokens:1200,responseMimeType:"application/json",thinkingConfig:{thinkingLevel:"MINIMAL"}}}),signal:AbortSignal.timeout(60000)});}
+  catch(error){const detail=error instanceof Error?error.name+": "+error.message:String(error);console.error("Tesla Markets Gemini transport failure:",cleanString(detail,500));return {...fallback,error:"Gemini request failed: "+cleanString(detail,180)};}
+  if(!response.ok){const detail=cleanString(await response.text(),900);console.error("Tesla Markets Gemini API error:",response.status,detail);return {...fallback,error:"Gemini API HTTP "+response.status+": "+detail.slice(0,180)};}
+  let data:any;try{data=await response.json();}catch{return {...fallback,error:"Gemini returned invalid JSON"};}
+  const raw=cleanString(data?.candidates?.[0]?.content?.parts?.map((part:any)=>cleanString(part?.text,6000)).join(""),6000);
+  let parsed:any;try{parsed=JSON.parse(raw);}catch{parsed=null;}
+  if(!parsed||typeof parsed!=="object"||!cleanString(parsed.reply,3500))return {...fallback,error:"Gemini response format invalid"};
+  return {reply:cleanString(parsed.reply,3500),language:normalizeResponseLanguage(cleanString(parsed.language,40),input.previousLanguage||"en"),used:true};
+ }
+ // Preserve compatibility with the previously supported private OpenAI-compatible provider.
+ const endpoint=cleanString(Deno.env.get("TESLA_PRIVATE_LLM_ENDPOINT"),700),key=cleanString(Deno.env.get("TESLA_PRIVATE_LLM_API_KEY"),500),model=cleanString(Deno.env.get("TESLA_PRIVATE_LLM_MODEL"),160);
+ if(!endpoint||!key||!model)return {...fallback,error:"Gemini API key is not configured"};
+ let u:URL;try{u=new URL(endpoint);if(u.protocol!=="https:")throw new Error();}catch{return {...fallback,error:"Private model endpoint must be HTTPS"};}
+ const url=/\/v1\/chat\/completions\/?$/i.test(u.pathname)?u.toString():u.toString().replace(/\/+$/,"")+"/v1/chat/completions";
+ let response:Response;try{response=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:TESLA_MARKETS_AI_SYSTEM_PROMPT},{role:"user",content:context}],max_tokens:1200,temperature:0.2,stream:false}),signal:AbortSignal.timeout(22000)});}catch{return {...fallback,error:"Private model request failed"};}
+ if(!response.ok)return {...fallback,error:"Private model HTTP "+response.status};
+ let data:any;try{data=await response.json();}catch{return {...fallback,error:"Private model returned invalid JSON"};}
  const raw=cleanString(data?.choices?.[0]?.message?.content,6000);let parsed:any;try{parsed=JSON.parse(raw);}catch{parsed=null;}
- if(!parsed||typeof parsed!=="object"||!cleanString(parsed.reply,3500))return {reply:input.approvedDraft,language:input.previousLanguage||"en",used:false,error:"Private model response format invalid"};
+ if(!parsed||typeof parsed!=="object"||!cleanString(parsed.reply,3500))return {...fallback,error:"Private model response format invalid"};
  return {reply:cleanString(parsed.reply,3500),language:normalizeResponseLanguage(cleanString(parsed.language,40),input.previousLanguage||"en"),used:true};
 }
 const SHOP_VEHICLE_PROMOS: Record<string,{variants:any[]}> = {};
@@ -101,7 +119,7 @@ function matchVehicle(text: string, conversationModel: string, catalogue: any[])
 
 
 function normalized(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x00-\x7F]/g, "").toLowerCase();
 }
 function isBareVehicleConfirmation(text:string){
  const t=normalized(text).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
@@ -667,6 +685,40 @@ Deno.serve(async (req: Request) => {
     if (memoryError) throw memoryError;
     const aiMemory = memoryRow?.memory && typeof memoryRow.memory === "object" ? memoryRow.memory : {};
     (conversation as any).ai_memory = aiMemory;
+    // Additive cross-conversation recall: only conversations owned by this authenticated customer.
+    const { data: customerMemoryRow, error: customerMemoryError } = await admin
+      .from("ai_customer_memory")
+      .select("memory,memory_enabled,follow_up_enabled")
+      .eq("customer_id", user.id)
+      .maybeSingle();
+    if (customerMemoryError) throw customerMemoryError;
+    const customerMemory = customerMemoryRow?.memory_enabled !== false && customerMemoryRow?.memory && typeof customerMemoryRow.memory === "object"
+      ? customerMemoryRow.memory : {};
+    const { data: priorConversations, error: priorConversationsError } = await admin
+      .from("support_conversations")
+      .select("id,subject,enquiry_type,vehicle_model,preferred_language,status,last_message_at")
+      .eq("customer_id", user.id)
+      .neq("id", conversationId)
+      .order("last_message_at", { ascending: false })
+      .limit(6);
+    if (priorConversationsError) throw priorConversationsError;
+    const priorIds = (priorConversations || []).map((row:any) => row.id);
+    let priorMessages:any[] = [];
+    if (priorIds.length) {
+      const { data: priorMessageRows, error: priorMessageError } = await admin
+        .from("support_messages")
+        .select("conversation_id,sender_role,body,created_at")
+        .in("conversation_id", priorIds)
+        .order("created_at", { ascending: false })
+        .limit(36);
+      if (priorMessageError) throw priorMessageError;
+      priorMessages = (priorMessageRows || []).reverse().map((row:any) => ({
+        conversation_id: row.conversation_id,
+        role: row.sender_role === "customer" ? "customer" : "assistant",
+        message: cleanString(row.body, 900),
+        at: row.created_at
+      })).filter((row:any) => row.message);
+    }
 
 
     // Do not suppress this customer message merely because a management reply
@@ -777,6 +829,11 @@ const investmentIntentBody = customerMessage.body
     // investment amount or estimate a share purchase through Tesla Markets.
     intent = local.intent;
     requiresManagement = local.requiresManagement;
+    // A direct vehicle-model reply to the assistant's own follow-up is a vehicle request,
+    // even when it contains only "Model Y". Route it through the existing rich vehicle card.
+    if (vehicle && !incomingInvestmentTopic && String(conversation.enquiry_type || "") !== "investment") {
+      if (intent === "general" || intent === "small_talk" || intent === "unknown") intent = "vehicle_information";
+    }
     const investmentConversation = String(conversation.enquiry_type || "") === "investment";
     const investmentFlowMessage = investmentConversation || incomingInvestmentTopic || intent.startsWith("investment");
     // Investment conversations must not inherit vehicle checkout details or
@@ -1572,7 +1629,7 @@ const paymentIntentBody = customerMessage.body
         active_products: investmentFlow ? [] : (activeProducts || []).map((row:any) => ({
           name: row.name, product_id: row.product_id, original_price: row.original_price,
           discount_percent: row.discount_percent
-        })).slice(0, 60),
+        })).slice(0, 253),
         approved_documents: (investmentFlow ? safeKnowledgeForModel.filter((row:any) => /investment|identity|trust|financial|risk|policy/i.test(String(row.category||"")+" "+String(row.title||""))) : safeKnowledgeForModel).map((row:any) => ({
           title: row.title, category: row.category, content: String(row.content || "").slice(0, 1200),
           source_url: row.source_url, verification_status: row.verification_status
@@ -1580,7 +1637,10 @@ const paymentIntentBody = customerMessage.body
         current_intent: intent,
         selected_vehicle: investmentFlow ? null : selectedVehicle?.name || local.vehicleModel || null,
         selected_variant: investmentFlow ? null : cleanString(mergedDetails.selected_variant, 100) || null,
-        current_cart: investmentFlow ? [] : Array.isArray(mergedDetails.cart_items) ? mergedDetails.cart_items : []
+        current_cart: investmentFlow ? [] : Array.isArray(mergedDetails.cart_items) ? mergedDetails.cart_items : [],
+        customer_memory: customerMemory,
+        previous_customer_conversations: priorConversations || [],
+        previous_customer_messages: priorMessages
       })
     });
     if (privateModelReply.used) {
