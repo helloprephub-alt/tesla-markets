@@ -108,7 +108,7 @@ async function generatePrivateCustomerReply(input:{
       body:JSON.stringify({
        systemInstruction:{parts:[{text:TESLA_MARKETS_AI_SYSTEM_PROMPT}]},
        contents:[{role:"user",parts:[{text:context}]}],
-       generationConfig:{maxOutputTokens:1200,responseMimeType:"application/json",thinkingConfig:{thinkingLevel:"MINIMAL"}}
+       generationConfig:{maxOutputTokens:1200,responseMimeType:"application/json",thinkingConfig:{thinkingLevel:model==="gemini-3.8-flash"?"LOW":"MINIMAL"}}
       }),
       signal:AbortSignal.timeout(28000)
      });
