@@ -66,6 +66,10 @@ assert.match(chat, /context\.trim\(\)&&\(createdNewConversation\|\|!!intent\)/, 
 assert.match(chat, /\.eq\('body',initialBody\)/, "Opening messages must be deduplicated before retrying.");
 assert.match(chat, /await invokeCustomerResponder\(id,initialMessageId\)/, "A pre-filled opening message must trigger the AI responder.");
 assert.match(chat, /initializedIntentRef\.current/, "Re-renders must not create duplicate enquiry conversations.");
+assert.doesNotMatch(chat, /if\(intent && !isInvestmentIntent && \(!customerDetails\.name \|\| !customerDetails\.email\)\)\{setBooting\(false\);return;\}/, "A vehicle enquiry must not silently abort when browser-cached customer details are missing.");
+assert.match(chat, /select\('is_admin,display_name,email,phone'\)/, "Customer chat must recover saved account contact details before creating a vehicle enquiry.");
+assert.match(chat, /enquiry_type:intent\?\.type==='vehicle'\?'vehicle'/, "Vehicle enquiries must be classified as vehicle conversations in the Admin Inbox.");
+assert.match(chat, /disabled=\{busy\|\|booting\|\|!threadId\|\|!viewerId\|\|\(!draft\.trim\(\)&&!images\.length\)\}/, "The send control must not appear active until a secure conversation is ready.");
 assert.match(chat, /await invokeCustomerResponder\(threadId,messageId\)/, "Typed customer messages must use the same responder invocation helper.");
 assert.match(responder, /isLikelyCustomerName\(nameMatch\[1\]\)/, "Explicit name candidates must pass strict customer-name validation.");
 assert.match(responder, /isLikelyCustomerName\(plain\)/, "Unlabelled name answers must pass strict customer-name validation.");
