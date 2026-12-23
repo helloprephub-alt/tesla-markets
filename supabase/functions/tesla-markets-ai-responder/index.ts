@@ -829,6 +829,11 @@ const investmentIntentBody = customerMessage.body
     // investment amount or estimate a share purchase through Tesla Markets.
     intent = local.intent;
     requiresManagement = local.requiresManagement;
+    // A direct vehicle-model reply to the assistant's own follow-up is a vehicle request,
+    // even when it contains only "Model Y". Route it through the existing rich vehicle card.
+    if (vehicle && !incomingInvestmentTopic && String(conversation.enquiry_type || "") !== "investment") {
+      if (intent === "general" || intent === "small_talk" || intent === "unknown") intent = "vehicle_information";
+    }
     const investmentConversation = String(conversation.enquiry_type || "") === "investment";
     const investmentFlowMessage = investmentConversation || incomingInvestmentTopic || intent.startsWith("investment");
     // Investment conversations must not inherit vehicle checkout details or
