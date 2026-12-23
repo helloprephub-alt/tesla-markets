@@ -173,3 +173,10 @@ assert.ok(responder.includes("cyber\\s*beast"), "The explicit vehicle and prior-
 assert.ok(responder.includes("const requestedVariant = listedVariants.find"), "Cyberbeast must continue through the existing catalogue-variant lookup.");
 assert.ok(responder.includes("const investmentFlowMessage = investmentConversation || incomingInvestmentTopic"), "The vehicle alias must not bypass the independent investment-intent guard.");
 assert.ok(responder.includes("const selectedVehicle = investmentFlowMessage ? null"), "Investment conversations must still suppress vehicle selection even when a vehicle name appears.");
+
+assert.match(responder,/TESLA_MARKETS_AI_SYSTEM_PROMPT/, "Tesla Markets AI must have a named, shared provider system prompt.");
+assert.match(responder,/Deno\.env\.get\("GEMINI_API_KEY"\)/, "Gemini must read its API key only from the server-side Supabase secret.");
+assert.match(responder,/v1beta\/models\/.*:generateContent/, "The initial AI provider must call the Gemini generateContent API.");
+assert.match(responder,/gemini-2\.5-flash/, "The Gemini provider must have a low-latency default model.");
+assert.match(responder,/responseMimeType:"application\/json"/, "Gemini output must be constrained to JSON for safe parsing.");
+assert.match(responder,/TESLA_PRIVATE_LLM_ENDPOINT/, "The existing private-model compatibility path must remain available.");
