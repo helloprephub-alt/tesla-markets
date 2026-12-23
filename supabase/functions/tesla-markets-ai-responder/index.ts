@@ -119,7 +119,7 @@ function matchVehicle(text: string, conversationModel: string, catalogue: any[])
 
 
 function normalized(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x00-\x7F]/g, "").toLowerCase();
 }
 function isBareVehicleConfirmation(text:string){
  const t=normalized(text).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
