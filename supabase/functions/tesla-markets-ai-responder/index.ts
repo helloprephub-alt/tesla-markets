@@ -1833,10 +1833,15 @@ const paymentIntentBody = customerMessage.body
         reply = "Certainly. I can help with the " + cleanString(selectedVehicle.name, 100) +
           ". I've included the available catalogue details below. Would you like to know about its performance, driving range, available versions or pricing?";
       } else if (intent === "greeting") {
-        reply = "Hello and welcome to Tesla Markets. How can I help you today? You can ask me about our vehicles, products, prices or purchasing process.";
+        reply = "Hello and welcome to Tesla Markets. How can I help you today? I can assist with vehicle information, available products, published prices and the purchasing process.";
+      } else if (investmentFlow || String(intent).startsWith("investment")) {
+        reply = "I can help explain Tesla, Inc., TSLA shares, market terminology and the risks of investing. Share purchases must be made through a regulated brokerage authorised to serve your country. What would you like to understand about TSLA?";
+        requiresManagement = false;
+      } else if (String(intent).includes("payment")) {
+        reply = "I can help with the payment process for an approved vehicle order. Management confirms the final quotation and available payment methods before any payment is due. Have you already received an approved order quotation?";
+        requiresManagement = false;
       } else {
-        reply = "I understand your question about “" + cleanString(customerMessage.body, 180) +
-          "”. I don't have enough verified information to answer that accurately yet, I can still help with verified vehicle information and the published purchase process.";
+        reply = "I can help you with Tesla Markets' vehicle catalogue, available products, published prices, vehicle specifications and the purchasing process. Which of these would you like me to check first?";
         requiresManagement = false;
       }
       const { error: notificationError } = await admin.from("admin_notifications").insert({
