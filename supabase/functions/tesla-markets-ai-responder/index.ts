@@ -685,6 +685,40 @@ Deno.serve(async (req: Request) => {
     if (memoryError) throw memoryError;
     const aiMemory = memoryRow?.memory && typeof memoryRow.memory === "object" ? memoryRow.memory : {};
     (conversation as any).ai_memory = aiMemory;
+    // Additive cross-conversation recall: only conversations owned by this authenticated customer.
+    const { data: customerMemoryRow, error: customerMemoryError } = await admin
+      .from("ai_customer_memory")
+      .select("memory,memory_enabled,follow_up_enabled")
+      .eq("customer_id", user.id)
+      .maybeSingle();
+    if (customerMemoryError) throw customerMemoryError;
+    const customerMemory = customerMemoryRow?.memory_enabled !== false && customerMemoryRow?.memory && typeof customerMemoryRow.memory === "object"
+      ? customerMemoryRow.memory : {};
+    const { data: priorConversations, error: priorConversationsError } = await admin
+      .from("support_conversations")
+      .select("id,subject,enquiry_type,vehicle_model,preferred_language,status,last_message_at")
+      .eq("customer_id", user.id)
+      .neq("id", conversationId)
+      .order("last_message_at", { ascending: false })
+      .limit(6);
+    if (priorConversationsError) throw priorConversationsError;
+    const priorIds = (priorConversations || []).map((row:any) => row.id);
+    let priorMessages:any[] = [];
+    if (priorIds.length) {
+      const { data: priorMessageRows, error: priorMessageError } = await admin
+        .from("support_messages")
+        .select("conversation_id,sender_role,body,created_at")
+        .in("conversation_id", priorIds)
+        .order("created_at", { ascending: false })
+        .limit(36);
+      if (priorMessageError) throw priorMessageError;
+      priorMessages = (priorMessageRows || []).reverse().map((row:any) => ({
+        conversation_id: row.conversation_id,
+        role: row.sender_role === "customer" ? "customer" : "assistant",
+        message: cleanString(row.body, 900),
+        at: row.created_at
+      })).filter((row:any) => row.message);
+    }
 
 
     // Do not suppress this customer message merely because a management reply
@@ -1598,7 +1632,10 @@ const paymentIntentBody = customerMessage.body
         current_intent: intent,
         selected_vehicle: investmentFlow ? null : selectedVehicle?.name || local.vehicleModel || null,
         selected_variant: investmentFlow ? null : cleanString(mergedDetails.selected_variant, 100) || null,
-        current_cart: investmentFlow ? [] : Array.isArray(mergedDetails.cart_items) ? mergedDetails.cart_items : []
+        current_cart: investmentFlow ? [] : Array.isArray(mergedDetails.cart_items) ? mergedDetails.cart_items : [],
+        customer_memory: customerMemory,
+        previous_customer_conversations: priorConversations || [],
+        previous_customer_messages: priorMessages
       })
     });
     if (privateModelReply.used) {
