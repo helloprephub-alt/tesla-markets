@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 import './brand-logo-restore.css';
+import './admin-premium.css';
 
 class AppErrorBoundary extends Component<{children:ReactNode},{hasError:boolean;message:string}> {
   state = { hasError:false, message:'' };
